@@ -161,6 +161,7 @@ function fit() {
 new ResizeObserver(fit).observe($('stage'));
 
 // ---------- things on the picture ----------
+const CLOUDS = ['petals', 'motes'];                  // nothing to turn
 const svg = (tag, props) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in props) e.setAttribute(k, props[k]); return e; };
 function captionBox(c) {
   const { w, h } = info(S), size = c.size ?? 34, lines = (c.text || ' ').split('\n'), wide = Math.max(...lines.map(l => l.length)) * size * .44 + 20;
@@ -193,6 +194,15 @@ function overlay() {
       const r = radius(h) * .7071, k = svg('rect', { x: h.cx * W + r - 6, y: h.cy * H + r - 6, width: 12, height: 12, class: 'knob' });
       k.onpointerdown = e => resize(e, h);
       o.append(k);
+      if (!CLOUDS.includes(actor(h).type)) {
+        const far = radius(h) + 24, d = h.angle * Math.PI / 180, spot = s => [h.cx * W + s * far * Math.sin(d), h.cy * H - s * far * Math.cos(d)];
+        if (!dragging) { const [x, y] = spot(1); const m = $('stage').getBoundingClientRect(), b = $('sheet').getBoundingClientRect(), X = b.left + x, Y = b.top + y; h.side = X > m.left + 8 && X < m.right - 8 && Y > m.top + 8 && Y < m.bottom - 8 ? 1 : -1; }      // on the other side when it would be out of reach
+        const [x, y] = spot(h.side), [ex, ey] = [h.cx * W + (x - h.cx * W) * (far - 24) / far, h.cy * H + (y - h.cy * H) * (far - 24) / far];
+        const turner = svg('circle', { cx: x, cy: y, r: 7, class: 'knob turn' });
+        turner.append(svg('title', {})); turner.firstChild.textContent = 'Drag to turn. Hold Shift for steps of 15 degrees.';
+        turner.onpointerdown = e => rotate(e, h);
+        o.append(svg('line', { x1: ex, y1: ey, x2: x, y2: y, class: 'ring on' }), turner);
+      }
     }
     if (h.point === 'tie' && h.j === 0) {
       const k = svg('circle', { cx: h.x * W, cy: h.y * H, r: 6, class: 'knob tie' });
@@ -213,7 +223,7 @@ function follow(e, move, done) {
     if (!moved && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 3) return;
     moved = dragging = true;
     document.body.classList.add('dragging');
-    move(dx, dy); overlay(); paint();
+    move(dx, dy, ev); overlay(); paint();
   };
   const end = ev => {
     if (ev.pointerId !== e.pointerId) return;
@@ -248,6 +258,22 @@ function resize(e, h) {
   follow(e, (dx, dy) => {
     const v = round(clamp(first * Math.max(.05, (r0 * .7071 + (dx * W + dy * $('sheet').clientHeight) / 2) / (r0 * .7071)), actor(h).type === 'motes' ? .01 : .2, 14));
     h.size = v; event ? event.set(v) : set(h, 'size', v);
+  });
+}
+function rotate(e, h) {
+  const box = $('sheet').getBoundingClientRect(), W = box.width, H = box.height, px = box.left + h.x * W, py = box.top + h.y * H;
+  const event = eventFor(h, 'angle'), first = h.angle, from = { ...h };
+  let last = Math.atan2(e.clientY - py, e.clientX - px), sum = 0;
+  follow(e, (dx, dy, ev) => {
+    const now = Math.atan2(ev.clientY - py, ev.clientX - px);
+    sum += Math.atan2(Math.sin(now - last), Math.cos(now - last)); last = now;                            // counts on past a half turn
+    let v = first + sum * 180 / Math.PI;
+    v = ev.shiftKey ? Math.round(v / 15) * 15 : Math.round(v);
+    if (!event) v = ((v + 180) % 360 + 360) % 360 - 180;
+    const d = (v - first) * Math.PI / 180, ox = (from.cx - from.x) * W, oy = (from.cy - from.y) * H;
+    h.angle = v; h.cx = h.x + (ox * Math.cos(d) - oy * Math.sin(d)) / W; h.cy = h.y + (ox * Math.sin(d) + oy * Math.cos(d)) / H;
+    event ? event.set(v) : set(h, 'angle', v || undefined);
+    tell(`${v}°`);
   });
 }
 function dragCaption(e, n) {
@@ -293,7 +319,7 @@ const opened = new Set();
 const after = finished => changed({ commit: finished });
 
 const RANGE = {
-  size: [.2, 8, .05], open: [0, 1], spin: [-180, 180, 1], bend: [-3, 3, .05], leaves: [0, 8, 1], leaf_size: [.3, 7, .05], stem_width: [.3, 3, .05], leaf_width: [.3, 3, .05],
+  angle: [-180, 180, 1], size: [.2, 8, .05], open: [0, 1], spin: [-180, 180, 1], bend: [-3, 3, .05], leaves: [0, 8, 1], leaf_size: [.3, 7, .05], stem_width: [.3, 3, .05], leaf_width: [.3, 3, .05],
   leaf_lift: [-1, 1.6, .05], shed: [0, 20, .1], visible: [0, 1], breeze: [0, 2, .05], lean: [-5, 5, .1], pairs: [4, 36, 1], width: [.05, 2], rest: [0, 1.4], breathe: [0, 1], tempo: [0, 1],
   count: [1, 40, 1], fall: [0, 2], drift: [0, 1], tail: [0, 3, .05], look: [-90, 90, 1], tilt: [-40, 40, 1], rings: [0, 8, 1], thickness: [.03, .4], seed: [1, 99, 1],
 };
@@ -327,13 +353,13 @@ const EVENTS = {
     'changes colour': s => ({ colors: { [paintOf(s)]: ['#1c3f8f', '#8fb0ff'] } }), 'looks away': () => ({ face: [.8, .2, .5] }),
   },
   cat: { 'looks right': () => ({ look: 55, tilt: -12, ease: 'spring' }), 'looks left': () => ({ look: -55, tilt: 12, ease: 'spring' }), 'looks ahead': () => ({ look: 0, tilt: 0 }) },
-  any: { shivers: () => ({ motion: { jiggle: .12 }, back: true }), grows: s => ({ size: round(get(s, 'size') * 1.3), ease: 'spring' }), 'moves over': s => { const p = get(s, 'at'); return { at: [round(p[0] + (p[0] > 0 ? -2 : 2)), p[1], p[2] || 0] }; }, dissolves: () => ({ visible: 0 }) },
+  any: { shivers: () => ({ motion: { jiggle: .12 }, back: true }), grows: s => ({ size: round(get(s, 'size') * 1.3), ease: 'spring' }), 'moves over': s => { const p = get(s, 'at'); return { at: [round(p[0] + (p[0] > 0 ? -2 : 2)), p[1], p[2] || 0] }; }, 'turns round': s => ({ angle: get(s, 'angle') + 360 }), dissolves: () => ({ visible: 0 }) },
 };
 const OWN = ['time', 'back', 'ease'];
 function saying(e) {
   const k = Object.keys(e).filter(x => !OWN.includes(x));
   if (k.includes('face') && k.includes('open')) return 'wilts';
-  const one = { open: v => v < .5 ? 'closes' : 'opens', shed: () => 'loses petals', visible: v => v < .5 ? 'dissolves' : 'comes back', size: () => 'changes size', at: () => 'moves over', colors: () => 'changes colour', face: () => 'turns', look: () => 'turns its head', motion: v => v.jiggle ? 'shivers' : 'moves differently' };
+  const one = { open: v => v < .5 ? 'closes' : 'opens', shed: () => 'loses petals', visible: v => v < .5 ? 'dissolves' : 'comes back', size: () => 'changes size', angle: v => Math.abs(v) > 180 ? 'turns round' : 'leans over', at: () => 'moves over', colors: () => 'changes colour', face: () => 'turns', look: () => 'turns its head', motion: v => v.jiggle ? 'shivers' : 'moves differently' };
   return k.map(x => one[x]?.(e[x]) || words(x)).slice(0, 2).join(', ') || 'nothing yet';
 }
 function addEvent(s, make) {
@@ -354,7 +380,7 @@ function eventCard(s, n) {
     if (OWN.includes(k)) continue;
     if (k === 'colors') for (const [m, stops] of Object.entries(v)) rows.push(colours(words(m), stops, (c, f) => edit(x => { x.colors[m] = c; }, f)));
     else if (k === 'motion' || k === 'shape') for (const [m, x] of Object.entries(v)) { const box = k === 'motion' ? MOTION[m] : shapeRange(m); if (typeof x === 'number') rows.push(slider(words(m), x, box, (y, f) => edit(q => { q[k][m] = y; }, f))); }
-    else if (typeof v === 'number') rows.push(slider(words(k), v, RANGE[k] || [0, Math.max(1, v * 2)], (x, f) => edit(q => { q[k] = x; }, f), doc[k]?.help));
+    else if (typeof v === 'number') rows.push(slider(words(k), v, (k === 'angle' ? [-360, 360, 1] : RANGE[k]) || [0, Math.max(1, v * 2)], (x, f) => edit(q => { q[k] = x; }, f), doc[k]?.help));
     else if (Array.isArray(v)) rows.push(two(words(k), v, x => edit(q => { q[k] = x; }, true), doc[k]?.help, ['x', 'y', 'z']));
   }
   return el('div', { class: 'event' },
@@ -391,7 +417,7 @@ function thingPanel(s) {
     part('Shape and place', true,
       flower ? pick('flower', get(s, 'species'), [...Object.keys(D.species), ...Object.keys(S.species || {})], v => { set(s, 'species', v); changed({ panel: true }); }) : null,
       slider('size', size, a.type === 'motes' ? [.01, .3, .01] : RANGE.size, (v, f) => { set(s, 'size', v); after(f); }),
-      num('open'), face ? field('looks to', 'Drag the dot. The middle looks straight at you.', facePad(face, (v, f) => { set(s, 'face', v); after(f); })) : null,
+      CLOUDS.includes(a.type) ? null : num('angle'), num('open'), face ? field('looks to', 'Drag the dot. The middle looks straight at you.', facePad(face, (v, f) => { set(s, 'face', v); after(f); })) : null,
       slider('nearer', get(s, 'at')[2] || 0, [-5, 5, .1], (v, f) => { const q = get(s, 'at'); set(s, 'at', [q[0], q[1], v]); after(f); }, 'towards you, or behind the others'),
       flower ? tick('stem', get(s, 'stem') !== 'none', v => { set(s, 'stem', v ? 'auto' : 'none'); changed({ panel: true }); }, 'finds its own way up from below the picture') : null,
       flower && get(s, 'stem') !== 'none' ? [num('leaves'), num('leaf_size', 'leaf size'), num('bend', 'stem bend')] : null,
@@ -412,7 +438,7 @@ function thingPanel(s) {
       if (Array.isArray(v)) return two(words(k), v, x => { setIn(s, 'shape', k, x); changed(); }, d.help + ' (heart, rim)', ['heart', 'rim']);
       return slider(words(k), v, shapeRange(k), (x, f) => { setIn(s, 'shape', k, x); after(f); }, d.help);
     })) : null,
-    part('Everything else', false, rest(s, ['at', 'size', 'enter', 'entrance', 'alive', 'motion', 'species', 'shape', 'face', 'open', 'stem', 'leaves', 'leaf_size', 'bend', 'breeze', ...(flower ? [] : ['look', 'tilt', 'tail', 'lean', 'pairs', 'count', 'fall', 'drift', 'rest', 'form', 'leaf_shape'])])),
+    part('Everything else', false, rest(s, ['at', 'size', 'angle', 'enter', 'entrance', 'alive', 'motion', 'species', 'shape', 'face', 'open', 'stem', 'leaves', 'leaf_size', 'bend', 'breeze', ...(flower ? [] : ['look', 'tilt', 'tail', 'lean', 'pairs', 'count', 'fall', 'drift', 'rest', 'form', 'leaf_shape'])])),
   ].filter(Boolean);
 }
 function facePad(face, change) {

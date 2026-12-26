@@ -44,7 +44,7 @@ ease = "linear"                   # soft (default), linear, snap, spring
 ```
 
 - Can change: every decimal number, positions that have a value, `colors`, single keys of `shape` and `motion`. Useful: `open`, `size`, `at`,
-  `face`, `shed`, `visible` (0 dissolves). Cannot: words, true/false, whole numbers, `motion.speed`.
+  `angle` (degrees clockwise), `face`, `shed`, `visible` (0 dissolves). Cannot: words, true/false, whole numbers, `motion.speed`.
 - Groups: a shared `then` runs through the copies with `stagger`; `[[actor.each.then]]` belongs to one copy.
 - Leave a second of quiet before the first event and 1.5 seconds after the last. Check with `sheet <piece> --at` before, inside and after each.
 - Table from words ("wilts", "playful", "faster") to settings, and common mistakes: AGENTS.md, "Movement and events".

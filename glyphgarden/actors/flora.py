@@ -96,6 +96,11 @@ class Flower(Actor):
             self.L = f32(k % rings)[:, None, None] / max(rings - 1, 1) * .9 + .05        # inner to outer ring
         self.path = None if self.stem == "none" else self._path()
 
+    own_angle = True                                       # the stem has to find its way to the turned flower
+
+    def gaze(self):
+        return unit(self.face) @ self.turned() if self.angle else self.face
+
     @property
     def head_only(self):
         return self.path is not None
@@ -108,7 +113,7 @@ class Flower(Actor):
 
     def _path(self):
         """Stem from the root to the back of the flower."""
-        c, a, s = point(self.at), unit(self.face), self.size
+        c, a, s = point(self.at), unit(self.gaze()), self.size
         end = c - a * s * max(self.sp["sink"] * .7 - .02, -.04)
         neck = end - a * s * .9 - f32([0, s * .35, 0])
         middle = np.mean([point(p)[0] for p in self.group] or [c[0]])
@@ -171,6 +176,8 @@ class Flower(Actor):
         res = int(np.clip(s * scene.px * (1.05 if self.sp["petals"] < 20 else .85), 22, 190))
         p, tone = self.petals(bloom, res, t)
         m = frame_of(self.face, self.seed * .7 + math.radians(self.spin) + .04 * math.sin(t * .4))
+        if self.angle:
+            m = m @ self.turned()
         w = (p * s * (.25 + .75 * born)) @ m + point(self.at)
         if self.shed > 0:
             w, tone = self._shed(w, np.broadcast_to(tone, w.shape[:-1]), t)

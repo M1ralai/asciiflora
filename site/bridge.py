@@ -216,10 +216,10 @@ def handles(state_json, t, width):
             back = np.linalg.inv(step) if abs(np.linalg.det(step)) > 1e-9 else np.zeros((2, 2))
             middle = at
             if name == "at" and hasattr(a, "face"):                   # an upright blossom sits above the point that holds it
-                face = np.asarray(a.face, np.float32)
+                face = np.asarray(a.gaze(), np.float32)
                 lift = .55 * a.size * max(0.0, math.cos(float(np.max(a.shape.get("open") or SPECIES[a.species]["open"]))))
                 middle = at + face / max(float(np.linalg.norm(face)), 1e-6) * lift
             cx, cy, _ = view.project(np.asarray([middle], np.float32))
-            out.append(dict(i=i, j=j, point=name, cx=float(cx[0] / view.w), cy=float(cy[0] / view.h), at=[float(v) for v in at], x=float(x[0]), y=float(y[0]), size=float(a.size),
+            out.append(dict(i=i, j=j, point=name, cx=float(cx[0] / view.w), cy=float(cy[0] / view.h), at=[float(v) for v in at], x=float(x[0]), y=float(y[0]), size=float(a.size), angle=float(a.angle),
                             unit=float(np.hypot(step[0, 0], step[1, 0] * view.h / view.w)), back=back.ravel().tolist()))
     return json.dumps(out)

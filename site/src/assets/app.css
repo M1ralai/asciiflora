@@ -53,6 +53,7 @@ button { cursor: pointer }
 .ring { fill: none; stroke: var(--red); stroke-width: 1.5; stroke-opacity: 0; pointer-events: none; vector-effect: non-scaling-stroke }
 .ring.on { stroke-opacity: 1 }
 .knob { fill: var(--sheet); stroke: var(--red); stroke-width: 1.5; cursor: nwse-resize }
+.knob.turn { cursor: grab }
 .knob.tie { cursor: grab; fill: var(--red) }
 .dragging, .dragging * { cursor: grabbing !important }
 .note { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 6px 11px; border-radius: 2px; max-width: 90%; z-index: 3 }

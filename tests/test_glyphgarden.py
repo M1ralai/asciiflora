@@ -295,6 +295,19 @@ class Engine(unittest.TestCase):
         text = SMALL.replace("seconds = 4", 'seconds = 4\nplugins = ["lantern.py"]')
         self.assertGreater(drawn(piece(text + '[[actor]]\ntype = "lantern"\nenter = [0, 1]\n', {"lantern.py": code})), 50)
 
+    def test_angle_turns_clockwise(self):
+        import numpy as np
+        for kind, extra in (("flower", 'species = "tulip"\nface = [0, 1, 0.1]\nstem = "none"\n'), ("fern", "")):
+            spots = []
+            for angle in (0, 90):
+                p = piece(SMALL + f'[[actor]]\ntype = "{kind}"\nat = [0, 0, 0]\nsize = 3\nenter = [0, 1]\nangle = {angle}\n{extra}')
+                scene = p.view(2)
+                p.actors[0].show(scene, 2)
+                spots.append(np.concatenate([x[0] for x in scene.parts]).mean(0))
+            with self.subTest(kind):
+                self.assertGreater(spots[0][1], .5)                             # upright: its weight is above `at`
+                self.assertGreater(spots[1][0], .5)                             # a quarter turn: to the right of it
+
     def test_mistakes_are_explained(self):
         for text, expect in ((SMALL + '[glyphs]\nset = " \U000F1234"\n' + FLOWER, "has no glyph"), (SMALL + FLOWER + "sizee = 2\n", "did you mean 'size'"), (SMALL + FLOWER + 'size = "big"\n', "must be a number"),
                              (SMALL + '[look]\nname = "neon"\n' + FLOWER, "unknown look"), (SMALL, r"no \[\[actor\]\]"),

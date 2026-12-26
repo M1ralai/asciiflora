@@ -124,6 +124,7 @@ class Actor:
 
     at: list = param([0, 0, 0], "position [x, y, z]; the frame is 10 wide and 17.8 tall, origin in the centre")
     size: float = param(2.0, "radius in world units", vary=.14)
+    angle: float = param(0.0, "degrees turned on the picture around `at`, clockwise. The stem of a flower follows")
     enter: list = param([0, 3], "[start, end] seconds of the entrance")
     seed: int = param(1, "variation; try a few and keep the best silhouette")
     motion: dict = param({}, "[actor.motion]: sway, jiggle, nod, turn, float, breathe and their speed", keys=MOTION)
@@ -150,12 +151,32 @@ class Actor:
         """Called by the engine for every frame. Actors implement draw()."""
         scene.reveal = (span(t, *self.arrival) if self.mode == "appear" else 1.0) * min(max(self.visible, 0), 1)
         if scene.reveal > 0:
-            scene.move = self._mover(t)
+            scene.move = self._turned(self._mover(t))
             self.draw(scene, t if self.alive else min(t, self.arrival[1]) if self.mode == "grow" else 0.0)
 
     def held(self):
         """Where the actor is fixed and how far it reaches above that: (point, height). None = nothing holds it, it moves as a whole."""
         return None
+
+    def turned(self):
+        """self.angle as a rotation for row vectors."""
+        return turn_about([0, 0, 1], -math.radians(self.angle))
+
+    own_angle = False        # True = draw() takes care of self.angle
+
+    def _turned(self, move):
+        if not self.angle or self.own_angle:
+            return move
+        at, r = point(self.at), self.turned()
+
+        def both(p, n, material):
+            p, n = move(p, n, material) if move else (p, n)
+            return f32((p - at) @ r + at), f32(n @ r)
+        return both
+
+    def gaze(self):
+        """Direction the actor looks, or None."""
+        return getattr(self, "face", None)
 
     head_only = False        # True = nod, turn and breathe move only the part around `at`, such as a blossom on its stem
 
@@ -167,7 +188,7 @@ class Actor:
         s, ph = TAU * t * self.motion.get("speed", 1.0), self.seed * 1.7 + self.index * 1.1
         on = span(t, *self.arrival) if self.mode == "grow" else 1.0                      # movement grows with the actor
         at, hold = point(self.at), self.held()
-        face = unit(getattr(self, "face", None) or [0, 1, 0])
+        face = unit([0, 1, 0] if self.gaze() is None else self.gaze())
         side = unit(np.cross(face, f32([0, 1, 0]) if abs(face[1]) < .95 else f32([0, 0, 1])))
         angles = [(side, m.get("nod", 0) * math.sin(s * .30 + ph)), (face, m.get("turn", 0) * math.sin(s * .16 + ph))]
         grow = 1 + m.get("breathe", 0) * math.sin(s * .24 + ph) * on

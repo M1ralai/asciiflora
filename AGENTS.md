@@ -79,6 +79,8 @@ colors = { petal = ["#6b4a4a", "#d8c4bc"] }
 | floating, dreamy | `[actor.motion]` `float = 0.25`, `turn = 8`, `speed = 0.5` |
 | faster, slower | `[actor.motion]` `speed`: 2 is double, 0.5 is half. An event is faster when its `time` is shorter |
 | nods, bows, agrees | `[actor.motion]` `nod = 8`; once only: `then` with `face = [0, -0.3, 0.9]` and `back = true` |
+| tilted, leaning, upside down | `angle = 30` on the actor: degrees clockwise on the picture. A flower's stem follows |
+| falls over, turns round | `then`: `angle = 90`, or `angle = 360` for a full turn |
 | closes, opens again | two `then` blocks with `open = 0.1` and `open = 1.0` |
 | wilts, dies | one `then` of 3 seconds or more: `open = 0.5`, `face = [0.4, -0.5, 0.7]`, dull `colors` |
 | petals fall | `then`: `shed = 5`, about one second per petal |
