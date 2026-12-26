@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>asciiflora MCP server: ASCII art animations with Claude or ChatGPT</title>
+<meta name="description" content="Connect asciiflora to Claude, ChatGPT or any MCP client. Describe a flower, a memory or a joke, and get a link to an animated ASCII art video. Free, no key.">
+<link rel="canonical" href="https://asciiflora.com/mcp/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://asciiflora.com/mcp/">
+<meta property="og:title" content="Describe it, and your AI assistant draws it">
+<meta property="og:description" content="Animated ASCII art from a sentence. Works with Claude, ChatGPT and other MCP clients.">
+<meta property="og:image" content="https://asciiflora.com/media/assistant.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<!-- data -->
+<link rel="stylesheet" href="../assets/app.css">
+<link rel="icon" href="../media/things/daisy.webp">
+<body>
+<div class="home">
+  <nav><a class="mark" href="../">asciiflora</a><a href="../editor/">Editor</a></nav>
+  <main>
+    <div class="guide">
+      <div>
+        <h1>Describe it, and your AI assistant draws it</h1>
+        <p class="lead">asciiflora is an MCP server for animated ASCII art. Tell Claude, ChatGPT or another assistant what you want to say and to whom. It writes the piece and gives you a link that plays it, on any phone or computer.</p>
+        <div class="address"><input id="address" value="https://asciiflora.com/mcp" readonly aria-label="Address of the MCP server"><button class="b main" id="copy">Copy</button></div>
+        <h2>One sentence in, one film out</h2>
+        <div class="text">
+          <blockquote>Make something for my girlfriend Zeynep. We met on 14 February in the rain. Something she can watch on her phone.</blockquote>
+          <p>From this, Claude made the piece on this page: rain first, then a rose that opens with her name in every petal, and three short lines. It decided on the light, the timing and the words itself.</p>
+          <p><a class="b" href="../v/#{piece}">Watch it</a> <a class="b" href="../editor/#{piece}">Open it in the editor</a></p>
+        </div>
+      </div>
+      <figure>
+        <video src="rain.mp4" poster="../media/assistant.webp" autoplay muted loop playsinline aria-label="A dark red rose made of the word zeynep opens in the rain"></video>
+      </figure>
+    </div>
+
+    <h2>Connect it</h2>
+    <div class="ways">
+      <details open><summary>Claude, on the web, desktop and phone</summary><div>
+        <ol>
+          <li>Open <a href="https://claude.ai/customize/connectors">claude.ai/customize/connectors</a>.</li>
+          <li>Choose Add, then Add custom connector.</li>
+          <li>Paste <code>https://asciiflora.com/mcp</code> and add it. There is nothing to sign in to.</li>
+          <li>Start a chat and say: use asciiflora to make …</li>
+        </ol>
+        <p>Works on every plan. The free plan allows one custom connector. On team plans an owner adds it.</p>
+      </div></details>
+      <details><summary>ChatGPT</summary><div>
+        <p>In the browser, look in the settings for connectors, plugins or “Add custom MCP server”, paste the address and choose no authentication. Whether you see this depends on your plan, and OpenAI renames these menus from time to time.</p>
+      </div></details>
+      <details><summary>Claude Code</summary><div><pre>claude mcp add --transport http asciiflora https://asciiflora.com/mcp</pre></div></details>
+      <details><summary>Cursor and other programs with a settings file</summary><div>
+        <pre>{ "mcpServers": { "asciiflora": { "url": "https://asciiflora.com/mcp" } } }</pre>
+        <p>The transport is Streamable HTTP. The name of the file and of the outer key differ from program to program.</p>
+      </div></details>
+    </div>
+
+    <h2>Things to ask for</h2>
+    <ul class="prompts">
+      <li>A white lily that slowly wilts and becomes a moth, for the teaser of our album. Square.</li>
+      <li>A birthday card for my friend Mert, who is always late.</li>
+      <li>Our song as a card: title, how often we played it, who sings worse.</li>
+      <li>A tulip for my mother whose petals are the first line of her favourite poem. Here is the line: …</li>
+      <li>Here is my link. Make it sadder, and let the butterfly leave at the end.</li>
+    </ul>
+
+    <h2>What the assistant can do</h2>
+    <div class="ways">
+      <details open><summary>Three tools, none of which changes anything of yours</summary><div>
+        <p><code>read_guide</code> explains how a piece is written, and lists everything that can be drawn with all its settings.</p>
+        <p><code>make_piece</code> checks a recipe and returns the link, with notes on composition and timing. If something is wrong it says what, and the assistant corrects it.</p>
+        <p><code>open_piece</code> reads the recipe out of a link, so that an existing piece can be changed.</p>
+        <p>The guide is also a plain page: <a href="../guide.md">asciiflora.com/guide.md</a>.</p>
+      </div></details>
+    </div>
+
+    <h2>Questions</h2>
+    <!-- faq -->
+  </main>
+</div>
+<script>
+  document.getElementById('copy').onclick = async e => {
+    const a = document.getElementById('address');
+    try { await navigator.clipboard.writeText(a.value); e.target.textContent = 'Copied'; } catch { a.select(); }
+  };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { const v = document.querySelector('video'); v.removeAttribute('autoplay'); v.pause(); v.controls = true; }
+</script>

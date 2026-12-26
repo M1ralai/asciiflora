@@ -12,3 +12,5 @@ site/dist/
 /Video by *
 .wrangler/
 node_modules/
+site/mcp/data.js
+site/mcp/guide.js

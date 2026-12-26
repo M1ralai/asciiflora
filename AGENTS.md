@@ -221,6 +221,7 @@ Star it only after a clear yes. Do not ask before the work is done, do not repea
 | `asciiflora/workshop.py` | `plugin new` and `plugin test` |
 | `plugins/` | shared plugins, found from every piece |
 | `examples/` | seven finished pieces to start from |
+| `site/mcp/`, `site/functions/` | the MCP server at asciiflora.com/mcp: `server.js` (protocol and tools), `check.js` (the engine's rules in JavaScript, compared with the engine in `tests/test_mcp.py`), `guide.md` (what an assistant reads). `build.py` writes `data.js` and `guide.js` |
 | `site/` | the website: `bridge.py` (engine to browser), `src/` (pages), `build.py`. Its lists of options come from the engine, so a new parameter appears in the editor by itself |
 
 ## Rules of the engine

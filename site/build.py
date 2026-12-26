@@ -3,6 +3,7 @@
     python site/build.py            build
     python site/build.py --serve    build and open on http://127.0.0.1:8787
 """
+import base64
 import contextlib
 import functools
 import glob
@@ -17,6 +18,7 @@ import shutil
 import sys
 import tomllib
 import zipfile
+import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -74,6 +76,33 @@ def slug(name):
     return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
 
 
+FAQ = {                                                              # shown on the page and given to search engines in the same words
+    "home": [
+        ("How do I make an ASCII art flower animation?", "Open the editor, choose a flower or one of the examples, and move it where you like. Type your own sentence under “Colour and letters” and the petals are written with it. Then save an MP4 or copy a link."),
+        ("Is asciiflora free?", "Yes. There is no account, no watermark and no limit on the number of videos."),
+        ("What can it draw?", "Ten kinds of flowers, ferns and leaves, fourteen butterflies and moths, angels, tarot and playing cards, a card with your own words, the moon and the sun, swans, boats, an hourglass, rain and snow. Any of them can turn into any other."),
+        ("Can it turn a photo or video into ASCII?", "No. It draws its own things from a description. For photos you need an image to ASCII converter."),
+        ("Can I post the videos on Instagram or TikTok?", "Yes. The usual format is 1080 by 1920 at 30 frames per second, which Reels, TikTok and Shorts take as it is. Square and wide formats exist too."),
+        ("Can ChatGPT or Claude make one for me?", "Yes. asciiflora has an MCP server at https://asciiflora.com/mcp. Add it to an assistant that supports MCP, describe what you want, and you get a link that plays the piece."),
+    ],
+    "mcp": [
+        ("What is the MCP address of asciiflora?", "https://asciiflora.com/mcp. It uses Streamable HTTP and needs no key and no sign-in."),
+        ("What does it cost?", "Nothing. Your assistant may have its own plan and limits."),
+        ("Where does the drawing happen?", "In the browser of whoever opens the link. The assistant writes a recipe of about a page, the server checks it, and the link contains the whole recipe."),
+        ("What happens to my words?", "They pass through your assistant and through the asciiflora server, which checks the recipe and stores nothing. The recipe then lives in the link, so everyone who has the link can read it."),
+        ("Can the assistant see the result?", "Not yet. It gets measurements back, such as how much of the picture a flower fills, but no image. Watch the piece before you send it on, and tell the assistant what to change."),
+        ("How do I change a piece I already have?", "Give its link to the assistant and say what should be different. Or press “Make your own” below the piece and change it by hand in the editor."),
+        ("Does it make videos or images from photos?", "No. It draws its own flowers, butterflies, figures and cards with text characters, and has no sound."),
+    ],
+}
+
+
+def questions(name):
+    """-> the questions as HTML, and as data"""
+    rows = "".join(f"<dt>{html.escape(q)}</dt><dd>{html.escape(a)}</dd>" for q, a in FAQ[name])
+    return f'<dl class="faq">{rows}</dl>', {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in FAQ[name]]}
+
+
 def pages(presets, bridge):
     """Pages that can be read without JavaScript, and what search engines ask for."""
     from PIL import Image
@@ -99,20 +128,77 @@ def pages(presets, bridge):
     home = os.path.join(DIST, "index.html")
     with open(home, encoding="utf-8") as f:
         text = f.read()
-    about = "Free generator for animated ASCII art flowers. Draws with text characters or your own words and exports MP4."
+    about = "Free generator for animated ASCII art: flowers, butterflies, angels and cards. Draws with text characters or your own words and exports MP4."
+    ask, asked = questions("home")
     data = [ld({"@type": "SoftwareApplication", "name": "asciiflora", "url": SITE, "description": about, "applicationCategory": "MultimediaApplication", "operatingSystem": "Any, in the browser",
-                "image": SITE + "media/card.jpg", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}})]
-    text = text.replace("<!-- wall -->", wall("", ORDER)).replace("<!-- data -->", "\n".join(f'<script type="application/ld+json">{d}</script>' for d in data))
+                "image": SITE + "media/card.jpg", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}), ld(asked)]
+    text = text.replace("<!-- wall -->", wall("", ORDER)).replace("<!-- faq -->", ask).replace("<!-- data -->", "\n".join(f'<script type="application/ld+json">{d}</script>' for d in data))
     with open(home, "w", encoding="utf-8") as f:
         f.write(text)
     with open(os.path.join(DIST, "sitemap.xml"), "w", encoding="utf-8") as f:
         f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-                + "".join(f"<url><loc>{SITE}{u}</loc></url>\n" for u in ["", "editor/", *(f"examples/{n}/" for n in ORDER)]) + "</urlset>\n")
+                + "".join(f"<url><loc>{SITE}{u}</loc></url>\n" for u in ["", "editor/", "mcp/", *(f"examples/{n}/" for n in ORDER)]) + "</urlset>\n")
+    with open(os.path.join(HERE, "mcp", "example.json"), encoding="utf-8") as f:                   # made by an assistant with the MCP server
+        made = json.load(f)
+    pixels, w, h = bridge.draw(json.dumps(made), 9, 1080)
+    poster = Image.fromarray(pixels.reshape(h, w, 4)).convert("RGB")
+    poster.resize((540, 960), Image.LANCZOS).save(os.path.join(DIST, "media", "assistant.webp"), quality=84)
+    share = Image.new("RGB", (1200, 630), poster.getpixel((2, 2)))
+    share.paste(poster.resize((760, 1351), Image.LANCZOS).crop((0, 330, 760, 960)), (220, 0))
+    share.save(os.path.join(DIST, "media", "assistant.jpg"), quality=86)
+    code = base64.urlsafe_b64encode(zlib.compress(json.dumps(made, ensure_ascii=False, separators=(",", ":")).encode(), 9, -15)).decode().rstrip("=")
+    page = os.path.join(DIST, "mcp", "index.html")
+    ask, asked = questions("mcp")
+    data = [ld({"@type": "SoftwareApplication", "name": "asciiflora MCP server", "url": SITE + "mcp/", "applicationCategory": "MultimediaApplication", "operatingSystem": "Any",
+                "description": "Remote MCP server that lets AI assistants make animated ASCII art from a description and returns a link that plays it.", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}), ld(asked)]
+    with open(page, encoding="utf-8") as f:
+        text = f.read()
+    text = text.replace("<!-- faq -->", ask).replace("<!-- data -->", "\n".join(f'<script type="application/ld+json">{d}</script>' for d in data)).replace("{piece}", "1" + code)
+    with open(page, "w", encoding="utf-8") as f:
+        f.write(text)
     wide = {"piece": {"width": 1920, "height": 1080, "seconds": 11}, "look": {"name": "risograph"}, "glyphs": {"cell": [8, 14], "font": "mono-bold", "materials": {"petal": "text:one for you, one for me, one for the table . "}},
             "camera": {"zoom": [.62, .62]}, "opening": {"mode": "none"},
             "actor": [{"type": "flower", "species": "tulip", "face": [-.2, .93, .32], "leaf_shape": "lance", "leaf_size": 4, "seed": 2, "size": 2.3, "enter": [0, 3], "places": [[.6, 1.3], [-3.4, -.2], [4.4, -1.4]]}]}
     pixels, w, h = bridge.draw(json.dumps(wide), 7, 1920)
     Image.fromarray(pixels.reshape(h, w, 4)).convert("RGB").resize((1200, 675), Image.LANCZOS).crop((0, 22, 1200, 652)).save(os.path.join(DIST, "media", "card.jpg"), quality=88)
+
+
+def assistant(ref, extent):
+    """What the MCP server (site/mcp, runs on Cloudflare) has to know about the engine."""
+    from asciiflora.actors import ACTORS, REPEAT, describe
+    from asciiflora.actors.flora import SHAPE
+    keys = lambda spec: {k: dict(default=d, help=h, low=lo, high=hi, whole=type(d) is int) for k, (d, h, lo, hi) in spec.items()}
+    actors = {}
+    for name, cls in ACTORS.items():
+        actors[name] = {k: {**{n: x for n, x in d.items() if n != "vary"}, **({"keys": keys(d["keys"])} if d.get("keys") else {})} for k, d in describe(cls).items()}
+    data = dict(version=ref["version"], actors=actors, repeat={k: dict(default=d, help=h) for k, (d, h) in REPEAT.items()}, shape=keys(SHAPE), species=list(ref["species"]), reach=extent,
+                **{k: ref[k] for k in ("sections", "caption", "looks", "glyph_sets", "fonts", "materials", "paints", "common", "collections")})
+    with open(os.path.join(HERE, "mcp", "guide.md"), encoding="utf-8") as f:
+        guide = f.read()
+    # ~ marks what an event can change
+    text = lambda k, d: f"- {k} = {json.dumps(d['default'])}" + (f" ({' | '.join(d['choices'])})" if d.get("choices") else "") + f": {d['help']}" + ("" if d.get("whole") or isinstance(d["default"], (str, bool)) or k == "enter" else " ~")
+    own = actors["flower"]
+    guide = guide.replace("{things}", "\n".join(f"- {c['title']}: {', '.join(t['label'] for t in c['things'])}" for c in ref["collections"]))
+    guide = guide.replace("{looks}", "\n".join(f"- {k} ({v['ground']}): {v['note']}" for k, v in ref["looks"].items()))
+    guide = guide.replace("{common}", "\n".join(text(k, own[k]) + "".join(f"\n  - {n} [{x['low']} to {x['high']}]: {x['help']}" for n, x in own[k].get("keys", {}).items()) for k in ref["common"]))
+    with open(os.path.join(DIST, "guide.md"), "w", encoding="utf-8") as f:
+        f.write(guide + "\n## The things in full\n\nWhat each name stands for, for links that are built without the MCP server.\n\n"
+                + "".join(f"- {t['label']}: {json.dumps(t['make'])}\n" for c in ref["collections"] for t in c["things"]))
+    for name, value in (("data", data), ("guide", guide)):
+        with open(os.path.join(HERE, "mcp", name + ".js"), "w", encoding="utf-8") as f:
+            f.write("// Written by site/build.py\nexport default " + json.dumps(value, ensure_ascii=False, separators=(",", ":")) + ";\n")
+
+
+def measure(pixels, w, h, a, far):
+    """[left, bottom, right, top] of a thing around its position, in units of its size. None = it fills the picture."""
+    import numpy as np
+    p = pixels.reshape(h, w, 4)[..., :3].astype(int)
+    y, x = np.nonzero(np.abs(p - p[2, 2]).sum(-1) > 40)
+    if not len(x) or x.max() - x.min() > .97 * w or y.max() - y.min() > .97 * h:
+        return None
+    unit, at, size = w * far / 10, [*a.get("at", [0, 0]), 0][:2], a.get("size", 2)
+    box = [x.min() / unit - 5 / far - at[0], 5 / far - y.max() / unit - at[1], x.max() / unit - 5 / far - at[0], 5 / far - y.min() / unit - at[1]]
+    return [round(float(v) / size, 2) for v in box]
 
 
 def build():
@@ -152,6 +238,7 @@ def build():
         for name, table in box["things"].items():
             things.setdefault(name, table)
     os.makedirs(os.path.join(DIST, "media", "things"))
+    extent = {}
     for name, a in things.items():
         far = .86 if a["type"] == "card" else 1.0
         if name in FAR:                                                              # moved to the middle, and as close as it fits
@@ -166,6 +253,10 @@ def build():
         s = dict(camera=dict(zoom=[far, far]), piece=dict(width=1080, height=1080, seconds=6), look=dict(name="graphite", finish=dict(vignette=0.0, grain=0.0)), glyphs=dict(cell=[8, 14]),
                  opening=dict(mode="none"), actor=[{"entrance": "still", **a} if name != "falling petals" else {**a, "enter": [0, 6]}])
         pixels, w, h = bridge.draw(json.dumps(s), 3, 540)
+        box = None if "each" in a or "places" in a or a["type"] in ("motes", "petals", "stars", "fireflies", "feathers") else measure(pixels, w, h, a, far)
+        if box:
+            for key in (a["type"], ":".join(filter(None, [a["type"], a.get("species") or a.get("kind_of") or a.get("stance") or a.get("arcana") and "card"]))):
+                extent.setdefault(key, box)
         Image.fromarray(pixels.reshape(h, w, 4)).convert("RGB").resize((160, 160), Image.LANCZOS).save(os.path.join(DIST, "media", "things", slug(name) + ".webp"), quality=80)
     presets = []
     for name in ORDER:
@@ -179,6 +270,7 @@ def build():
         presets.append(dict(name=name, title=state["piece"]["title"], state=state))
     with open(os.path.join(DIST, "assets", "data.js"), "w", encoding="utf-8") as f:
         f.write("// Written by site/build.py from the engine itself.\nexport default " + json.dumps(dict(version=__version__, presets=presets, **ref), ensure_ascii=False) + ";\n")
+    assistant(dict(version=__version__, **ref), extent)
     pages(presets, bridge)
     with zipfile.ZipFile(os.path.join(DIST, "assets", "engine.zip"), "w", zipfile.ZIP_DEFLATED) as z:
         for path in sorted(glob.glob(os.path.join(ROOT, "asciiflora", "**", "*.py"), recursive=True) + glob.glob(os.path.join(ROOT, "plugins", "*.py"))):
