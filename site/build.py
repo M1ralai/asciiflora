@@ -76,7 +76,7 @@ def pages(presets, bridge):
         n, (headline, summary, body) = p["name"], ABOUT[p["name"]]
         url = f"{SITE}examples/{n}/"
         data = ld({"@type": "VideoObject", "name": headline, "description": summary, "uploadDate": DAY, "duration": f"PT{int(p['state']['piece']['seconds'])}S",
-                   "thumbnailUrl": f"{SITE}media/{n}.jpg", "contentUrl": f"{SITE}media/{n}.mp4", "license": "https://opensource.org/license/mit"})
+                   "thumbnailUrl": f"{SITE}media/{n}.jpg", "contentUrl": f"{SITE}media/{n}.mp4"})
         values = dict(name=n, url=url, site=SITE, headline=html.escape(headline), summary=html.escape(summary), data=data, body="".join(f"<p>{html.escape(x)}</p>" for x in body),
                       recipe=html.escape(bridge.toml(json.dumps(p["state"]))), others=wall("../../", [x for x in ORDER if x != n]))
         os.makedirs(os.path.join(DIST, "examples", n))
@@ -85,18 +85,15 @@ def pages(presets, bridge):
     home = os.path.join(DIST, "index.html")
     with open(home, encoding="utf-8") as f:
         text = f.read()
-    about = "Free, open source generator for animated ASCII art flowers. Draws with text characters or your own words and exports MP4."
+    about = "Free generator for animated ASCII art flowers. Draws with text characters or your own words and exports MP4."
     data = [ld({"@type": "SoftwareApplication", "name": "asciiflora", "url": SITE, "description": about, "applicationCategory": "MultimediaApplication", "operatingSystem": "Any, in the browser",
-                "image": SITE + "media/card.jpg", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}),
-            ld({"@type": "SoftwareSourceCode", "name": "asciiflora", "description": about, "codeRepository": "https://github.com/M1ralai/asciiflora", "programmingLanguage": "Python", "license": "https://opensource.org/license/mit"})]
+                "image": SITE + "media/card.jpg", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}})]
     text = text.replace("<!-- wall -->", wall("", ORDER)).replace("<!-- data -->", "\n".join(f'<script type="application/ld+json">{d}</script>' for d in data))
     with open(home, "w", encoding="utf-8") as f:
         f.write(text)
     with open(os.path.join(DIST, "sitemap.xml"), "w", encoding="utf-8") as f:
         f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
                 + "".join(f"<url><loc>{SITE}{u}</loc></url>\n" for u in ["", "editor/", *(f"examples/{n}/" for n in ORDER)]) + "</urlset>\n")
-    with open(os.path.join(ROOT, "llms.txt"), encoding="utf-8") as f, open(os.path.join(DIST, "llms.txt"), "w", encoding="utf-8") as g:
-        g.write(re.sub(r"\]\((?!http)", "](https://github.com/M1ralai/asciiflora/blob/main/", f.read()))
     wide = {"piece": {"width": 1920, "height": 1080, "seconds": 11}, "look": {"name": "risograph"}, "glyphs": {"cell": [8, 14], "font": "mono-bold", "materials": {"petal": "text:one for you, one for me, one for the table . "}},
             "camera": {"zoom": [.62, .62]}, "opening": {"mode": "none"},
             "actor": [{"type": "flower", "species": "tulip", "face": [-.2, .93, .32], "leaf_shape": "lance", "leaf_size": 4, "seed": 2, "size": 2.3, "enter": [0, 3], "places": [[.6, 1.3], [-3.4, -.2], [4.4, -1.4]]}]}
