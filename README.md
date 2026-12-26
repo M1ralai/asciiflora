@@ -9,8 +9,12 @@ flowers, ferns and moths, lights them, and sets every frame in type.
 
 | | | |
 | :-: | :-: | :-: |
-| ![Three red tulips made of a sentence rise from below](docs/media/three.gif) | ![Flowers rise one by one from a pale vase](docs/media/vase.gif) | **Place, repeat, reshape**<br><br>Three tulips are one entry with three positions. The stems find their own way up.<br><br>A bouquet is a list of flowers and the point where their stems meet.<br><br>Petal count, width, tip, curl, colours and letters can change for every single flower.<br><br>[How it works](docs/FLOWERS.md) |
-| **Three**<br>[video](examples/three/three.mp4) · [source](examples/three/piece.toml) | **Vase**<br>[video](examples/vase/vase.mp4) · [source](examples/vase/piece.toml) | |
+| ![Three red tulips made of a sentence rise from below](docs/media/three.gif) | ![Flowers rise one by one from a pale vase](docs/media/vase.gif) | ![A cat sits still while a vase surfaces beside it and daisies grow](docs/media/cat.gif) |
+| **Three**<br>[video](examples/three/three.mp4) · [source](examples/three/piece.toml) | **Vase**<br>[video](examples/vase/vase.mp4) · [source](examples/vase/piece.toml) | **Cat**<br>[video](examples/cat/cat.mp4) · [source](examples/cat/piece.toml) |
+
+Three tulips are one entry with three positions, and the stems find their own way up. A bouquet is a list of flowers and the point
+where their stems meet. Each thing can grow, surface in place, or simply be there,
+and then something can happen: a flower closes, a petal falls, the cat turns its head. [How it works](docs/FLOWERS.md)
 
 Up close, it is all characters. This tulip is written with one sentence:
 

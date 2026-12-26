@@ -37,6 +37,75 @@ colors.petal = ["#6e3a2a", "#d8875f", "#f7c9a0"]
 
 `places` and `each` work for every actor, including butterflies, leaves and your own plugins.
 
+## How things arrive, and whether they move
+
+Works for every actor, plugins included:
+
+| `entrance` | What happens |
+| --- | --- |
+| `"grow"` | opens and moves in its own way during `enter`. Flowers, ferns, leaves, butterflies |
+| `"appear"` | fully formed, surfaces in place during `enter`, character by character |
+| `"still"` | there from the first frame, `enter` is ignored. Vase and cat |
+| `"auto"` | the default: whatever suits the actor |
+
+`alive = false` stops all movement once the actor has arrived: no wind, no breathing. A pressed flower is `entrance = "appear"` with
+`alive = false`. A cat that sits still but moves its tail is `entrance = "still"`, `alive = true`.
+
+Let something still hold the frame while one thing grows. `examples/cat` uses all three.
+
+## How things keep moving
+
+`[actor.motion]` works for every actor, in groups also per flower under `[actor.each.motion]`. Amounts add up; leave out what you do not need.
+
+```toml
+[actor.motion]
+sway = 0.4       # swings from side to side, held at the foot
+jiggle = 0.08    # quick soft tremble
+nod = 8          # the head tips forwards and back, degrees
+turn = 10        # turns around its own axis, degrees
+float = 0.2      # rises and sinks
+breathe = 0.04   # swells and shrinks, share of its size
+speed = 1.0      # of all of it, the breeze included
+```
+
+`piece.wind` is the air everyone shares, `breeze` is how much of it one actor feels, `motion` is its own character. Two kinds of movement are
+usually enough, and small numbers look more alive than large ones.
+
+## Events: and then...
+
+`[[actor.then]]` moves any parameter to a new value at a given time. Write as many as you like, they happen in order of time.
+
+```toml
+[[actor]]
+type = "flower"
+species = "tulip"
+at = [0, 2, 0]
+[[actor.then]]
+time = [6, 8]            # start and end, in seconds
+open = 0.1               # it closes
+[[actor.then]]
+time = [8, 9]
+size = 2.4
+ease = "spring"          # soft (default), linear, snap or spring
+[[actor.then]]
+time = [9, 12]
+shed = 5                 # five petals fall, one after another
+[[actor.then]]
+time = [10, 11]
+colors = { petal = ["#3a1420", "#c9a4a0"] }
+```
+
+- **What can change:** every number and position in `reference flower`, single keys of `shape` and `motion` (`motion = { jiggle = 0.2 }`), and
+  `colors`. `root`, `tie` and other positions that are empty by default need a starting value first. Not: words such as `species`, whole numbers such as `leaves` or `petals`, and `motion.speed`.
+- `back = true` goes there and returns within the time: a nod, a shiver, a glance.
+- `visible = 0` dissolves the actor into nothing, `visible = 1` brings it back.
+- A change starts from wherever the last one ended. Without `back` it stays.
+- In a group, a shared event runs through the flowers with `stagger`. Under `[[actor.each]]`, `[[actor.each.then]]` belongs to that flower only
+  and its times are exact.
+- `at` moves the blossom; the foot of an automatic stem follows part of the way. Set `root` to keep it planted.
+
+One event is a surprise, three are a story, eight are noise. Leave a second of quiet before the first.
+
 ## Stems and leaves
 
 | Want | Write |

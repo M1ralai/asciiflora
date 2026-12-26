@@ -21,7 +21,8 @@ The file sits next to `piece.toml`. Plugins useful to everybody go into `plugins
 from glyphgarden.extend import *       # Actor, actor, param, numpy as np, math and all helpers below
 
 @actor("lantern")                      # type = "lantern" in piece.toml
-class Lantern(Actor):                  # already has: at, size, enter, seed, breeze
+class Lantern(Actor):                  # already has: at, size, enter, seed, breeze, entrance, alive
+    habit = "grow"                     # how it arrives unless the piece says otherwise: grow, appear or still
     ribs: int = param(12, "number of paper folds")   # documented and validated automatically
 
     def draw(self, scene, t):
@@ -36,7 +37,14 @@ class Lantern(Actor):                  # already has: at, size, enter, seed, bre
         scene.add(sway(p, t, self.wind), normals, "petal_alt", .5 + .4 * np.cos(a * self.ribs))
 ```
 
-`places`, `each`, `stagger`, `vary`, `colors` and `glyphs` work for it at once, without any code.
+`habit = "still"` is right for things that do not grow, like furniture or a sitting animal. Write `draw` with `progress` anyway: people can still
+choose `entrance = "grow"`, and the engine takes care of the other two.
+
+Every number you declare with `param` can be changed by `[[actor.then]]`, without any work on your side: `plugins/cat.py` has `look` and `tilt`,
+and the piece decides when the cat turns its head. So offer poses as numbers, not as clips. `[actor.motion]` works too. If your subject stands on
+something, add `def held(self): return point(self.at), self.size` (its foot and its height) so that `sway` bends it instead of sliding it.
+
+`places`, `each`, `stagger`, `vary`, `colors`, `glyphs`, `entrance`, `alive`, `motion` and `then` work for it at once, without any code.
 
 ## How drawing works
 

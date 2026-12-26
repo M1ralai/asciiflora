@@ -2,11 +2,12 @@
 from __future__ import annotations
 
 import difflib
+import math
 from dataclasses import MISSING, dataclass, field, fields
 
 import numpy as np
 
-from ..mathx import f32, span
+from ..mathx import TAU, f32, frame_of, smooth, span, turn_about, unit
 
 ACTORS = {}
 # keys of [[actor]] that the engine handles itself, for every actor. A plugin cannot use these names as parameters.
@@ -16,8 +17,26 @@ REPEAT = dict(
     stagger=(.6, "seconds between the entrances of the copies"),
     vary=(1.0, "natural differences between copies in size, direction and so on. 0 = identical twins"),
     colors=({}, "colours for this actor only, dark to light, e.g. petal = ['#5a1524', '#c2706b']"),
+    then=([], "[[actor.then]] tables: events. time = [7, 8], any parameters with their new values, optional back and ease"),
     glyphs=({}, "characters for this actor only, e.g. petal = 'text:her name '"),
 )
+
+
+# [actor.motion]: what keeps moving. All amounts add up.
+MOTION = dict(
+    sway=(0.0, "swings from side to side, held at the foot. Units at the top, try 0.4", 0, 5),
+    jiggle=(0.0, "quick soft tremble, like jelly. Try 0.08", 0, 1),
+    nod=(0.0, "head tips forwards and back, degrees. Try 8", 0, 60),
+    turn=(0.0, "turns left and right around its own axis, degrees. Try 10", 0, 180),
+    float=(0.0, "rises and sinks, units. Try 0.2", 0, 5),
+    breathe=(0.0, "swells and shrinks, share of its size. Try 0.04", 0, .5),
+    speed=(1.0, "speed of all movement, the breeze included. 0.5 = half, 2 = double", .05, 5),
+)
+
+
+class Wind(float):
+    """Strength of the breeze for one actor. It carries its speed, so sway(p, t, self.wind) knows both."""
+    speed = 1.0
 
 
 def param(default, help, choices=None, vary=0, keys=None):
@@ -101,17 +120,78 @@ class Actor:
     stage = Stage()          # visible area
     group = ()               # positions of all copies that came from the same [[actor]], this one included
     index = 0                # which copy this is
+    habit = "grow"           # what entrance = "auto" means for this kind of actor. Things that do not grow say "still"
 
     at: list = param([0, 0, 0], "position [x, y, z]; the frame is 10 wide and 17.8 tall, origin in the centre")
     size: float = param(2.0, "radius in world units", vary=.14)
     enter: list = param([0, 3], "[start, end] seconds of the entrance")
     seed: int = param(1, "variation; try a few and keep the best silhouette")
+    motion: dict = param({}, "[actor.motion]: sway, jiggle, nod, turn, float, breathe and their speed", keys=MOTION)
+    visible: float = param(1.0, "share of its characters that show. Use it in [[actor.then]] to dissolve or bring back")
     breeze: float = param(1.0, "how much of piece.wind this actor feels")
+    entrance: str = param("auto", "grow = opens and moves in its own way during enter, appear = surfaces in place, character by character, "
+                                  "still = there from the first frame, auto = what suits the actor", ("auto", "grow", "appear", "still"))
+    alive: bool = param(True, "false = holds perfectly still once it has arrived: no wind, no breathing")
 
     def prepare(self, wind):
         """Called once. Build static geometry and random choices here."""
-        self.wind = wind * self.breeze
+        self.wind = Wind(wind * self.breeze)
+        self.wind.speed = self.motion.get("speed", 1.0)
         self.rng = np.random.default_rng(self.seed)
+
+    def settle(self):
+        """Called by the engine before prepare(): turn entrance into times."""
+        self.arrival = list(self.enter)
+        self.mode = self.habit if self.entrance == "auto" else self.entrance
+        if self.mode != "grow":
+            self.enter = [-2.0, -1.0]                      # fully formed whenever we look
+
+    def show(self, scene, t):
+        """Called by the engine for every frame. Actors implement draw()."""
+        scene.reveal = (span(t, *self.arrival) if self.mode == "appear" else 1.0) * min(max(self.visible, 0), 1)
+        if scene.reveal > 0:
+            scene.move = self._mover(t)
+            self.draw(scene, t if self.alive else min(t, self.arrival[1]) if self.mode == "grow" else 0.0)
+
+    def held(self):
+        """Where the actor is fixed and how far it reaches above that: (point, height). None = nothing holds it, it moves as a whole."""
+        return None
+
+    head_only = False        # True = nod, turn and breathe move only the part around `at`, such as a blossom on its stem
+
+    def _mover(self, t):
+        """self.motion as a function on points, normals and their material, or None."""
+        m = {k: v for k, v in self.motion.items() if k != "speed" and v}
+        if not m:
+            return None
+        s, ph = TAU * t * self.motion.get("speed", 1.0), self.seed * 1.7 + self.index * 1.1
+        on = span(t, *self.arrival) if self.mode == "grow" else 1.0                      # movement grows with the actor
+        at, hold = point(self.at), self.held()
+        face = unit(getattr(self, "face", None) or [0, 1, 0])
+        side = unit(np.cross(face, f32([0, 1, 0]) if abs(face[1]) < .95 else f32([0, 0, 1])))
+        angles = [(side, m.get("nod", 0) * math.sin(s * .30 + ph)), (face, m.get("turn", 0) * math.sin(s * .16 + ph))]
+        grow = 1 + m.get("breathe", 0) * math.sin(s * .24 + ph) * on
+        fast = TAU * t * min(2.9 * self.motion.get("speed", 1.0), 5.5)                   # faster than this and the drawings cannot follow
+
+        def move(p, n, material):
+            near = 1.0
+            if self.head_only:                                                           # the stem gives way softly below the blossom
+                a, b = (0, 1.1) if material in ("stem", "leaf") else (1.4, 2.3)
+                near = 1 - smooth(a, b, np.linalg.norm(p - at, axis=-1, keepdims=True) / max(self.size, .01))
+            q = p - at
+            for axis, deg in angles:
+                if deg:
+                    r = turn_about(axis, math.radians(deg) * on)
+                    q, n = q + (q @ r - q) * near, n + (n @ r - n) * near
+            q = q * (1 + (grow - 1) * near) + at
+            w = np.clip((p[..., 1:2] - hold[0][1]) / max(hold[1], .01), 0, 1.3) ** 1.5 if hold else 1.0
+            d = f32([m.get("sway", 0) * math.sin(s * .22 + ph), m.get("float", 0) * math.sin(s * .19 + ph), m.get("sway", 0) * .35 * math.cos(s * .17 + ph)])
+            q = q + d * w * on
+            if "jiggle" in m:
+                a = p @ f32([[1.1, .5, .8], [1.7, 1.3, .6], [.4, .9, 1.5]])
+                q = q + np.sin(a * 1.6 + fast + ph) * m["jiggle"] * w * on * f32([1, .7, .5])
+            return f32(q), f32(n)
+        return move
 
     def progress(self, t, a=0.0, b=1.0):
         """Eased progress of the a..b portion of the entrance."""
@@ -126,7 +206,7 @@ def sway(p, t, wind, root_y=-9.0):
     """Shared breeze: the higher a point, the more it moves; gusts travel across the frame."""
     if wind <= 0:
         return p
-    q = f32(p).copy()
+    q, t, wind = f32(p).copy(), t * getattr(wind, "speed", 1.0), float(wind)      # a plain float keeps the arrays 32 bit
     w = np.clip(p[..., 1] - root_y, 0, None) ** 1.5 * .0042 * wind
     q[..., 0] += w * (np.sin(t * .8 + p[..., 0] * .15) + .35 * np.sin(t * 1.9 + p[..., 1] * .3))
     q[..., 2] += w * .6 * np.cos(t * .6 + p[..., 0] * .2)

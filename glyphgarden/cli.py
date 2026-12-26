@@ -101,6 +101,8 @@ def _run(args):
 
 def _reference(as_json, only=None):
     from .actors import ACTORS, REPEAT, describe
+    from . import timeline
+    from .actors.base import MOTION
     from .actors.flora import SHAPE, SPECIES
     from .fonts import ROLES
     from .glyphs import SETS
@@ -132,11 +134,17 @@ def _reference(as_json, only=None):
         print(f"\n{title}")
         for k, v in spec.items():
             print(f"  {k:<11} {json.dumps(v['default'], ensure_ascii=False):<20} {v['help']}" + (f" ({', '.join(v['choices'])})" if v.get("choices") else ""))
-        if any(d.get("keys") for d in spec.values()):
+        if "shape" in spec:
             print("  [actor.shape]  A pair is [heart, rim]; one number sets both. Values of a species: reference <species>")
             for k, v in ref["shape"].items():
                 print(f"    {k:<14} {'' if v['low'] is None else str(v['low']) + '..' + str(v['high']):<9} {v['help']}")
     if ref["actors"]:
+        print("\nEvery [[actor]]: [actor.motion]")
+        for k, (d, h, lo, hi) in MOTION.items():
+            print(f"  {k:<11} {f'{lo}..{hi}':<20} {h}")
+        print("\nEvery [[actor]]: [[actor.then]], plus any parameter above with its new value")
+        for k, h in timeline.OWN.items():
+            print(f"  {k:<11} {h}")
         print("\nEvery [[actor]] also takes")
         for k, v in ref["every_actor"].items():
             print(f"  {k:<11} {json.dumps(v['default']):<20} {v['help']}")

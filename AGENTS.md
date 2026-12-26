@@ -17,8 +17,9 @@ Run commands from the repo root with the project's environment, e.g. `.venv/bin/
 3. Write down one sentence of intent before touching settings: *subject, light, one surprise*.
    Example: "One rose too large for the frame, lit by a candle; its petals are her letter."
 4. Read `docs/TASTE.md`, then `reference` for every option. Start from the nearest example, not from a blank file.
-   Several flowers, own flower shapes, stems, colours per flower: `docs/FLOWERS.md`.
-5. Edit `piece.toml`. `check` validates it instantly and suggests the right spelling for unknown keys.
+   Several flowers, own flower shapes, stems, colours per flower, and what grows or
+   stands still (`entrance`, `alive`): `docs/FLOWERS.md`. How it moves and what happens next: "Movement and events" below.
+5. Write the story as a few lines with seconds, then edit `piece.toml`. `check` validates it instantly and suggests the right spelling for unknown keys.
 6. `still pieces/<name>` and **look at the image**. Judge composition and light first, characters second, words last.
    Change one or two things at a time. Expect three to six rounds.
 7. `sheet pieces/<name>` and look at it for timing: is there a clear first, second and third moment?
@@ -27,6 +28,133 @@ Run commands from the repo root with the project's environment, e.g. `.venv/bin/
 10. Tell the person what you chose for the questions they left empty, and offer one alternative direction, not five.
 
 Never show a first still as finished work. Never render video to find out what a frame looks like.
+
+## Movement and events: how to write them
+
+An actor has three stages. Decide them in this order:
+
+| Stage | Question | Written as |
+| --- | --- | --- |
+| Arrive | How does it come into the frame? | `entrance`, `enter` |
+| Live | How does it move while it is there? | `[actor.motion]` |
+| Change | What happens to it afterwards? | `[[actor.then]]`, as many as needed |
+
+Write the story in plain words first, one line per event, with seconds. Then translate each line into one block:
+
+```toml
+# 0-4 a tulip opens. It sways a little. 6-8 it closes. 8.5-9.5 a shiver. 10-13 three petals fall while it turns pale.
+[[actor]]
+type = "flower"
+species = "tulip"
+at = [0, 2, 0]
+size = 2.0
+enter = [0, 4]
+
+[actor.motion]                    # one table: everything that keeps going
+sway = 0.3
+speed = 0.8
+
+[[actor.then]]                    # one block per event
+time = [6, 8]                     # from, to
+open = 0.15                       # parameter = its new value
+
+[[actor.then]]
+time = [8.5, 9.5]
+back = true                       # there and back again within the time
+motion = { jiggle = 0.12 }
+
+[[actor.then]]
+time = [10, 13]                   # one block may change several things at once
+shed = 3
+colors = { petal = ["#6b4a4a", "#d8c4bc"] }
+```
+
+**From the person's words to settings**
+
+| They say | You write |
+| --- | --- |
+| gentle, calm, breathing | `[actor.motion]` `sway = 0.3`, `breathe = 0.02`, `speed = 0.6` |
+| playful, jelly, jiggle | `[actor.motion]` `jiggle = 0.08`, `speed = 1.3` |
+| nervous, a shiver, startled | `then`: `motion = { jiggle = 0.12 }`, `back = true`, about 1 second |
+| floating, dreamy | `[actor.motion]` `float = 0.25`, `turn = 8`, `speed = 0.5` |
+| faster, slower | `[actor.motion]` `speed`: 2 is double, 0.5 is half. An event is faster when its `time` is shorter |
+| nods, bows, agrees | `[actor.motion]` `nod = 8`; once only: `then` with `face = [0, -0.3, 0.9]` and `back = true` |
+| closes, opens again | two `then` blocks with `open = 0.1` and `open = 1.0` |
+| wilts, dies | one `then` of 3 seconds or more: `open = 0.5`, `face = [0.4, -0.5, 0.7]`, dull `colors` |
+| petals fall | `then`: `shed = 5`, about one second per petal |
+| pops, bounces, a heartbeat | `then`: `size` a tenth larger, `ease = "spring"` or `back = true` |
+| moves over there | `then`: `at = [x, y]`, with `root = [x, y]` on the flower so that its foot stays planted |
+| disappears, turns to dust | `then`: `visible = 0` |
+| one after another | `places` with `stagger`, and one shared `[[actor.then]]`: the event runs through the group |
+| only the second flower | `[[actor.each.then]]` under the second `[[actor.each]]` |
+| nothing moves | `alive = false`, and `piece.wind = 0` |
+
+**Events in a group.** One `[[actor.each]]` per place, empty ones included:
+
+```toml
+[[actor]]
+type = "flower"
+species = "daisy"
+places = [[-2.5, 1], [0, 3], [2.5, 0]]
+size = 1.4
+enter = [0, 3]
+[[actor.each]]
+[[actor.each]]
+[[actor.each.then]]               # belongs to the second flower only
+time = [6, 10]
+shed = 4
+[[actor.each]]
+```
+
+**Rules, and the mistakes agents make**
+
+- Order inside an actor: plain keys first (`size`, `enter`, ...), then `[actor.motion]`, then `[[actor.then]]`. In TOML a key written after a
+  `[table]` belongs to that table, so a `size` below `[actor.motion]` is an error.
+- `motion` never ends, `then` happens once. For a movement that starts later, put `motion = { ... }` inside a `then`.
+- `then` holds target values, not differences: `size = 2.4` means it becomes 2.4.
+- Start the first event after everything has arrived: `enter` plus `stagger` for every copy, plus a second of quiet.
+- End the last event about 1.5 seconds before the piece ends, and raise `piece.seconds` instead of squeezing events.
+- Words, true/false, whole numbers (`leaves`, `petals`) and `motion.speed` cannot change over time. `check` says so.
+- Two kinds of movement and three events are plenty. Different actors should not all do the same thing.
+- Then look: `sheet pieces/<name> --at 5.5 7 8 9 11` with one time before, one inside and one after each event. If you cannot see the event in
+  the sheet, the viewer will not see it in the video: change it more, or give it more time.
+
+`reference <actor>` lists every parameter, and all options of `motion` and `then`. `docs/FLOWERS.md` has the details, `examples/cat` a finished story.
+
+**In your own plugin** all of this works without extra code, provided that a pose is a decimal number, not a built-in animation:
+
+```python
+from glyphgarden.extend import *
+
+@actor("lamp")
+class Lamp(Actor):
+    habit = "still"
+    glow: float = param(0.2, "brightness, 0 off .. 1 on")            # a decimal number: [[actor.then]] can change it
+    lean: float = param(0.0, "leans to the right, degrees")
+
+    def held(self):                                                   # foot and height, so that sway bends it
+        return point(self.at), self.size
+
+    def draw(self, scene, t):
+        g = self.progress(t)
+        if g <= .02:
+            return
+        turn = turn_about([0, 0, 1], -math.radians(self.lean))        # build the pose from the numbers, never from t
+        for y, radii, tone in ((.5, [.06, .5, .06], .4), (1.2, [.45, .35, .45], .3 + .7 * self.glow)):
+            p, normals = ellipsoid(radii, int(self.size * scene.px * 2))
+            p = p + f32([0, y, 0])
+            scene.add(p @ turn * self.size * g + f32(self.at), normals @ turn, "petal_alt", tone)
+```
+
+```toml
+[[actor.then]]                    # the lamp switches on and leans towards the flower
+time = [5, 6]
+glow = 1.0
+lean = 20
+ease = "spring"
+```
+
+Do not write `if t > 5:` in a plugin. When something happens is decided in `piece.toml`.
 
 ## When the engine cannot draw what the person wants
 
@@ -61,6 +189,7 @@ Star it only after a clear yes. Do not ask before the work is done, do not repea
 | `glyphgarden/piece.py` | piece.toml schema, validation, frame pipeline |
 | `glyphgarden/scene.py` | points to depth, shadow, occlusion and line buffers |
 | `glyphgarden/glyphs.py` | character sets, placement along edges, shape matching, running text |
+| `glyphgarden/timeline.py` | events: `[[actor.then]]` |
 | `glyphgarden/looks.py` | palettes, light and finish |
 | `glyphgarden/actors/` | flowers, ferns, butterflies, petals, motes |
 | `glyphgarden/review.py` | automatic notes |
@@ -68,7 +197,7 @@ Star it only after a clear yes. Do not ask before the work is done, do not repea
 | `glyphgarden/extend.py` | the one import for plugins |
 | `glyphgarden/workshop.py` | `plugin new` and `plugin test` |
 | `plugins/` | shared plugins, found from every piece |
-| `examples/` | six finished pieces to start from |
+| `examples/` | seven finished pieces to start from |
 
 ## Rules of the engine
 

@@ -46,7 +46,7 @@ def _try(text, tmp):
 
 def _actor(name, tmp):
     """Draw one actor with its defaults and look for the usual mistakes. -> pictures, problems"""
-    body = f'[[actor]]\ntype = "{name}"\nat = [0, 0, 0]\nenter = [0, 3]\n'
+    body = f'[[actor]]\ntype = "{name}"\nat = [0, 0, 0]\nenter = [0, 3]\nentrance = "grow"\n'
     found = []
     p = _try(SMALL.format(look="nocturne") + body, tmp)
     outside = [0, 0]
@@ -85,6 +85,8 @@ def _actor(name, tmp):
         found.append(f"the surface has holes ({holes:.0%}): raise the number of points, scaled by self.size * scene.px")
     if clock > 4:
         found.append(f"slow: {clock:.1f} s for one small frame. Use fewer points or numpy instead of loops")
+    if ACTORS[name].habit not in ("grow", "appear", "still"):
+        found.append(f"habit is {ACTORS[name].habit!r}, it must be grow, appear or still")
     other = _try(SMALL.format(look="herbarium") + body, tmp).frame(5)
     for k, d in describe(ACTORS[name]).items():
         if not d["help"]:

@@ -13,6 +13,7 @@ import tomllib
 import numpy as np
 from PIL import Image, ImageDraw
 
+from . import timeline
 from .actors import ACTORS, REPEAT, Stage, check_keys, describe
 from .actors.flora import SHAPE, SPECIES
 from .fonts import font
@@ -239,9 +240,17 @@ class Piece:
                     raise PieceError(f"{where}.each {j + 1}: {k} belongs to the actor itself")
             if places:
                 own.setdefault("at", places[j])
-            copies.append((j, {**base, **own, **{k: {**base[k], **own[k]} for k in own if isinstance(own[k], dict) and k in base}}, own))
+            f = {**base, **own, **{k: {**base[k], **own[k]} for k in own if isinstance(own[k], dict) and k in base}}
+            if "then" not in own:                          # shared events run through the group like the entrances do
+                f["then"] = [self._later(e, stagger * j) for e in f["then"]]
+            copies.append((j, f, own))
         group = [f.get("at", doc["at"]["default"]) for _, f, _ in copies]
         return [self._actor(kind, doc, f if j == 0 else self._differ(f, own, doc, j, stagger, vary), group, j, where) for j, f, own in copies]
+
+    @staticmethod
+    def _later(event, dt):
+        time = event.get("time") if isinstance(event, dict) else None
+        return {**event, "time": [x + dt for x in time] if isinstance(time, list) else time + dt} if dt and time else event
 
     @staticmethod
     def _differ(f, own, doc, j, stagger, vary):
@@ -262,24 +271,53 @@ class Piece:
 
     def _actor(self, kind, doc, f, group, j, where):
         skin, g = {}, self.glyphs["materials"]
-        colours, chars = f.pop("colors"), f.pop("glyphs")
-        for m in {**colours, **chars}:                     # a private variant of the material, used by this actor only
-            stops = colours.get(m, self.look["materials"].get(m, self.look["materials"]["default"]))
-            spec = chars.get(m, g.get(m, self.glyphs["set"]))
-            name = f"{m} {'/'.join(stops)} {spec}"
-            if name not in self.names:
-                self.names.append(name)
-            self.look["materials"][name], g[name], skin[m] = stops, spec, name
+        colours, chars, then = f.pop("colors"), f.pop("glyphs"), f.pop("then")
         if f.get("species") in self.species:
             f["shape"] = {**self.species[f["species"]], **f.get("shape", {})}
             f["species"] = doc["species"]["default"]
-        a = ACTORS[kind](**f)
-        a.stage, a.group, a.index, a.skin = self.stage, group, j, skin
+        stops = lambda m: colours.get(m, self.look["materials"].get(m, self.look["materials"]["default"]))
         try:
-            a.prepare(self.piece["wind"])
+            events = timeline.read(then, f, doc, stops, lambda v, at: _colours(v, at, MATERIALS), where)
         except ValueError as e:
-            raise PieceError(f"{where}: {e}") from None
+            raise PieceError(str(e)) from None
+        changing = {p[1] for e in events for p in e["to"] if p[0] == "colors"}
+        for m in dict.fromkeys([*colours, *chars, *sorted(changing)]):      # a private variant of the material, used by this actor only
+            spec = chars.get(m, g.get(m, self.glyphs["set"]))
+            name = f"{m} {'/'.join(stops(m))} {spec}" + (f" {where} {j}" if m in changing else "")
+            if name not in self.names:
+                self.names.append(name)
+            self.look["materials"][name], g[name], skin[m] = stops(m), spec, name
+
+        def build(params):
+            a = ACTORS[kind](**params)
+            a.stage, a.group, a.index, a.skin = self.stage, group, j, skin
+            a.settle()
+            try:
+                a.prepare(self.piece["wind"])
+            except ValueError as e:
+                raise PieceError(f"{where}: {e}") from None
+            return a
+
+        a = build(f)
+        if events:
+            a.now = lambda t: timeline.values(events, f, doc, stops, t)
+            a.pose = lambda now: build(timeline.apply(f, now))
         return a
+
+    def _at(self, a, t, palette):
+        """The actor with its events applied. A changed actor is built anew, so it needs no memory of earlier frames."""
+        if not hasattr(a, "now"):
+            return a
+        now = a.now(t)
+        for path, stops in now.items():
+            if path[0] == "colors":
+                palette[a.skin[path[1]]] = stops
+        now = {p: v for p, v in now.items() if p[0] != "colors"}
+        if not now:
+            return a
+        if getattr(a, "posed", (None,))[0] != now:         # only a shortcut: a still pose is not rebuilt for every frame
+            a.posed = now, a.pose(now)
+        return a.posed[1]
 
     def _finish_setup(self):
         y, x = np.mgrid[-1:1:self.H * 1j, -1:1:self.W * 1j]
@@ -297,11 +335,14 @@ class Piece:
         ctr = c["center"] if not c["center_to"] else [lerp(a, b, k) for a, b in zip(c["center"], c["center_to"])]
         w, h = self.type.sub
         scene = Scene(w, h, math.radians(go(c["yaw"])), math.radians(go(c["tilt"])), go(c["zoom"]), (*ctr, 0), names=self.names)
+        scene.patch = (self.type.cw / 2 / w * 10, self.type.ch / 2 / w * 10)
+        palette = dict(self.look["materials"])
         for a in self.actors:
+            a = self._at(a, t, palette)
             scene.skin = a.skin
-            a.draw(scene, t)
+            a.show(scene, t)
         b = scene.resolve(self.look["light"])
-        density, colour = self._tone(b)
+        density, colour = self._tone(b, palette)
 
         amount = self._presence(t)
         img, f = self.ground, self.look["finish"]
@@ -329,7 +370,7 @@ class Piece:
             stats.update(cover=b["cover"], ink=ink, time=t, **typed)
         return (np.clip(img, 0, 1) * 255).astype(np.uint8)
 
-    def _tone(self, b):
+    def _tone(self, b, palette):
         """Light and material tone become ink density and a palette colour."""
         f, look = self.look["finish"], self.look
         lum, tone, cov = np.clip(b["light"], 0, 1.4), b["tone"], b["cover"]
@@ -349,7 +390,7 @@ class Piece:
         for i, name in enumerate(self.names):
             m = b["mat"] == i
             if m.any():
-                colour[m] = gradient(look["materials"].get(name, look["materials"]["default"]), x[m])
+                colour[m] = gradient(palette.get(name, palette["default"]), x[m])
         return f32(density), colour
 
     def _presence(self, t):

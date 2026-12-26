@@ -49,6 +49,9 @@ Animated character art turns cheap quickly. These are the decisions that keep it
 - Stagger entrances by at least a second. The caption comes after the subject has settled and stays for 2 seconds or more.
 - `cadence` 12 to 15 feels drawn by hand. 30 feels like software.
 
+- Movement: one or two entries of `[actor.motion]`, small. If everything sways alike, nothing is alive.
+- Events: something should happen after the last flower is open. One `[[actor.then]]` is a surprise, eight are noise.
+
 ## Before you show it
 
 Would it still be good as a single printed page? Can you name the light source? Is there anything you could remove?

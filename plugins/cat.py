@@ -3,7 +3,10 @@ from glyphgarden.extend import *
 
 @actor("cat")
 class Cat(Actor):
+    habit = "still"                        # it was here before you; only the tail moves, until [[actor.then]] says otherwise
     tail: float = param(1.0, "how far the tail swings")
+    look: float = param(0.0, "turns the head, degrees: 50 = to the right, -50 = to the left")
+    tilt: float = param(0.0, "tips the head to the side, degrees: 15 = right ear down")
 
     def draw(self, scene, t):
         g = self.progress(t)
@@ -16,11 +19,19 @@ class Cat(Actor):
             scene.add(put(p + f32(center)), nr, "wing", tone + .1 * np.sin(p[..., 1] * 30))
         blob([0, 0, 0], [.62, .85, .5], .45)
         blob([0, -.45, .05], [.78, .5, .55], .4)
-        blob([0, 1.0, .05], [.42, .37, .38], .55)
+        turn = turn_about([0, 1, 0], -math.radians(self.look)) @ turn_about([0, 0, 1], -math.radians(self.tilt))
+        neck = f32([0, .8, .05])
+        def head(p, nr, tone):
+            scene.add(put((p - neck) @ turn + neck), nr @ turn, "wing", tone)
+        p, nr = ellipsoid([.42, .37, .38], n)
+        head(p + f32([0, 1.0, .05]), nr, .55 + .1 * np.sin(p[..., 1] * 30))
+        p, nr = ellipsoid([.17, .13, .18], n // 2)
+        head(p + f32([0, .93, -.34]), nr, .7)      # the muzzle: hidden until the cat looks to the side
         for s in (-1, 1):
             v, u = np.meshgrid(np.linspace(-1, 1, n), np.linspace(0, 1, n), indexing="ij")
             ear = f32(np.stack([s * .26 + v * .17 * (1 - u) + s * .06 * u, 1.24 + u * .34, .05 + .05 * (1 - v ** 2)], -1))
-            scene.add(put(ear), sheet_normals(ear), "wing", .7)
+            for back in (0, .12):                  # two sheets, so an ear seen from the side still has a width
+                head(ear - f32([0, 0, back]) * (1 - u[..., None]), sheet_normals(ear), .7)
         w = .15 * self.tail * math.sin(t * 1.5)
         c = spline([[.5, -.8, .3], [1.05, -.75, .4], [1.3, -.3, .3], [1.15 + w, .15, .2], [1.35 + 2 * w, .45, .2]], 400)
         p, nr = tube(c, np.linspace(.12, .07, 400), 40)

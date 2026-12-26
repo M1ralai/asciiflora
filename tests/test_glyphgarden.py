@@ -91,7 +91,7 @@ class Engine(unittest.TestCase):
                 self.assertLessEqual(abs(here.max() + t.cw - on.max() - 2), 2)
 
     def test_characters_are_never_cut_by_a_neighbour(self):
-        for name in ("candle", "moth", "pressed", "sunprint"):
+        for name in ("candle", "moth", "pressed", "sunprint", "three", "vase", "cat"):
             p = Piece(os.path.join(ROOT, "examples", name))
             seen, place = [], p.type._place
             p.type._place = lambda *a: seen.append(place(*a)) or seen[-1]
@@ -133,6 +133,84 @@ class Engine(unittest.TestCase):
                 with self.subTest(k, v=v), np.errstate(all="raise", under="ignore"):
                     drawn(piece(SMALL + FLOWER + f"[actor.shape]\n{k} = {v}\n"))
 
+    def test_entrance_and_alive(self):
+        def cover(extra, *times):
+            p = piece(SMALL + '[[actor]]\ntype = "flower"\nenter = [1, 3]\n' + extra)
+            out = []
+            for t in times:
+                s = {}
+                out.append((p.frame(t, s), float(s["cover"].mean())))
+            return out
+        (_, a), (_, b), (_, c) = cover("", 0, 2, 3.5)
+        self.assertEqual(a, 0)
+        self.assertLess(b, c)
+        (_, a), (_, c) = cover('entrance = "still"\nbreeze = 0\n', 0, 3.5)
+        self.assertAlmostEqual(a, c, delta=.01)
+        (_, a), (_, b), (_, c) = cover('entrance = "appear"\nbreeze = 0\n', 0, 2, 3.5)
+        self.assertEqual(a, 0)
+        self.assertTrue(.2 * c < b < .95 * c)
+        look = SMALL + '[look.finish]\ngrain = 0.0\n[camera]\nyaw = [0, 0]\n[[actor]]\ntype = "flower"\nenter = [0, 1]\n'
+        for mode in ("grow", "appear", "still"):
+            p = piece(look.replace("seconds = 4", "seconds = 8") + f'entrance = "{mode}"\nalive = false\n')
+            self.assertTrue(np.array_equal(p.frame(2), p.frame(5)), mode)
+            p = piece(look.replace("seconds = 4", "seconds = 8") + f'entrance = "{mode}"\n')
+            self.assertFalse(np.array_equal(p.frame(2), p.frame(5)), mode)
+
+    def test_motion(self):
+        calm = SMALL.replace("[piece]\n", "[piece]\nwind = 0\n") + "[look.finish]\ngrain = 0.0\n[camera]\nyaw = [0, 0]\n"
+        for name in ("flower", "fern", "leaf", "branch", "butterfly", "petals", "motes"):
+            one = calm + f'[[actor]]\ntype = "{name}"\nentrance = "still"\n'
+            rest = piece(one).frame(3.1)
+            for key, v in dict(sway=1, jiggle=.2, nod=30, turn=40, float=1, breathe=.3).items():
+                with self.subTest(name, motion=key):
+                    p = piece(one + f"[actor.motion]\n{key} = {v}\n")
+                    self.assertFalse(np.array_equal(rest, p.frame(3.1)))
+                    self.assertTrue(np.array_equal(p.frame(3.1), p.frame(3.1)))
+        with self.assertRaisesRegex(PieceError, "jiggle"):
+            piece(SMALL + FLOWER + "[actor.motion]\njigle = 1\n")
+
+    def test_events(self):
+        base = SMALL.replace("seconds = 4", "seconds = 9") + '[[actor]]\ntype = "flower"\nsize = 2\nentrance = "still"\n'
+        plain = piece(base)
+        then = "[[actor.then]]\ntime = [2, 4]\n"
+        for change in ("open = 0.1", "size = 3", "at = [1, 1]", "root = [1, -8, 0]", "shed = 3", "visible = 0.2", "shape = { ruffle = 0.4 }",
+                       "motion = { nod = 40 }", 'colors = { petal = ["#0000ff", "#88aaff"] }', "face = [1, 0, 0]", 'open = 0\nease = "spring"'):
+            with self.subTest(change):
+                try:
+                    p = piece(base + then + change + "\n")
+                except PieceError as e:
+                    self.assertIn("root", change, str(e))              # root is empty here: there is nothing to start from
+                    continue
+                late = p.frame(5)                                     # asked out of order on purpose
+                self.assertTrue(np.array_equal(p.frame(1.9), plain.frame(1.9)))
+                self.assertFalse(np.array_equal(late, plain.frame(5)))
+                self.assertTrue(np.array_equal(late, p.frame(5)))
+                p = piece(base + then + "back = true\n" + change + "\n")
+                self.assertFalse(np.array_equal(p.frame(3), plain.frame(3)))
+                self.assertTrue(np.array_equal(p.frame(5), plain.frame(5)))
+        self.assertLess(drawn(piece(base + then + "visible = 0\n"), 5), 1)
+        for bad, hint in (("opne = 1", "open"), ("open = 1\ntime = 3", ""), ('species = "rose"', "species"), ("leaves = 3", "leaves"),
+                          ('open = "x"', "open"), ('open = 1\nease = "bouncy"', "spring"), ("", "nothing"), ("motion = { speed = 2 }", "speed"),
+                          ("shape = { petals = 3 }", "petals"), ("nod = 8", "motion = { nod = 8 }"), ("at = [1]", "at")):
+            with self.subTest(bad), self.assertRaisesRegex((PieceError, ValueError), hint):
+                piece(base + then + bad + "\n")
+        with self.assertRaisesRegex(PieceError, "time"):
+            piece(base + "[[actor.then]]\nopen = 1\n")
+
+    def test_events_in_a_group(self):
+        base = SMALL.replace("seconds = 4", "seconds = 9") + '[[actor]]\ntype = "flower"\nplaces = [[-3, 0], [3, 0]]\nstagger = 2\nentrance = "still"\n'
+        a, b = piece(base + "[[actor.then]]\ntime = [2, 3]\nopen = 0\n").actors
+        self.assertEqual((a.now(2.5) != {}, b.now(2.5) != {}, b.now(4.5) != {}), (True, False, True))
+        a, b = piece(base + "[[actor.each]]\n[[actor.each]]\n[[actor.each.then]]\ntime = [2, 3]\nopen = 0\n").actors
+        self.assertFalse(hasattr(a, "now"))
+        self.assertNotEqual(b.now(2.5), {})
+
+    def test_every_actor_can_arrive_in_every_way(self):
+        for name in ("flower", "fern", "leaf", "branch", "butterfly", "petals", "motes"):
+            for mode in ("grow", "appear", "still"):
+                with self.subTest(name, mode=mode):
+                    self.assertGreater(drawn(piece(SMALL + f'[[actor]]\ntype = "{name}"\nenter = [0, 1]\nentrance = "{mode}"\n')), 1)
+
     def test_named_species_and_colours_for_one_actor(self):
         p = piece(SMALL + '[species.star]\nbased_on = "cosmos"\npetals = 13\n' + FLOWER + 'species = "star"\nplaces = [[-2, 2], [2, 0]]\n'
                   + FLOWER + 'at = [0, -4]\ncolors.petal = ["#ff0000"]\nglyphs.petal = "X"\n')
@@ -161,8 +239,21 @@ class Engine(unittest.TestCase):
             moon = re.search(r"```python\n(.*?)```", f.read(), re.S)[1]
         text = SMALL.replace("seconds = 4", 'seconds = 4\nplugins = ["moon.py"]')
         self.assertGreater(drawn(piece(text + '[[actor]]\ntype = "moon"\nenter = [0, 1]\nplaces = [[-2, 0], [2, 3]]\n', {"moon.py": moon})), 50)
+        with open(os.path.join(ROOT, "AGENTS.md"), encoding="utf-8") as f:
+            guide = f.read()
+        lamp = re.search(r"```python\n(.*?)```", guide, re.S)[1]
+        *blocks, event = re.findall(r"```toml\n(.*?)```", guide, re.S)
+        p = piece(text.replace("moon", "lamp") + '[[actor]]\ntype = "lamp"\n' + event, {"lamp.py": lamp})
+        self.assertFalse(np.array_equal(p.frame(4), p.frame(7)))
+        for words, code in re.findall(r"^\| (.+?) \| (.*?`then`.*?) \|$", guide, re.M):     # the table from words to settings
+            for setting in re.findall(r"`(\w+ = [^`]+)`", code.split("`then`", 1)[1]):
+                with self.subTest(words, setting=setting):
+                    if "x, y" not in setting and not setting.startswith(("back", "ease", "root")):
+                        piece(SMALL + FLOWER + "[[actor.then]]\ntime = [2, 3]\n" + setting)
+        with open(os.path.join(ROOT, "llms.txt"), encoding="utf-8") as f:
+            blocks += re.findall(r"```toml\n(.*?)```", f.read(), re.S)
         with open(os.path.join(ROOT, "docs", "FLOWERS.md"), encoding="utf-8") as f:
-            for block in re.findall(r"```toml\n(.*?)```", f.read(), re.S):
+            for block in blocks + re.findall(r"```toml\n(.*?)```", f.read(), re.S):
                 with self.subTest(block):
                     drawn(piece(SMALL + (block if "[[actor]]" in block else FLOWER + block)))
         with open(os.path.join(ROOT, "docs", "EXTENDING.md"), encoding="utf-8") as f:

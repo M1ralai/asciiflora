@@ -38,6 +38,9 @@ class Scene:
         self.zoom, self.distance, self.center = zoom, distance, f32(center)
         self.parts = []
         self.index = {n: i for i, n in enumerate(names or MATERIALS)}
+        self.move = None                                              # (points, normals, material) -> moved points and normals (actor.motion)
+        self.reveal = 1.0                                             # below 1 only this share of the actor has surfaced
+        self.patch = (.06, .10)                                       # size of one character in world units
         self.skin = {}                                                # material -> private variant of the actor being drawn
 
     @property
@@ -56,6 +59,13 @@ class Scene:
         pos, nrm = pos.reshape(-1, 3), np.broadcast_to(nrm, pos.shape).reshape(-1, 3)
         if keep is not None:
             keep = np.broadcast_to(keep, tone.shape if np.ndim(keep) == 1 else np.shape(keep)).ravel()
+            pos, nrm, tone = pos[keep], nrm[keep], tone[keep]
+        if self.move and len(pos):
+            pos, nrm = self.move(pos, nrm, material)
+        if self.reveal < 1:                                           # patches about as large as a character, always in the same order
+            cell = np.floor(pos[:, :2] / self.patch).astype(np.int64)
+            chance = np.modf(np.abs(np.sin(cell[:, 0] * 12.9898 + cell[:, 1] * 78.233)) * 43758.5453)[0]
+            keep = chance < self.reveal
             pos, nrm, tone = pos[keep], nrm[keep], tone[keep]
         if len(pos):
             self.parts.append((f32(pos), f32(nrm), tone, np.full(len(pos), self.index[self.skin.get(material, material)], np.int16)))

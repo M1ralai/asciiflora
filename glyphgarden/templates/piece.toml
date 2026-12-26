@@ -27,6 +27,11 @@ bend = 1.0
 leaves = 2
 leaf_size = 2.8
 enter = [0.2, 5.0]
+# [actor.motion]                       # how it keeps moving
+# sway = 0.3
+# [[actor.then]]                       # what happens later: any number, position or colour with its new value
+# time = [7.0, 8.5]
+# open = 0.4
 
 [[caption]]
 text = "a few quiet words"

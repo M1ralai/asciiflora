@@ -49,6 +49,13 @@ def frame_of(axis, spin=0.0):
     return f32(np.stack([c * a + s * b, c * b - s * a, axis]))
 
 
+def turn_about(axis, angle):
+    """Rotation matrix for row vectors: p @ turn_about(axis, angle)."""
+    x, y, z = unit(axis)
+    k = f32([[0, z, -y], [-z, 0, x], [y, -x, 0]])
+    return f32(np.eye(3) + math.sin(angle) * k + (1 - math.cos(angle)) * k @ k)
+
+
 def sheet_normals(p):
     """Normals of a (..., rows, cols, 3) surface grid."""
     return unit(np.cross(np.gradient(p, axis=-3), np.gradient(p, axis=-2)))

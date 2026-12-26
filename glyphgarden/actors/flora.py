@@ -5,7 +5,7 @@ import math
 
 import numpy as np
 
-from ..mathx import GOLDEN, TAU, bezier, f32, frame_of, sheet_normals, smooth, spline, tube, unit
+from ..mathx import GOLDEN, TAU, bezier, f32, frame_of, sheet_normals, smooth, spline, tube, turn_about, unit
 from .base import Actor, actor, check_keys, param, point, sway
 
 LEAVES = ("ovate", "lance", "cut", "round", "heart")
@@ -70,6 +70,7 @@ class Flower(Actor):
     face: list = param([0, .45, .9], "direction the flower looks; z towards the viewer. Avoid looking straight at the camera", vary=.22)
     spin: float = param(0.0, "degrees turned around its own axis")
     open: float = param(1.0, "how far it opens, 0 bud .. 1 full", vary=.08)
+    shed: float = param(0.0, "number of petals that have fallen, outer ones first. Meant for [[actor.then]]: they drop one after another")
     material: str = param("petal", "petal or petal_alt (the look's accent)", ("petal", "petal_alt"))
     stem: str = param("auto", "auto = a stem rises from below the frame, none = only the flower (close-ups)", ("auto", "none"))
     root: list = param([], "[x, y] or [x, y, z] where the stem starts; empty = found for you, copies of a group lean together")
@@ -94,6 +95,16 @@ class Flower(Actor):
         if not sp["spiral"]:
             self.L = f32(k % rings)[:, None, None] / max(rings - 1, 1) * .9 + .05        # inner to outer ring
         self.path = None if self.stem == "none" else self._path()
+
+    @property
+    def head_only(self):
+        return self.path is not None
+
+    def held(self):
+        if self.path is None:
+            return None
+        foot = point(self.tie) if self.tie else self.path[0]
+        return foot, float(self.path[-1][1] - foot[1])
 
     def _path(self):
         """Stem from the root to the back of the flower."""
@@ -121,7 +132,7 @@ class Flower(Actor):
         length = pick("length") * (1 + .07 * j[1])
         wide = pick("open") if not sp["spiral"] else sp["open"][0] + (sp["open"][1] - sp["open"][0]) * L ** 1.15
         shut = np.minimum(wide, .05 + .16 * L)
-        th = shut + (wide - shut) * bloom + .07 * j[2] * bloom + .018 * np.sin(.9 * t + 2 * phi) * self.wind
+        th = shut + (wide - shut) * bloom + .07 * j[2] * bloom + .018 * np.sin(.9 * t * self.wind.speed + 2 * phi) * float(self.wind)
         ang = th * (1.32 - .58 * S) + pick("curl") * bloom * S ** 4
         ds = length / res
         out = np.cumsum(np.sin(ang), 1) * ds + (.03 + .10 * L if sp["spiral"] else .05) + max(sp["heart"] - .25, 0) * .45        # a large centre pushes the petals out
@@ -161,10 +172,31 @@ class Flower(Actor):
         p, tone = self.petals(bloom, res, t)
         m = frame_of(self.face, self.seed * .7 + math.radians(self.spin) + .04 * math.sin(t * .4))
         w = (p * s * (.25 + .75 * born)) @ m + point(self.at)
+        if self.shed > 0:
+            w, tone = self._shed(w, np.broadcast_to(tone, w.shape[:-1]), t)
         w = sway(w, t, self.wind)
-        scene.add(w, sheet_normals(w), self.material, tone)
+        if len(w):
+            scene.add(w, sheet_normals(w), self.material, tone)
         if self.sp["heart"] and bloom > .2:
             self._core(scene, m, bloom, t)
+
+    def _shed(self, w, tone, t):
+        """Petal number r falls while shed goes from r to r + 1."""
+        n = len(w)
+        order = np.argsort(-self.L.ravel() + .4 * self.rng_static("shed", (n,)))
+        w, gone = f32(w).copy(), []
+        for r, k in enumerate(order[:math.ceil(self.shed)]):
+            s = min(self.shed - r, 1.0)
+            if s >= 1:
+                gone.append(k)
+                continue
+            u = self.jit[:, k, 0, 0]
+            c = w[k].mean((0, 1))
+            q = (w[k] - c) @ turn_about([u[0], .4 + u[1], u[2]], s * (3 + 1.5 * u[3]))
+            fall = (c[1] - self.stage.bottom + self.size) * s ** 1.6
+            w[k] = q + c + f32([self.size * (.7 * math.sin(5 * s + 3 * u[4]) - .7 * math.sin(3 * u[4])) * s ** .5 + .5 * s, -fall, self.size * .6 * min(3 * s, 1)])
+        keep = np.setdiff1d(np.arange(n), gone)
+        return w[keep], tone[keep]
 
     def _core(self, scene, m, bloom, t):
         s, R, at = self.size, self.sp["heart"], point(self.at)
@@ -250,6 +282,9 @@ class Fern(Actor):
     pairs: int = param(20, "leaflet pairs along the frond")
     width: float = param(.34, "leaflet length relative to frond length")
 
+    def held(self):
+        return point(self.at), self.size
+
     def draw(self, scene, t):
         """at = base of the frond, size = frond length."""
         g = self.progress(t)
@@ -321,6 +356,9 @@ class Leaf(Actor):
     leaf_shape: str = param("ovate", "leaf outline", LEAVES)
     width: float = param(1.0, "leaf width, 1 = natural")
 
+    def held(self):
+        return point(self.at), self.size
+
     def draw(self, scene, t):
         """at = base of the leaf, size = its length."""
         g = self.progress(t)
@@ -342,6 +380,9 @@ class Branch(Actor):
         if len(self.through) < 2:
             raise ValueError("through needs two or more points")
         self.path = f32(spline([point(p) for p in self.through], 700)) * (self.size / 2) + point(self.at)
+
+    def held(self):
+        return self.path[0], max(float(np.ptp(self.path[:, 1])), .1)
 
     def draw(self, scene, t):
         """size = scale, 2 = as written."""

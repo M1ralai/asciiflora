@@ -1,0 +1,58 @@
+# The cat is simply there, the vase surfaces, the daisies grow. Then things happen, see [[actor.then]].
+[piece]
+title = "Cat"
+wind = 0.5
+seconds = 13
+plugins = ["cat.py", "vase.py"]
+[look]
+name = "nocturne"
+[look.light]
+ambient = 0.34
+[glyphs]
+cell = [6, 10]
+[[actor]]
+type = "cat"
+at = [-1.9, -4.6, 0]
+size = 2.3
+tail = 0.5
+[[actor.then]]                    # it notices the flowers
+time = [6.4, 7.4]
+look = 55
+tilt = -12
+ease = "spring"
+[[actor.then]]
+time = [6.8, 7.8]
+tail = 1.5
+[[actor.then]]                    # and lets it go again
+time = [10.6, 11.8]
+look = 0
+tilt = 0
+[[actor]]
+type = "vase"
+form = "tall"
+at = [1.9, -6.9, 0]
+size = 1.6
+entrance = "appear"
+enter = [1, 3]
+[[actor]]
+type = "flower"
+species = "daisy"
+tie = [1.9, -3.4]
+root = [1.9, -5.8]
+places = [[2.1, 3.6], [-0.3, 1.7], [2.9, 0.3]]
+size = 1.2
+leaves = 1
+enter = [2.5, 6]
+[actor.motion]
+nod = 5
+[[actor.each]]
+[[actor.each]]
+[[actor.each.then]]               # one petal after another leaves the daisy next to the cat
+time = [7.6, 11.5]
+shed = 3
+[[actor.each]]
+
+[[caption]]
+text = "neither of us said anything"
+at = [0.08, 0.075]
+enter = [9.0, 10.4]

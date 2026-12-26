@@ -40,8 +40,7 @@ heart = 0.22
 type = "vase"
 form = "round"
 at = [0.4, -6.9, 0]
-size = 2.7
-enter = [0.0, 1.8]
+size = 2.7                        # no enter: a vase is simply there, see entrance in docs/FLOWERS.md
 
 [[actor]]
 type = "flower"

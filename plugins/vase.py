@@ -12,6 +12,7 @@ PROFILES = {                               # [radius, height] from bottom to top
 
 @actor("vase")
 class Vase(Actor):
+    habit = "still"                        # a vase does not grow: it stands there from the first frame
     form: str = param("round", "outline", PROFILES)
     rings: int = param(3, "painted rings, 0 = plain")
 
