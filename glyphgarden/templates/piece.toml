@@ -16,6 +16,10 @@ structure = 0.9
 zoom = [1.0, 1.06]
 yaw = [-12, 10]
 
+# [scroll]                             # the engine's source code runs behind the flower
+# show = true
+# cover = 0.6
+
 [[actor]]
 type = "flower"
 species = "anemone"

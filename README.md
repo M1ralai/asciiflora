@@ -14,13 +14,26 @@ flowers, ferns and moths, lights them, and sets every frame in type.
 
 Three tulips are one entry with three positions, and the stems find their own way up. A bouquet is a list of flowers and the point
 where their stems meet. Each thing can grow, surface in place, or simply be there,
-and then something can happen: a flower closes, a petal falls, the cat turns its head. [How it works](docs/FLOWERS.md)
+and then something can happen: a flower closes, a petal falls, the cat turns its head. With `[scroll]`
+the source code of the engine runs behind it all. [How it works](docs/FLOWERS.md)
 
 Up close, it is all characters. This tulip is written with one sentence:
 
 ![Close view of the opening tulip: every line of the petals is readable text](docs/media/closeup.gif)
 
 There are no source images, 3D models or image generators. Each piece above is one short text file, rendered to a 1080 x 1920 MP4.
+
+## Make one in the browser
+
+**[Open the editor](https://m1ralai.github.io/glyphgarden/editor/)**
+
+The website has an editor: start from an example, drag flowers around, choose colours and words, decide what happens when. It gives you
+a link that anyone can open and change, an MP4, a picture, or the `piece.toml` to continue with here. The engine itself runs in the browser
+(Python through WebAssembly), so nothing is uploaded: the link contains the whole piece.
+
+```bash
+.venv/bin/python site/build.py --serve     # http://127.0.0.1:8787, needs the setup below
+```
 
 ## Make one with an AI agent
 

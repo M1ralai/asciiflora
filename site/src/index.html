@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>glyphgarden: flowers made of letters</title>
+<meta name="description" content="Make a video of flowers drawn with text characters, or with your own words. Free, open source, runs in your browser.">
+<meta property="og:title" content="glyphgarden: flowers made of letters">
+<meta property="og:description" content="Make a video of flowers drawn with your own words. Runs in your browser.">
+<link rel="stylesheet" href="assets/app.css">
+<link rel="icon" href="media/things/daisy.webp">
+<body>
+<div class="home">
+  <nav><a class="mark" href="./">glyphgarden</a><a href="https://github.com/M1ralai/glyphgarden">Source code</a></nav>
+  <section class="hero">
+    <div>
+      <h1>Flowers that open one letter at a time</h1>
+      <p>Place them where you like, let the petals be your own sentence, decide when one closes or lets go of a petal. Send the result as a link or save it as a video.</p>
+      <a class="b main" href="editor/">Open the editor</a>
+    </div>
+    <video src="media/three.mp4" poster="media/three.webp" autoplay muted loop playsinline aria-label="Three tulips made of the sentence: one for you, one for me, one for the table"></video>
+  </section>
+  <h2>Start from one of these</h2>
+  <div class="wall" id="wall"></div>
+  <h2>How it works</h2>
+  <div class="text">
+    <p>A small Python engine builds each flower in three dimensions, lights it, and then sets it in type, the way a letterpress printer would. The same engine runs here in your browser, so nothing you write is uploaded.</p>
+    <p>A shared link contains the whole recipe. Whoever opens it watches the piece being drawn again, and can take it apart in the editor.</p>
+    <p>For more than the editor offers, download the recipe as <b>piece.toml</b> and continue on the command line, or hand it to an AI agent. The <a href="https://github.com/M1ralai/glyphgarden">repository</a> explains both.</p>
+  </div>
+</div>
+<script type="module">
+  import D from './assets/data.js';
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (calm) document.querySelector('.hero video').removeAttribute('autoplay'), document.querySelector('.hero video').pause();
+  for (const p of D.presets) {
+    const a = document.createElement('a'), f = document.createElement('figure'), i = document.createElement('img'), s = document.createElement('span');
+    a.href = `editor/?scene=${p.name}`; i.src = `media/${p.name}.webp`; i.alt = ''; i.loading = 'lazy'; s.textContent = p.title;
+    f.append(i); a.append(f, s); document.getElementById('wall').append(a);
+    if (!calm) a.onpointerenter = () => { if (!f.querySelector('video')) { const v = document.createElement('video'); Object.assign(v, { src: `media/${p.name}.mp4`, muted: true, loop: true, playsInline: true }); v.onplaying = () => f.append(v); v.play().catch(() => {}); } };
+  }
+</script>

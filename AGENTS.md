@@ -106,6 +106,22 @@ shed = 4
 [[actor.each]]
 ```
 
+**Code running in the background.** `[scroll]` lets the engine's own source code run behind the flower, dissolving with a gradient. Off by default:
+
+```toml
+[scroll]
+show = true
+cover = 0.6          # how much of the frame it reaches into, 0..1
+side = "bottom"      # where it comes from: bottom, top, left, right
+fade = 0.7           # 0 = hard edge, 1 = one long gradient
+speed = 45           # pixels per second, negative runs downwards
+opacity = 0.34
+text = "engine"      # or "piece" (this piece.toml), a file next to the piece, or a sentence of their own
+```
+
+Use it when the person wants the code to show, or for a tech audience. It keeps clear of the subject and the captions by itself. Keep it quiet:
+if the eye reads the code before it sees the flower, lower `opacity` or `cover`.
+
 **Rules, and the mistakes agents make**
 
 - Order inside an actor: plain keys first (`size`, `enter`, ...), then `[actor.motion]`, then `[[actor.then]]`. In TOML a key written after a
@@ -190,6 +206,7 @@ Star it only after a clear yes. Do not ask before the work is done, do not repea
 | `glyphgarden/scene.py` | points to depth, shadow, occlusion and line buffers |
 | `glyphgarden/glyphs.py` | character sets, placement along edges, shape matching, running text |
 | `glyphgarden/timeline.py` | events: `[[actor.then]]` |
+| `glyphgarden/scroll.py` | text running behind the subject: `[scroll]` |
 | `glyphgarden/looks.py` | palettes, light and finish |
 | `glyphgarden/actors/` | flowers, ferns, butterflies, petals, motes |
 | `glyphgarden/review.py` | automatic notes |
@@ -198,6 +215,7 @@ Star it only after a clear yes. Do not ask before the work is done, do not repea
 | `glyphgarden/workshop.py` | `plugin new` and `plugin test` |
 | `plugins/` | shared plugins, found from every piece |
 | `examples/` | seven finished pieces to start from |
+| `site/` | the website: `bridge.py` (engine to browser), `src/` (pages), `build.py`. Its lists of options come from the engine, so a new parameter appears in the editor by itself |
 
 ## Rules of the engine
 
@@ -205,4 +223,5 @@ Star it only after a clear yes. Do not ask before the work is done, do not repea
 - Everything is a function of time `t` and a seed. No state between frames, or parallel rendering breaks.
 - World units: 10 wide at zoom 1, 17.8 tall in a vertical frame, origin in the centre, z towards the viewer.
 - New subjects are plugins, never changes to the engine. See below.
+- `piece.toml` files downloaded from the website are ordinary pieces: `check` and `render` work on them.
 - After engine changes run `python -m unittest` and look at a still of every example.

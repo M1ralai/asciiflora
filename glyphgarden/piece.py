@@ -21,6 +21,7 @@ from .glyphs import Typesetter
 from .looks import get_look
 from .mathx import blur, ease, f32, gradient, lerp, rgb, smooth, span
 from .scene import LIKE, MATERIALS, Scene
+from .scroll import OPTIONS, Scroll
 
 
 class PieceError(ValueError):
@@ -45,6 +46,7 @@ SECTIONS = {
     "camera": dict(zoom=([1.0, 1.0], "[start, end]; 1 = 10 world units across"), yaw=([0.0, 0.0], "[start, end] degrees around the subject"),
                    tilt=([4.0, 4.0], "[start, end] degrees from above"), center=([0.0, 0.0], "[x, y] at the middle of the frame"),
                    center_to=([], "[x, y] at the end; empty = no pan")),
+    "scroll": OPTIONS,
     "opening": dict(mode=("develop", "develop = characters surface like a print; none"), span=([0.0, 1.6], "[start, end] seconds")),
     "ending": dict(mode=("undevelop", "undevelop, fade or cut"), seconds=(1.4, "length of the ending")),
 }
@@ -151,6 +153,17 @@ class Piece:
                                    g["variation"], g["font"], self.piece["seed"])
         except ValueError as e:
             raise PieceError(f"glyphs: {e}") from None
+        try:
+            self.behind = Scroll(self.scroll, self.folder, self.path, self.W, self.H, self.look["text"]) if self.scroll["show"] else None
+        except ValueError as e:
+            raise PieceError(str(e)) from None
+        if self.behind:
+            for c in self.captions:
+                if c["text"]:
+                    s, wide = c["size"], max(self._widths(c)[1])
+                    x, y = c["at"][0] * self.W - wide * {"left": 0, "center": .5, "right": 1}.get(c["align"], 0), c["at"][1] * self.H
+                    below = c["text"].count("\n") * s * c["leading"]
+                    self.behind.make_room((x - s, y - 1.7 * s, x + wide + s, y + below + 1.1 * s), c["enter"])
         self._finish_setup()
 
     def _look(self, raw):
@@ -328,13 +341,22 @@ class Piece:
         self.cell_noise = f32(np.random.default_rng(self.piece["seed"]).random((t.rows, t.cols)))
 
     # ---------- one frame ----------
-    def frame(self, t, stats=None):
-        t = math.floor(t * self.piece["cadence"] + 1e-6) / self.piece["cadence"]
+    def moment(self, t):
+        """Time of the drawing that is on screen at t."""
+        return math.floor(t * self.piece["cadence"] + 1e-6) / self.piece["cadence"]
+
+    def view(self, t):
+        """An empty scene seen by the camera at time t."""
         k, c = ease(t / self.seconds) * .5 + .5 * t / self.seconds, self.camera
         go = lambda pair: lerp(pair[0], pair[1], k)
         ctr = c["center"] if not c["center_to"] else [lerp(a, b, k) for a, b in zip(c["center"], c["center_to"])]
         w, h = self.type.sub
-        scene = Scene(w, h, math.radians(go(c["yaw"])), math.radians(go(c["tilt"])), go(c["zoom"]), (*ctr, 0), names=self.names)
+        return Scene(w, h, math.radians(go(c["yaw"])), math.radians(go(c["tilt"])), go(c["zoom"]), (*ctr, 0), names=self.names)
+
+    def frame(self, t, stats=None):
+        t = self.moment(t)
+        scene = self.view(t)
+        w = scene.w
         scene.patch = (self.type.cw / 2 / w * 10, self.type.ch / 2 / w * 10)
         palette = dict(self.look["materials"])
         for a in self.actors:
@@ -346,6 +368,9 @@ class Piece:
 
         amount = self._presence(t)
         img, f = self.ground, self.look["finish"]
+        if self.behind:
+            end = span(t, self.seconds - self.ending["seconds"], self.seconds - .1) if self.ending["mode"] == "undevelop" else 0
+            img = self.behind.draw(img, t, b["cover"], amount, 1 - end)
         if f["wash"] > 0 and self.type.edge == "drawn":            # underpainting: smooth, never cell-shaped
             soft = blur(np.concatenate([colour * density[..., None], density[..., None]], -1), 1)
             soft = soft.repeat(2, 0).repeat(2, 1)[:self.H, :self.W] * f["wash"] * amount
@@ -399,13 +424,18 @@ class Piece:
             a = min(a, 1 - span(t, self.seconds - self.ending["seconds"], self.seconds - .1))
         return a
 
+    @staticmethod
+    def _widths(c):
+        """Lines of a caption and their widths in pixels."""
+        ft, lines = font(c["font"], c["size"]), c["text"].split("\n")
+        return lines, [sum(ft.getlength(ch) + c["track"] * c["size"] for ch in ln) for ln in lines]
+
     def _caption(self, img, c, t, amount):
         g = np.clip((t - c["enter"][0]) / max(c["enter"][1] - c["enter"][0], .01), 0, 1)
         if g <= 0 or not c["text"]:
             return img
         ft = font(c["font"], c["size"])
-        lines = c["text"].split("\n")
-        widths = [sum(ft.getlength(ch) + c["track"] * c["size"] for ch in ln) for ln in lines]
+        lines, widths = self._widths(c)
         im = Image.new("L", (self.W, self.H))
         d = ImageDraw.Draw(im)
         total, seen = max(1, sum(map(len, lines))), 0

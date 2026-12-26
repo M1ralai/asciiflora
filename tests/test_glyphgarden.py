@@ -205,6 +205,35 @@ class Engine(unittest.TestCase):
         self.assertFalse(hasattr(a, "now"))
         self.assertNotEqual(b.now(2.5), {})
 
+    def test_scroll(self):
+        calm = SMALL + "[look.finish]\ngrain = 0.0\nvignette = 0.0\n"
+        text = calm + '[[actor]]\ntype = "flower"\nsize = 1\nentrance = "still"\nstem = "none"\n'
+        plain = piece(text).frame(2).astype(int)
+        def diff(extra, t=2, base=text):
+            return np.abs(piece(base + "[scroll]\nsize = 10\n" + extra).frame(t).astype(int) - plain).sum(-1)
+        self.assertEqual(diff("").max(), 0)                                        # off unless asked for
+        d = diff("show = true\ncover = 0.4\ntext = 'mmm mmm mmm mmm'\n")
+        self.assertEqual(d[:int(384 * .59)].max(), 0)
+        self.assertGreater(d[-40:].mean(), d[int(384 * .65):int(384 * .65) + 40].mean() * 2)      # gradient
+        self.assertEqual(diff("show = true\ncover = 0.4\nside = 'top'\n")[int(384 * .41):].max(), 0)
+        self.assertEqual(diff("show = true\ncover = 0.4\nside = 'right'\n")[:, :int(216 * .59)].max(), 0)
+        self.assertEqual(diff("show = true\ncover = 0.0\n").max(), 0)
+        full = diff("show = true\ncover = 1\nfade = 0\n")
+        self.assertGreater((full[:60] > 0).mean(), .03)
+        stats = {}
+        piece(text).frame(2, stats)
+        flower = (stats["cover"] > 0).repeat(2, 0).repeat(2, 1)[:384, :216]
+        self.assertGreater(flower.sum(), 500)
+        self.assertLess(full[flower].max(), 4)                                     # nothing shines through the flower
+        for words in ("piece", "one line of my own"):
+            self.assertGreater(diff(f"show = true\ntext = '{words}'\n").max(), 0)
+        p = piece(text + "[scroll]\nshow = true\nspeed = -300\n")
+        self.assertFalse(np.array_equal(p.frame(2), p.frame(2.2)))
+        self.assertTrue(np.array_equal(p.frame(2), p.frame(2)))
+        for bad, hint in (("text = 'nofile.py'", "nofile.py"), ("side = 'middle'", "bottom"), ("cover = 3.0", "between"), ("color = 'red'", "#"), ("covr = 1", "cover")):
+            with self.subTest(bad), self.assertRaisesRegex(PieceError, hint):
+                piece(text + "[scroll]\nshow = true\n" + bad + "\n")
+
     def test_every_actor_can_arrive_in_every_way(self):
         for name in ("flower", "fern", "leaf", "branch", "butterfly", "petals", "motes"):
             for mode in ("grow", "appear", "still"):

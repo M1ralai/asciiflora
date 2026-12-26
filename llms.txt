@@ -49,6 +49,11 @@ ease = "linear"                   # soft (default), linear, snap, spring
 - Leave a second of quiet before the first event and 1.5 seconds after the last. Check with `sheet <piece> --at` before, inside and after each.
 - Table from words ("wilts", "playful", "faster") to settings, and common mistakes: AGENTS.md, "Movement and events".
 
+## Code in the background
+
+`[scroll]` with `show = true` runs the engine's source code behind the subject and dissolves it with a gradient. `cover = 0.6` is how much of the
+frame it reaches into, `side` = bottom, top, left or right, `fade`, `speed`, `opacity`, `text` = "engine", "piece", a file or a sentence.
+
 ## Writing a plugin
 
 Anything the engine does not know (a cat, a lantern, a guitar) is one Python file next to piece.toml:

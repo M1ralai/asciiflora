@@ -3,6 +3,7 @@ __pycache__/
 *.egg-info/
 build/
 out/
+site/dist/
 *.test.png
 .DS_Store
 # personal work and downloaded references stay out of the repo

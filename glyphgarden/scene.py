@@ -70,6 +70,13 @@ class Scene:
         if len(pos):
             self.parts.append((f32(pos), f32(nrm), tone, np.full(len(pos), self.index[self.skin.get(material, material)], np.int16)))
 
+    def project(self, pos):
+        """World points -> x, y in raster pixels and the distance from the camera."""
+        q = (pos - self.center) @ self.m.T
+        z = self.distance - q[:, 2]
+        f = self.zoom * self.distance / np.maximum(z, .5) * self.w / 10
+        return self.w / 2 + q[:, 0] * f, self.h / 2 - q[:, 1] * f, z
+
     def resolve(self, light):
         """Returns buffers (h, w): cover, tone, material, light, line, rim."""
         h, w = self.h, self.w
@@ -81,10 +88,7 @@ class Scene:
             z = np.zeros((h, w), np.float32)
             return dict(cover=z, tone=z, mat=mat.reshape(h, w), light=z, line=z, rim=z)
         pos, nrm, tn, mt = (np.concatenate(x) for x in zip(*self.parts))
-        q = (pos - self.center) @ self.m.T
-        z = self.distance - q[:, 2]
-        f = self.zoom * self.distance / np.maximum(z, .5) * w / 10
-        x, y = w / 2 + q[:, 0] * f, h / 2 - q[:, 1] * f
+        x, y, z = self.project(pos)
         ok = np.flatnonzero((x > 0) & (x < w - 2) & (y > 0) & (y < h - 2) & (z > .6))
         ok = ok[np.argsort(-z[ok])]                                  # far to near: the nearest point writes last
         base = y[ok].astype(np.int32) * w + x[ok].astype(np.int32)

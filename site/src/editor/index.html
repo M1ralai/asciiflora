@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editor · glyphgarden</title>
+<meta name="description" content="Place flowers, choose colours and words, and share the result as a link or a video. Everything is drawn in your browser.">
+<link rel="stylesheet" href="../assets/app.css">
+<link rel="icon" href="../media/things/daisy.webp">
+<body class="editor">
+<header class="bar">
+  <a class="mark" href="../">glyphgarden</a>
+  <input class="title" id="title" aria-label="Title" maxlength="60">
+  <button class="b plain" id="undo" title="Undo (Ctrl/Cmd Z)">Undo</button>
+  <button class="b plain wide" id="redo" title="Redo (Ctrl/Cmd Shift Z)">Redo</button>
+  <span class="gap"></span>
+  <button class="b" id="share">Copy link</button>
+  <button class="b main" id="download" aria-haspopup="true" aria-expanded="false">Download</button>
+  <div class="menu" id="menu" hidden>
+    <button data-get="mp4">Video<small>MP4, ready to send or post</small></button>
+    <button data-get="png">Picture<small>PNG of the moment on screen</small></button>
+    <button data-get="toml">piece.toml<small>for the command line, or for an AI agent to continue</small></button>
+  </div>
+</header>
+<aside class="side left">
+  <h2>Start from</h2><div class="scenes" id="scenes"></div>
+  <h2>Add</h2><div class="things" id="things"></div>
+  <h2>In this scene</h2><ul class="layers" id="layers"></ul>
+</aside>
+<main class="mid">
+  <div class="stage" id="stage">
+    <div class="sheet" id="sheet"><canvas id="canvas"></canvas><svg id="over"></svg></div>
+    <div class="boot" id="boot"><span>fetching python</span></div>
+    <div class="note" id="note" role="status" hidden></div>
+  </div>
+  <div class="time">
+    <div class="transport"><button class="b" id="play">Play</button><output id="clock">0.0 s</output><span class="hint" id="state"></span></div>
+    <div class="rows" id="rows"></div>
+  </div>
+</main>
+<aside class="side right"><div class="panel" id="panel"></div></aside>
+<dialog id="box"></dialog>
+<script type="module" src="../assets/editor.js"></script>
