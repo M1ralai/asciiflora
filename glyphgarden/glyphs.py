@@ -174,7 +174,8 @@ class Typesetter:
         if not 0 <= mix <= 1:
             raise ValueError("mix must be between 0 and 1")
         self.structure, self.edge, self.folds, self.mix = structure, edge, folds, mix
-        self.sets = {m: GlyphSet(spec, font, cw, ch, variation) for m, spec in sets.items()}
+        built = {spec: GlyphSet(spec, font, cw, ch, variation) for spec in dict.fromkeys(sets.values())}
+        self.sets = {m: built[spec] for m, spec in sets.items()}
         self.noise = f32(np.random.default_rng(seed + 9).random((self.rows, self.cols + 2)))
         self.veil = f32(np.random.default_rng(seed).random((self.rows, self.cols + 2)))
 

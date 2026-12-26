@@ -7,6 +7,11 @@ flowers, ferns and moths, lights them, and sets every frame in type.
 | :-: | :-: | :-: | :-: |
 | **Candle**<br>[video](examples/candle/candle.mp4) · [source](examples/candle/piece.toml) | **Moth**<br>[video](examples/moth/moth.mp4) · [source](examples/moth/piece.toml) | **Pressed**<br>[video](examples/pressed/pressed.mp4) · [source](examples/pressed/piece.toml) | **Sun print**<br>[video](examples/sunprint/sunprint.mp4) · [source](examples/sunprint/piece.toml) |
 
+| | | |
+| :-: | :-: | :-: |
+| ![Three red tulips made of a sentence rise from below](docs/media/three.gif) | ![Flowers rise one by one from a pale vase](docs/media/vase.gif) | **Place, repeat, reshape**<br><br>Three tulips are one entry with three positions. The stems find their own way up.<br><br>A bouquet is a list of flowers and the point where their stems meet.<br><br>Petal count, width, tip, curl, colours and letters can change for every single flower.<br><br>[How it works](docs/FLOWERS.md) |
+| **Three**<br>[video](examples/three/three.mp4) · [source](examples/three/piece.toml) | **Vase**<br>[video](examples/vase/vase.mp4) · [source](examples/vase/piece.toml) | |
+
 Up close, it is all characters. This tulip is written with one sentence:
 
 ![Close view of the opening tulip: every line of the petals is readable text](docs/media/closeup.gif)
@@ -50,8 +55,26 @@ On Windows use `.venv\Scripts\` instead of `.venv/bin/`. Then edit `pieces/first
 | `sheet <piece>` | contact sheet over time |
 | `review <piece>` | measurements and design notes as JSON |
 | `render <piece>` | MP4 |
-| `reference` | every option, read from the code (`--json` for tools) |
-| `specimen looks` / `glyphs` / `edges` | comparison pictures |
+| `reference` | every option, read from the code (`reference tulip` for one thing, `--json` for tools) |
+| `plugin new` / `plugin test <file.py>` | starts a plugin, checks it and draws a preview |
+| `specimen looks` / `glyphs` / `edges` / `species` | comparison pictures |
+
+## Flowers
+
+![Rose, ranunculus, peony, anemone, cosmos, poppy, tulip, daisy, lily and sunflower](docs/media/species.jpg)
+
+```toml
+[[actor]]
+type = "flower"
+species = "tulip"
+places = [[0.8, 4.0], [-2.2, 1.4], [2.4, -0.5]]   # three tulips, stems included
+
+[actor.shape]                                     # every species is only numbers, change any of them
+petals = 9
+tip = 0.8
+```
+
+Bouquets, stems, leaves, new species and colours for a single flower: [docs/FLOWERS.md](docs/FLOWERS.md).
 
 ## Characters
 
@@ -81,7 +104,9 @@ A look holds the ground, inks, light and finish. Subjects never contain colours,
 
 ## Extend
 
-Add subjects as small plugins next to a piece. See [docs/EXTENDING.md](docs/EXTENDING.md).
+A cat, a lantern, a guitar? Any subject can be added as one small Python file, and so can species, looks and glyph sets. `plugin new`
+writes a working start, `plugin test` finds mistakes and draws a preview. AI agents get the full recipe in
+[docs/EXTENDING.md](docs/EXTENDING.md). Shared plugins, a vase and a cat so far, live in [plugins/](plugins).
 
 Fonts come from your system, so pieces differ slightly between macOS, Windows and Linux. Pass a font file in `glyphs.font`
 for identical results.

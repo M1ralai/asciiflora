@@ -55,6 +55,20 @@ LOOKS = {
 }
 
 
+def add_look(name, based_on="nocturne", note="", materials=None, light=None, finish=None, **top):
+    """Register look = "name", starting from an existing one. top: mode, ground, text."""
+    look = get_look(based_on)
+    for given, allowed, what in ((top, ("mode", "ground", "text"), "look"), (light or {}, look["light"], "light"), (finish or {}, look["finish"], "finish")):
+        for k in given:
+            if k not in allowed:
+                raise ValueError(f"look {name!r}: unknown {what} key {k!r}. Allowed: {', '.join(allowed)}")
+    look.update(top, note=note or look["note"])
+    look["materials"].update(materials or {})
+    look["light"].update(light or {})
+    look["finish"].update(finish or {})
+    LOOKS[name] = look
+
+
 def get_look(name):
     if name not in LOOKS:
         raise ValueError(f"unknown look {name!r}: use one of {', '.join(LOOKS)}")

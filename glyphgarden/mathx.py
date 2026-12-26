@@ -82,6 +82,24 @@ def tube(path, radius, around=12):
     return path[:, None] + n * r, n
 
 
+def revolve(profile, around, rings=None):
+    """Surface of revolution around the y axis. profile: [[radius, height], ...] from bottom to top.
+    -> points (rings, around, 3) and their normals. Good for vases, lamps, fruit, candles."""
+    c = spline(profile, rings or around)
+    th = np.linspace(0, TAU, around, endpoint=False, dtype=np.float32)
+    d = np.gradient(c, axis=0)
+    ring = f32(np.stack([np.cos(th), 0 * th, np.sin(th)], -1))
+    up = f32([0, 1, 0])
+    return c[:, None, :1] * ring + c[:, None, 1:] * up, unit(d[:, None, 1:] * ring - d[:, None, :1] * up)
+
+
+def ellipsoid(radii, n):
+    """Points (n, 2n, 3) and normals of an egg shape around the origin. radii: [x, y, z]."""
+    v, a = np.meshgrid(np.linspace(0, np.pi, n, dtype=np.float32), np.linspace(0, TAU, 2 * n, endpoint=False, dtype=np.float32), indexing="ij")
+    ball = f32(np.stack([np.sin(v) * np.cos(a), np.cos(v), np.sin(v) * np.sin(a)], -1))
+    return ball * f32(radii), unit(ball / f32(radii))
+
+
 def blur(a, r):
     """Two-pass box blur over the first two axes."""
     if r < 1:

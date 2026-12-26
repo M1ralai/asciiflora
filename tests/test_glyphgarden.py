@@ -7,7 +7,7 @@ import unittest
 import numpy as np
 
 from glyphgarden.actors import ACTORS
-from glyphgarden.actors.flora import SPECIES
+from glyphgarden.actors.flora import SHAPE, SPECIES
 from glyphgarden.cli import main
 from glyphgarden.glyphs import SETS
 from glyphgarden.looks import LOOKS
@@ -100,6 +100,75 @@ class Engine(unittest.TestCase):
             same = row[1:] == row[:-1]
             self.assertGreaterEqual((x[1:] - x[:-1])[same].min(), p.type.cw, name)
 
+    def test_copies_have_places_stems_and_differences(self):
+        three = '[[actor]]\ntype = "flower"\nspecies = "tulip"\nplaces = [[-2, 1], [0, 3, 1], [2, 0]]\n'
+        a = piece(SMALL + three).actors
+        self.assertEqual([x.at for x in a], [[-2, 1, 0], [0, 3, 1], [2, 0, 0]])
+        self.assertEqual(len({x.size for x in a}), 3)
+        self.assertEqual(a[0].size, 2.0)                               # the first one is as written
+        self.assertLess(a[0].enter[0], a[1].enter[0])
+        for x in a:
+            self.assertLess(x.path[0][1], x.stage.bottom)              # starts below the frame
+            self.assertLess(np.abs(x.path[-1] - np.array(x.at)).max(), x.size * .3)
+        self.assertEqual(len({x.size for x in piece(SMALL + three + "vary = 0\n").actors}), 1)
+
+    def test_each_overrides_and_is_never_varied(self):
+        text = FLOWER + 'size = 1\n[actor.shape]\npetals = 9\n[[actor.each]]\nat = [1, 1]\n[[actor.each]]\nat = [0, 0]\nsize = 3\n[actor.each.shape]\ntip = 1.0\n'
+        a, b = piece(SMALL + text).actors
+        self.assertEqual((a.size, b.size), (1, 3))
+        self.assertEqual((a.sp["petals"], b.sp["petals"], b.sp["tip"]), (9, 9, 1))
+
+    def test_every_shape_value_can_change(self):
+        def same(extra):
+            return np.array_equal(plain, piece(SMALL + FLOWER + 'species = "cosmos"\nsize = 4\n[actor.shape]\nrings = 3\n' + extra).frame(2))
+        plain = piece(SMALL + FLOWER + 'species = "cosmos"\nsize = 4\n[actor.shape]\nrings = 3\n').frame(2)
+        for k, v in dict(petals=9, length=.6, width=.2, open=.5, curl=1.5, cup=2, shoulder=.3, tip=1, ruffle=.3, notch=.5, veins=3, sink=.6, heart=.6,
+                         stamens=5, stamen_length=4).items():
+            with self.subTest(k):
+                self.assertFalse(same(f"{k} = {v}\n"))
+        self.assertEqual({"spiral", "rings"}, set(SHAPE) - {"petals", "length", "width", "open", "curl", "cup", "shoulder", "tip", "ruffle", "notch",
+                                                              "veins", "sink", "heart", "stamens", "stamen_length"})
+        for k, (_, _, low, high) in SHAPE.items():                     # both ends of every range draw without breaking
+            for v in (low, high) if low is not None else ():
+                with self.subTest(k, v=v), np.errstate(all="raise", under="ignore"):
+                    drawn(piece(SMALL + FLOWER + f"[actor.shape]\n{k} = {v}\n"))
+
+    def test_named_species_and_colours_for_one_actor(self):
+        p = piece(SMALL + '[species.star]\nbased_on = "cosmos"\npetals = 13\n' + FLOWER + 'species = "star"\nplaces = [[-2, 2], [2, 0]]\n'
+                  + FLOWER + 'at = [0, -4]\ncolors.petal = ["#ff0000"]\nglyphs.petal = "X"\n')
+        self.assertEqual([a.sp["petals"] for a in p.actors], [13, 13, 38])
+        self.assertEqual([bool(a.skin) for a in p.actors], [False, False, True])
+        self.assertNotIn("star", SPECIES)
+        self.assertGreater(drawn(p), 50)
+
+    def test_plugins_can_be_tested(self):
+        import contextlib
+        import io
+        tmp = tempfile.mkdtemp()
+        good, bad = os.path.join(tmp, "thing.py"), os.path.join(tmp, "broken.py")
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(main(["plugin", "new", good]), 0)
+            self.assertEqual(main(["plugin", "test", good]), 0, out.getvalue())
+            self.assertEqual(main(["plugin", "test", os.path.join(ROOT, "plugins", "vase.py"), "--out", os.path.join(tmp, "v.png")]), 0, out.getvalue())
+            with open(bad, "w") as f:
+                f.write("from glyphgarden.extend import *\n@actor('broken')\nclass B(Actor):\n    def draw(self, scene, t):\n        scene.add(np.zeros((9, 3)), np.ones((9, 3)), 'fur', 1)\n")
+            self.assertEqual(main(["plugin", "test", bad]), 1)
+        self.assertIn("unknown material 'fur'", out.getvalue())
+        self.assertIn("line 5", out.getvalue())
+
+    def test_code_in_the_docs_works(self):
+        with open(os.path.join(ROOT, "llms.txt"), encoding="utf-8") as f:
+            moon = re.search(r"```python\n(.*?)```", f.read(), re.S)[1]
+        text = SMALL.replace("seconds = 4", 'seconds = 4\nplugins = ["moon.py"]')
+        self.assertGreater(drawn(piece(text + '[[actor]]\ntype = "moon"\nenter = [0, 1]\nplaces = [[-2, 0], [2, 3]]\n', {"moon.py": moon})), 50)
+        with open(os.path.join(ROOT, "docs", "FLOWERS.md"), encoding="utf-8") as f:
+            for block in re.findall(r"```toml\n(.*?)```", f.read(), re.S):
+                with self.subTest(block):
+                    drawn(piece(SMALL + (block if "[[actor]]" in block else FLOWER + block)))
+        with open(os.path.join(ROOT, "docs", "EXTENDING.md"), encoding="utf-8") as f:
+            block = re.findall(r"```python\n(add_.*?)```", f.read(), re.S)[0]
+        piece(text.replace("moon", "adds") + FLOWER + 'species = "starflower"\n', {"adds.py": "from glyphgarden.extend import *\n" + block})
+
     def test_plugin_from_the_docs_works(self):
         with open(os.path.join(ROOT, "docs", "EXTENDING.md"), encoding="utf-8") as f:
             code = re.search(r"```python\n(.*?)```", f.read(), re.S)[1]
@@ -109,6 +178,9 @@ class Engine(unittest.TestCase):
     def test_mistakes_are_explained(self):
         for text, expect in ((SMALL + '[glyphs]\nset = " \U000F1234"\n' + FLOWER, "has no glyph"), (SMALL + FLOWER + "sizee = 2\n", "did you mean 'size'"), (SMALL + FLOWER + 'size = "big"\n', "must be a number"),
                              (SMALL + '[look]\nname = "neon"\n' + FLOWER, "unknown look"), (SMALL, r"no \[\[actor\]\]"),
+                             (SMALL + FLOWER + "[actor.shape]\npetal = 5\n", "did you mean 'petals'"), (SMALL + FLOWER + "[actor.shape]\ntip = 4\n", "between 0 and 1"),
+                             (SMALL + FLOWER + "places = [[1]]\n", r"\[x, y\]"), (SMALL + FLOWER + 'colors.petal = ["red"]\n', "list of colours"),
+                             (SMALL + '[species.a]\nbased_on = "b"\n' + FLOWER, "based_on"), (SMALL.replace("[opening]", 'plugins = ["no.py"]\n[opening]') + FLOWER, "neither in"),
                              (SMALL + '[[actor]]\ntype = "unicorn"\n', "is not one of")):
             with self.subTest(expect), self.assertRaisesRegex(PieceError, expect):
                 piece(text)

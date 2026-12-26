@@ -37,9 +37,14 @@ def main(argv=None):
             a.add_argument("--crf", type=int, default=18, help="lower = better and larger")
     a = sub.add_parser("reference", help="all options, actors, looks and glyph sets, straight from the code")
     a.add_argument("--json", action="store_true")
-    a = sub.add_parser("specimen", help="image comparing looks, glyph sets or edges on one flower")
-    a.add_argument("what", choices=("looks", "glyphs", "edges"))
+    a.add_argument("only", nargs="?", help="just this actor, section or species, e.g. flower")
+    a = sub.add_parser("specimen", help="image comparing looks, glyph sets, edges or species")
+    a.add_argument("what", choices=("looks", "glyphs", "edges", "species"))
     a.add_argument("--out", default="specimen.png")
+    a = sub.add_parser("plugin", help="new = start a plugin file, test = check it and draw a preview")
+    a.add_argument("what", choices=("new", "test"))
+    a.add_argument("file")
+    a.add_argument("--out", help="where test writes its picture")
     args = p.parse_args(argv)
     try:
         return _run(args)
@@ -58,11 +63,19 @@ def _run(args):
         print(f"Created {args.folder}/brief.md (for the person) and {args.folder}/piece.toml (for the agent).")
         return 0
     if args.cmd == "reference":
-        return _reference(args.json)
+        return _reference(args.json, args.only)
     if args.cmd == "specimen":
         from .specimen import specimen
         print(specimen(args.what, args.out))
         return 0
+    if args.cmd == "plugin":
+        from . import workshop
+        if args.what == "new":
+            print(f"Created {workshop.create(args.file)}. Edit it, then: plugin test {args.file}")
+            return 0
+        text, good = workshop.test(args.file, args.out)
+        print(text)
+        return 0 if good else 1
     piece = Piece(args.piece)
     if args.cmd == "check":
         print(f"ok: {piece.piece['title']}, {piece.seconds:g} s, {len(piece.actors)} actors")
@@ -86,8 +99,9 @@ def _run(args):
     return 0
 
 
-def _reference(as_json):
-    from .actors import ACTORS, describe
+def _reference(as_json, only=None):
+    from .actors import ACTORS, REPEAT, describe
+    from .actors.flora import SHAPE, SPECIES
     from .fonts import ROLES
     from .glyphs import SETS
     from .looks import LOOKS
@@ -95,16 +109,40 @@ def _reference(as_json):
     from .scene import MATERIALS
     opts = lambda spec: {k: dict(default=d, help=h) for k, (d, h) in spec.items()}
     ref = dict(sections={k: opts(v) for k, v in SECTIONS.items()}, caption=opts(CAPTION), actors={k: describe(v) for k, v in ACTORS.items()},
+               every_actor=opts(REPEAT), shape={k: dict(default=d, help=h, low=lo, high=hi) for k, (d, h, lo, hi) in SHAPE.items()}, species=SPECIES,
                looks={k: dict(note=v["note"], mode=v["mode"], ground=v["ground"], materials=v["materials"], light=v["light"], finish=v["finish"])
                       for k, v in LOOKS.items()}, glyph_sets=SETS, fonts=list(ROLES), materials=MATERIALS)
+    if only:
+        if only in SPECIES:
+            print(f'[actor.shape] as in species "{only}". A pair is [heart, rim]')
+            for k, v in SPECIES[only].items():
+                print(f"  {k:<14} {json.dumps(v):<16} {SHAPE[k][1]}")
+            return 0
+        if only in ACTORS:
+            ref["actors"], ref["sections"] = {only: ref["actors"][only]}, {}
+        elif only in SECTIONS:
+            ref["sections"], ref["actors"] = {only: ref["sections"][only]}, {}
+        else:
+            raise ValueError(f"{only!r} is not an actor, section or species: {', '.join((*ACTORS, *SECTIONS, *SPECIES))}")
     if as_json:
         print(json.dumps(ref, indent=1, ensure_ascii=False))
         return 0
-    for title, spec in [*((f"[{k}]", v) for k, v in ref["sections"].items()), ("[[caption]]", ref["caption"]),
+    for title, spec in [*((f"[{k}]", v) for k, v in ref["sections"].items()), *([] if only else [("[[caption]]", ref["caption"])]),
                         *((f'[[actor]] type = "{k}"', v) for k, v in ref["actors"].items())]:
         print(f"\n{title}")
         for k, v in spec.items():
             print(f"  {k:<11} {json.dumps(v['default'], ensure_ascii=False):<20} {v['help']}" + (f" ({', '.join(v['choices'])})" if v.get("choices") else ""))
+        if any(d.get("keys") for d in spec.values()):
+            print("  [actor.shape]  A pair is [heart, rim]; one number sets both. Values of a species: reference <species>")
+            for k, v in ref["shape"].items():
+                print(f"    {k:<14} {'' if v['low'] is None else str(v['low']) + '..' + str(v['high']):<9} {v['help']}")
+    if ref["actors"]:
+        print("\nEvery [[actor]] also takes")
+        for k, v in ref["every_actor"].items():
+            print(f"  {k:<11} {json.dumps(v['default']):<20} {v['help']}")
+    if only:
+        return 0
+    print("\nSpecies:", ", ".join(SPECIES), "\n  Your own: [species.name] with based_on = \"cosmos\" and any key of [actor.shape]")
     print("\nLooks")
     for k, v in ref["looks"].items():
         print(f"  {k:<11} {v['note']}")

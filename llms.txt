@@ -12,8 +12,33 @@ Needs Python 3.11+, numpy, Pillow and ffmpeg. MIT licensed.
 
 - [AGENTS.md](AGENTS.md): setup and step by step workflow for agents, start here
 - [docs/TASTE.md](docs/TASTE.md): design rules for light, composition, type and timing
-- [docs/EXTENDING.md](docs/EXTENDING.md): adding new subjects as plugins
+- [docs/FLOWERS.md](docs/FLOWERS.md): several flowers, bouquets, stems, and changing any part of a flower
+- [docs/EXTENDING.md](docs/EXTENDING.md): writing plugins for new subjects, with helper table, rules and a full example
 - [README.md](README.md): overview, commands and pictures
+
+## Writing a plugin
+
+Anything the engine does not know (a cat, a lantern, a guitar) is one Python file next to piece.toml:
+
+```python
+from glyphgarden.extend import *
+
+@actor("moon")                                   # [[actor]] type = "moon"
+class Moon(Actor):                               # has at, size, enter, seed, breeze
+    craters: int = param(9, "number of craters")
+
+    def draw(self, scene, t):
+        g = self.progress(t)                     # 0..1 over enter
+        if g <= 0:
+            return
+        p, normals = ellipsoid([1, 1, 1], int(self.size * scene.px * 2.5))
+        spots = unit(np.random.default_rng(self.seed).normal(size=(self.craters, 3)))
+        tone = .8 - .5 * np.exp(-((1 - p @ spots.T) / .02) ** 2).max(-1)
+        scene.add(p * self.size * g + f32(self.at), normals, "petal_alt", tone)
+```
+
+Start with `python -m glyphgarden plugin new <file>`, check with `python -m glyphgarden plugin test <file>` and look at the picture it writes.
+Then add the file to `plugins = [...]` under `[piece]`. Shape helpers: ellipsoid, revolve, tube, spline, sheet_normals, leaf.
 
 ## Examples
 
@@ -21,3 +46,5 @@ Needs Python 3.11+, numpy, Pillow and ffmpeg. MIT licensed.
 - [Moth](examples/moth/piece.toml): a moth above a poppy at night
 - [Pressed](examples/pressed/piece.toml): a tulip whose petals are a readable sentence
 - [Sun print](examples/sunprint/piece.toml): cosmos and fern as a cyanotype
+- [Three](examples/three/piece.toml): three tulips from one entry, stems found automatically
+- [Vase](examples/vase/piece.toml): a mixed bouquet, a custom species and a vase from a plugin

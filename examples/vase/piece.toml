@@ -1,0 +1,93 @@
+# A bouquet: every flower is different, all stems meet in the neck of a vase that comes from a plugin.
+[piece]
+title = "Vase"
+seconds = 11
+wind = 0.25
+plugins = ["vase.py"]
+
+[look]
+name = "celadon"
+
+[look.materials]
+clay = ["#2c463a", "#8fb09c", "#e8efdf"]
+stem = ["#3f5f49", "#9ab894"]
+leaf = ["#36573f", "#9dbd92"]
+
+[look.light]
+ambient = 0.36
+shadow = 0.45
+
+[glyphs]
+set = "engraving"
+cell = [4, 8]
+structure = 0.95
+[glyphs.materials]
+clay = "letters"
+
+[camera]
+zoom = [1.0, 1.03]
+yaw = [-14, 10]
+center = [0, 0.2]
+
+[species.starflower]              # a species of our own, used below by name
+based_on = "cosmos"
+petals = 12
+width = 0.17
+tip = 0.9
+heart = 0.22
+
+[[actor]]
+type = "vase"
+form = "round"
+at = [0.4, -6.9, 0]
+size = 2.7
+enter = [0.0, 1.8]
+
+[[actor]]
+type = "flower"
+tie = [0.4, -2.9, 0]
+root = [0.4, -5.8, 0]
+leaf_at = [0.55]
+leaf_size = 2.3
+stem_width = 1.3
+stagger = 0.5
+enter = [0.8, 4.6]
+
+[[actor.each]]
+species = "peony"
+at = [-0.1, 1.5, 1.0]
+face = [-0.25, 0.45, 0.85]
+size = 1.75
+colors.petal = ["#7a3f3c", "#dc9a8a", "#fbe6d8"]
+
+[[actor.each]]
+species = "lily"
+at = [2.2, 3.6, 0]
+face = [0.25, 0.45, 0.85]
+size = 1.75
+
+[[actor.each]]
+species = "starflower"
+at = [-2.6, 4.0, 0]
+face = [-0.5, 0.35, 0.8]
+size = 1.5
+
+[[actor.each]]
+species = "daisy"
+at = [0.4, 5.6, -0.6]
+face = [0.1, 0.4, 0.9]
+size = 1.35
+
+[[actor.each]]
+species = "poppy"
+at = [2.7, 0.5, 0.4]
+face = [0.15, 0.5, 0.85]
+size = 1.35
+colors.petal = ["#6e3a2a", "#d8875f", "#f7c9a0"]
+
+[[actor.each]]
+species = "ranunculus"
+at = [-2.6, 0.6, 0.4]
+face = [-0.6, 0.35, 0.7]
+size = 1.25
+material = "petal_alt"

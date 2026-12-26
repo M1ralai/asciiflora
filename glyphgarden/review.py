@@ -53,11 +53,11 @@ def review(piece, times=None):
     if max(r["change"] for r in rows) > .05:
         notes.append("Very busy motion between drawings. Slow down enter times, lower piece.wind or cadence.")
     hues = set()
-    used = {getattr(a, "material", None) for a in piece.actors} | {"stem", "leaf"}
+    used = {a.skin.get(m, m) for a in piece.actors for m in (getattr(a, "material", None), "stem", "leaf") if m}
     for name in used - {None}:
         c = colorsys.rgb_to_hsv(*map(float, rgb(piece.look["materials"].get(name, piece.look["materials"]["default"])[-1])))
         if c[1] > .72 and c[2] > .75:
-            notes.append(f"{name} ends in a very saturated colour. Mute it unless it is the single accent.")
+            notes.append(f"{name.split()[0]} ends in a very saturated colour. Mute it unless it is the single accent.")
         if c[1] > .18:
             hues.add(int(c[0] * 8))
     if len(hues) > 3:
@@ -72,6 +72,6 @@ def review(piece, times=None):
             notes.append("Long caption. One thought is enough.")
     if main["characters"] < 900:
         notes.append("Few characters: the shape may be hard to read. Use a smaller glyphs.cell or a larger subject.")
-    if len(piece.actors) > 6:
-        notes.append("More than six actors. Which one is the subject?")
+    if piece.groups > 6:
+        notes.append("More than six [[actor]] entries. Which one is the subject?")
     return dict(title=piece.piece["title"], frames=rows, notes=notes)

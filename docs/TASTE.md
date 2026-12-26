@@ -23,6 +23,8 @@ Animated character art turns cheap quickly. These are the decisions that keep it
 - Turn flowers (`face`) away from the camera by 30 to 50 degrees. Faces seen head-on look like icons.
 - Give stems a reason to bend, and let them leave the frame at the bottom.
 - With two flowers, make one clearly larger, higher and earlier.
+- With three or more, place them at different heights in an uneven triangle, never in a row. Let one lead.
+- In a bouquet, put the fullest flower low and in front (`z` above 0), light ones high and behind.
 
 ## Light and colour
 

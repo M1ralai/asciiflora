@@ -1,37 +1,105 @@
 # Extending
 
-## A new subject, as a plugin
+Everything in the engine is looked up by name, and a plugin can add names of every kind: actors, species, looks, glyph sets and
+materials. A plugin is one Python file. The engine never needs to change for a new subject.
 
-Put a file next to `piece.toml` and list it under `[piece]` as `plugins = ["lantern.py"]`.
+**First check that you need code.** A new flower is usually [`[actor.shape]`](FLOWERS.md), a new palette is `[look.materials]`, and
+new characters are just a string.
+
+## Write a plugin in four steps
+
+1. `python -m glyphgarden plugin new pieces/<name>/cat.py` creates a working file.
+2. Edit `draw`. Build the shape from simple surfaces, see the table below.
+3. `python -m glyphgarden plugin test pieces/<name>/cat.py` checks it and draws a preview. **Look at the picture**, then repeat.
+4. In `piece.toml`: `plugins = ["cat.py"]` under `[piece]`, and `[[actor]]` with `type = "cat"`.
+
+The file sits next to `piece.toml`. Plugins useful to everybody go into `plugins/` and are found from any piece, like `vase.py` and `cat.py`.
+
+## A complete example
 
 ```python
-import numpy as np
-from glyphgarden.actors import Actor, actor, param
-from glyphgarden.mathx import f32, sheet_normals
+from glyphgarden.extend import *       # Actor, actor, param, numpy as np, math and all helpers below
 
 @actor("lantern")                      # type = "lantern" in piece.toml
-class Lantern(Actor):                  # inherits at, size, enter, seed
+class Lantern(Actor):                  # already has: at, size, enter, seed, breeze
     ribs: int = param(12, "number of paper folds")   # documented and validated automatically
 
     def draw(self, scene, t):
-        g = self.progress(t)           # eased 0..1 over `enter`
+        g = self.progress(t)           # 0..1 over `enter`, eased
         if g <= 0:
             return
-        n = int(self.size * scene.px * 2.5)          # enough points to cover the surface
-        a, v = np.meshgrid(np.linspace(0, 2 * np.pi, n), np.linspace(-1, 1, n), indexing="ij")
-        r = np.sqrt(1 - (v * .92) ** 2) * (1 + .03 * np.cos(a * self.ribs))
-        p = f32(np.stack([r * np.cos(a), v * g, r * np.sin(a)], -1)) * self.size + f32(self.at)
-        scene.add(p, sheet_normals(p), "petal_alt", .5 + .4 * np.cos(a * self.ribs))
+        n = int(self.size * scene.px * 4)            # enough points to cover the surface
+        p, normals = revolve([[.3, -1], [.9, -.4], [.9, .4], [.3, 1]], n)
+        a = np.arctan2(p[..., 2], p[..., 0])
+        p = p * (1 + .03 * np.cos(a * self.ribs))[..., None] * f32([1, g, 1])
+        p = p * self.size + f32(self.at)             # shape around the origin first, then scale and place
+        scene.add(sway(p, t, self.wind), normals, "petal_alt", .5 + .4 * np.cos(a * self.ribs))
 ```
 
-`scene.add(points, normals, material, tone)` takes any `(..., 3)` arrays. Tone 0..1 is the dark to light position within the
-material. Light, shadow, colour and characters are applied for you. If you see holes, add points.
+`places`, `each`, `stagger`, `vary`, `colors` and `glyphs` work for it at once, without any code.
 
-Materials: `petal petal_alt core stem leaf wing body mote`. Reuse the closest one.
+## How drawing works
 
-## A new look
+You add points. The engine finds what is in front, lights it, colours it and sets it in characters.
 
-Copy an entry in `glyphgarden/looks.py`, or override values in the piece:
+`scene.add(points, normals, material, tone)`
+- **points**, **normals**: arrays shaped `(..., 3)`. x right, y up, z towards the viewer. The frame is 10 wide, 17.8 tall, origin in the centre.
+- **material**: `petal petal_alt core stem leaf wing body mote`, or your own from `add_material`. Never a colour: the look decides that.
+- **tone**: number or array, 0 dark to 1 light. Use it for pattern (stripes, spots, veins), not for shadows, those are computed.
+
+| Shape | Use |
+| --- | --- |
+| Body, head, fruit, stone | `ellipsoid([rx, ry, rz], n)` -> points, normals |
+| Vase, lamp, bottle, candle, bell | `revolve([[radius, height], ...], n)` -> points, normals |
+| Stem, tail, leg, whisker, wire | `tube(spline([[x, y, z], ...], 300), radius, 12)` -> points, normals. radius may be an array |
+| Petal, ear, wing, sail, paper | your own grid from `np.meshgrid`, then `sheet_normals(p)` |
+| Leaf | `leaf(scene, at, direction, size, grow, t, self.wind, "ovate")` draws it for you |
+| Turn a shape to face a direction | `p @ frame_of(direction, spin)`: local z points along direction. Turn the normals too |
+
+| Movement | Use |
+| --- | --- |
+| Arrive | `self.progress(t)`, or `self.progress(t, .5, 1)` for only the second half of `enter` |
+| Breeze | `sway(p, t, self.wind)` |
+| Breathing, blinking | any function of `t`, such as `.5 + .5 * math.sin(t * 1.2 + self.seed)` |
+
+Also there: `self.stage` (`left right bottom top` of the visible area), `self.group` and `self.index` (positions of all copies, and which one
+this is), `scene.px` (pixels per unit), `smooth ease lerp span unit point bezier`.
+
+Fixed random values and geometry that never changes belong in `prepare`:
+
+```python
+    def prepare(self, wind):
+        super().prepare(wind)                        # sets self.wind and self.rng
+        self.spots = self.rng.uniform(-1, 1, (20, 3))
+```
+
+`param(default, help, choices=("a", "b"), vary=.1)`: `vary` lets copies differ, by a share for numbers and an amount for lists.
+
+## Rules, and what goes wrong without them
+
+| Rule | Otherwise |
+| --- | --- |
+| The picture depends only on `t` and the parameters. No `self.x += ...` in `draw`, no `random` | flicker, because frames are drawn in parallel |
+| Scale point counts with `self.size * scene.px` | holes in large shapes, slow small ones |
+| Return early while progress is 0 | the subject is there before its entrance |
+| Shape around the origin, radius about 1, then `* self.size + f32(self.at)` | `size` and `places` do not work |
+| numpy instead of loops over points | minutes per frame |
+| Few, large, recognisable forms. The outline must say what it is | a grey blob: characters cannot show small detail |
+
+`plugin test` finds most of these. It cannot tell whether the cat looks like a cat. Only the picture can.
+
+## Species, looks, glyph sets and materials from a plugin
+
+```python
+add_species("starflower", based_on="cosmos", petals=13, tip=.9)
+add_look("dusk", based_on="nocturne", ground="#1a1420", note="Last light.", materials={"petal": ["#4a2f45", "#c08fa8", "#f3e2e6"]})
+add_glyph_set("runes", "ᚠᚢᚦᚨᚱᚲ·:")       # needs a font that has them, set glyphs.font
+add_material("clay", like="body")        # then [look.materials] clay = [...] and [glyphs.materials] clay = "..." work
+```
+
+## A new look, without code
+
+Override values in the piece:
 
 ```toml
 [look]
@@ -47,9 +115,9 @@ wash = 0.1                                  # underpainting, only used with glyp
 
 `mode = "light"` sets luminous characters on a dark ground, `mode = "ink"` sets printed characters on paper.
 
-## New characters
+## New characters, without code
 
-No code needed. Every string is a set, measured in the chosen font:
+Every string is a set, measured in the chosen font:
 
 ```toml
 [glyphs]

@@ -11,13 +11,24 @@ import numpy as np
 
 from .mathx import blur, f32, unit
 
-MATERIALS = ("petal", "petal_alt", "core", "stem", "leaf", "wing", "body", "mote")
+MATERIALS = ["petal", "petal_alt", "core", "stem", "leaf", "wing", "body", "mote"]
+LIKE = {}          # material added by a plugin -> built-in material whose colours and characters it borrows
+
+
+def add_material(name, like="petal"):
+    """Register a material. A look or piece that does not mention it draws it like the given one."""
+    if like not in MATERIALS:
+        raise ValueError(f"material {name!r}: like = {like!r} is not one of {', '.join(MATERIALS)}")
+    if name not in MATERIALS:
+        MATERIALS.append(name)
+    if name != like:
+        LIKE[name] = like
 
 
 class Scene:
     """World units: the frame is 10 units wide at zoom 1, y up, z towards the viewer."""
 
-    def __init__(self, width, height, yaw=0.0, tilt=0.0, zoom=1.0, center=(0, 0, 0), distance=18.0):
+    def __init__(self, width, height, yaw=0.0, tilt=0.0, zoom=1.0, center=(0, 0, 0), distance=18.0, names=None):
         cy, sy, ct, st = math.cos(yaw), math.sin(yaw), math.cos(tilt), math.sin(tilt)
         ry = f32([[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]])
         rx = f32([[1, 0, 0], [0, ct, -st], [0, st, ct]])
@@ -26,6 +37,8 @@ class Scene:
         self.w, self.h = width, height
         self.zoom, self.distance, self.center = zoom, distance, f32(center)
         self.parts = []
+        self.index = {n: i for i, n in enumerate(names or MATERIALS)}
+        self.skin = {}                                                # material -> private variant of the actor being drawn
 
     @property
     def px(self):
@@ -34,20 +47,25 @@ class Scene:
 
     def add(self, pos, nrm, material, tone, keep=None):
         """pos/nrm: (..., 3); tone: scalar or (...). keep: optional boolean mask."""
+        if material not in self.index:
+            raise ValueError(f"unknown material {material!r}: use one of {', '.join(MATERIALS)}, or register it with add_material")
+        pos, nrm = f32(pos), f32(nrm)
+        if pos.shape[-1:] != (3,) or nrm.shape[-1:] != (3,):
+            raise ValueError(f"scene.add needs points and normals shaped (..., 3), got {pos.shape} and {nrm.shape}")
         tone = np.broadcast_to(f32(tone), pos.shape[:-1]).ravel()
         pos, nrm = pos.reshape(-1, 3), np.broadcast_to(nrm, pos.shape).reshape(-1, 3)
         if keep is not None:
             keep = np.broadcast_to(keep, tone.shape if np.ndim(keep) == 1 else np.shape(keep)).ravel()
             pos, nrm, tone = pos[keep], nrm[keep], tone[keep]
         if len(pos):
-            self.parts.append((f32(pos), f32(nrm), tone, np.full(len(pos), MATERIALS.index(material), np.int8)))
+            self.parts.append((f32(pos), f32(nrm), tone, np.full(len(pos), self.index[self.skin.get(material, material)], np.int16)))
 
     def resolve(self, light):
         """Returns buffers (h, w): cover, tone, material, light, line, rim."""
         h, w = self.h, self.w
         cover = np.zeros(h * w, bool)
         tone, lum, depth = (np.zeros(h * w, np.float32) for _ in range(3))
-        mat = np.full(h * w, -1, np.int8)
+        mat = np.full(h * w, -1, np.int16)
         nbuf = np.zeros((h * w, 3), np.float32)
         if not self.parts:
             z = np.zeros((h, w), np.float32)

@@ -1,21 +1,25 @@
 """piece.toml -> validated Piece -> frames."""
 from __future__ import annotations
 
+import copy
 import difflib
 import importlib.util
 import math
 import os
+import re
+import sys
 import tomllib
 
 import numpy as np
 from PIL import Image, ImageDraw
 
-from .actors import ACTORS, describe
+from .actors import ACTORS, REPEAT, Stage, check_keys, describe
+from .actors.flora import SHAPE, SPECIES
 from .fonts import font
 from .glyphs import Typesetter
 from .looks import get_look
 from .mathx import blur, ease, f32, gradient, lerp, rgb, smooth, span
-from .scene import MATERIALS, Scene
+from .scene import LIKE, MATERIALS, Scene
 
 
 class PieceError(ValueError):
@@ -72,9 +76,30 @@ def _typed(value, default, where):
     return value
 
 
+def _colours(given, where, allowed):
+    _known(given, allowed, where)
+    for k, stops in given.items():
+        if not isinstance(stops, list) or not stops or not all(isinstance(c, str) and re.fullmatch("#[0-9a-fA-F]{6}", c) for c in stops):
+            raise PieceError(f"{where}.{k} must be a list of colours, dark to light, like ['#5a1524', '#c2706b'], got {stops!r}")
+    return given
+
+
+def load_plugin(path):
+    """Run a plugin file. Whatever it registers becomes available by name."""
+    name = "glyphgarden_plugin_" + re.sub(r"\W", "_", os.path.splitext(os.path.basename(path))[0])
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module                             # dataclasses look their module up by name
+    try:
+        spec.loader.exec_module(module)
+    except Exception as e:
+        raise PieceError(f"plugin {os.path.basename(path)}: {type(e).__name__}: {e}") from e
+    return module
+
+
 def _section(raw, spec, where):
     _known(raw, spec, where)
-    return {k: _typed(raw.get(k, d), d, f"{where}.{k}") for k, (d, _) in spec.items()}
+    return {k: copy.deepcopy(_typed(raw.get(k, d), d, f"{where}.{k}")) for k, (d, _) in spec.items()}
 
 
 class Piece:
@@ -90,20 +115,36 @@ class Piece:
             except tomllib.TOMLDecodeError as e:
                 raise PieceError(f"{self.path}: {e}") from None
         self.folder = os.path.dirname(self.path)
-        _known(raw, (*SECTIONS, "look", "caption", "actor"), "piece.toml")
+        _known(raw, (*SECTIONS, "look", "caption", "actor", "species"), "piece.toml")
         for name, spec in SECTIONS.items():
             setattr(self, name, _section(raw.get(name, {}), spec, name))
-        for i, plugin in enumerate(self.piece["plugins"]):
-            spec = importlib.util.spec_from_file_location(f"glyphgarden_plugin_{i}", os.path.join(self.folder, plugin))
-            spec.loader.exec_module(importlib.util.module_from_spec(spec))
+        for plugin in self.piece["plugins"]:
+            load_plugin(self._find(plugin))
+        self.species = {}
+        for name, shape in raw.get("species", {}).items():
+            shape = dict(shape)
+            base = shape.pop("based_on", None)
+            if base is not None and base not in {**SPECIES, **self.species}:
+                raise PieceError(f"species.{name}: based_on {base!r} is not one of {', '.join({**SPECIES, **self.species})}")
+            start = self.species.get(base) or SPECIES.get(base) or {k: v[0] for k, v in SHAPE.items()}
+            self.species[name] = {**start, **self._keys(shape, SHAPE, f"species.{name}")}
         self.look = self._look(raw.get("look", {}))
         self.captions = [_section(c, CAPTION, f"caption {i + 1}") for i, c in enumerate(raw.get("caption", []))]
         if not raw.get("actor"):
             raise PieceError("the piece has no [[actor]]")
-        self.actors = [self._actor(dict(a), i) for i, a in enumerate(raw["actor"])]
         self.W, self.H, self.seconds, self.fps = (self.piece[k] for k in ("width", "height", "seconds", "fps"))
         g = self.glyphs
         _known(g["materials"], MATERIALS, "glyphs.materials")
+        for name in MATERIALS:                             # materials from plugins borrow from their model
+            model = LIKE.get(name)
+            if model and name not in self.look["materials"]:
+                self.look["materials"][name] = self.look["materials"].get(model, self.look["materials"]["default"])
+            if model and name not in g["materials"] and model in g["materials"]:
+                g["materials"][name] = g["materials"][model]
+        self.names = list(MATERIALS)
+        self.stage = self._stage()
+        self.actors = [a for i, raw_ in enumerate(raw["actor"]) for a in self._cast(raw_, i)]
+        self.groups = len(raw["actor"])
         try:
             self.type = Typesetter(self.W, self.H, tuple(g["cell"]), {"default": g["set"], **g["materials"]}, g["structure"], g["edge"], g["folds"], g["mix"],
                                    g["variation"], g["font"], self.piece["seed"])
@@ -122,23 +163,122 @@ class Piece:
         for k in ("light", "finish"):
             _known(raw.get(k, {}), look[k], f"look.{k}")
             look[k].update(raw.get(k, {}))
-        _known(raw.get("materials", {}), (*MATERIALS, "default"), "look.materials")
-        look["materials"].update(raw.get("materials", {}))
+        look["materials"].update(_colours(raw.get("materials", {}), "look.materials", (*MATERIALS, "default")))
         return look
 
-    def _actor(self, raw, i):
+    def _find(self, plugin):
+        """Plugins live next to the piece, or in the shared plugins/ folder of the repo."""
+        shared = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "plugins")
+        for folder in (self.folder, shared):
+            if os.path.isfile(os.path.join(folder, plugin)):
+                return os.path.join(folder, plugin)
+        raise PieceError(f"plugin {plugin!r} is neither in {self.folder} nor in {shared}")
+
+    def _stage(self):
+        """The area the camera sees at its widest, in world units."""
+        c = self.camera
+        ends = [c["center"], c["center_to"] or c["center"]]
+        half = 5 / max(min(c["zoom"]), .05)
+        tall = half * self.H / self.W
+        return Stage(min(e[0] for e in ends) - half, max(e[0] for e in ends) + half, min(e[1] for e in ends) - tall, max(e[1] for e in ends) + tall)
+
+    @staticmethod
+    def _keys(given, spec, where):
+        try:
+            return check_keys(given, spec, where)
+        except ValueError as e:
+            raise PieceError(str(e)) from None
+
+    def _fields(self, raw, doc, where):
+        """Validate the parameters of one actor table."""
+        _known(raw, (*doc, *REPEAT), where)
+        out = {}
+        for k, v in raw.items():
+            at = f"{where}.{k}"
+            if k in REPEAT:
+                out[k] = _typed(v, REPEAT[k][0], at)
+                continue
+            if k in ("at", "root", "tie") and isinstance(v, list) and len(v) == 2:
+                v = [*v, 0]
+            out[k] = _typed(v, doc[k]["default"], at)
+            if k in ("at", "root", "tie") and v:
+                self._position(v, at)
+            if doc[k].get("choices") and v not in doc[k]["choices"] and not (k == "species" and v in self.species):
+                raise PieceError(f"{at}: {v!r} is not one of {', '.join((*doc[k]['choices'], *(self.species if k == 'species' else ())))}")
+            if doc[k].get("keys"):
+                out[k] = self._keys(v, doc[k]["keys"], at)
+        _colours(out.get("colors", {}), f"{where}.colors", MATERIALS)
+        _known(out.get("glyphs", {}), MATERIALS, f"{where}.glyphs")
+        return out
+
+    @staticmethod
+    def _position(p, where):
+        if not isinstance(p, list) or len(p) not in (2, 3) or any(isinstance(x, bool) or not isinstance(x, (int, float)) for x in p):
+            raise PieceError(f"{where} must be [x, y] or [x, y, z], got {p!r}")
+        return [*p, 0][:3]
+
+    def _cast(self, raw, i):
+        """One [[actor]] table -> one actor, or a group of related copies."""
+        raw = dict(raw)
         kind = raw.pop("type", None)
         where = f"actor {i + 1} ({kind})"
         if kind not in ACTORS:
             raise PieceError(f"actor {i + 1}: type {kind!r} is not one of {', '.join(ACTORS)}")
         doc = describe(ACTORS[kind])
-        _known(raw, doc, where)
-        for k, v in raw.items():
-            raw[k] = _typed(v, doc[k]["default"], f"{where}.{k}")
-            if doc[k].get("choices") and v not in doc[k]["choices"]:
-                raise PieceError(f"{where}.{k}: {v!r} is not one of {', '.join(doc[k]['choices'])}")
-        a = ACTORS[kind](**raw)
-        a.prepare(self.piece["wind"])
+        base = {**{k: d for k, (d, _) in REPEAT.items()}, **self._fields(raw, doc, where)}
+        places = [self._position(p, f"{where}.places {j + 1}") for j, p in enumerate(base.pop("places"))]
+        each = base.pop("each")
+        stagger, vary = base.pop("stagger"), base.pop("vary")
+        if places and each and len(places) != len(each):
+            raise PieceError(f"{where}: {len(places)} places but {len(each)} [[actor.each]] tables. Use one of them, or equal numbers")
+        copies = []
+        for j in range(max(len(places), len(each), 1)):
+            own = self._fields(each[j], doc, f"{where}.each {j + 1}") if each else {}
+            for k in ("places", "each", "stagger", "vary"):
+                if k in own:
+                    raise PieceError(f"{where}.each {j + 1}: {k} belongs to the actor itself")
+            if places:
+                own.setdefault("at", places[j])
+            copies.append((j, {**base, **own, **{k: {**base[k], **own[k]} for k in own if isinstance(own[k], dict) and k in base}}, own))
+        group = [f.get("at", doc["at"]["default"]) for _, f, _ in copies]
+        return [self._actor(kind, doc, f if j == 0 else self._differ(f, own, doc, j, stagger, vary), group, j, where) for j, f, own in copies]
+
+    @staticmethod
+    def _differ(f, own, doc, j, stagger, vary):
+        """Copies after the first are siblings, not clones. Whatever a copy states itself is left alone."""
+        f = dict(f)
+        get = lambda k: f.get(k, doc[k]["default"])
+        rng = np.random.default_rng([get("seed"), j])
+        for k, d in doc.items():
+            if d.get("vary"):
+                u = rng.uniform(-1, 1, np.shape(get(k)) or None) * d["vary"] * vary     # drawn even if unused, so copies stay stable
+                if k not in own:
+                    f[k] = [float(a + b) for a, b in zip(get(k), u)] if isinstance(get(k), list) else type(get(k))(get(k) * (1 + u))
+        if "seed" not in own:
+            f["seed"] = get("seed") + j
+        if "enter" not in own:
+            f["enter"] = [e + stagger * j for e in get("enter")]
+        return f
+
+    def _actor(self, kind, doc, f, group, j, where):
+        skin, g = {}, self.glyphs["materials"]
+        colours, chars = f.pop("colors"), f.pop("glyphs")
+        for m in {**colours, **chars}:                     # a private variant of the material, used by this actor only
+            stops = colours.get(m, self.look["materials"].get(m, self.look["materials"]["default"]))
+            spec = chars.get(m, g.get(m, self.glyphs["set"]))
+            name = f"{m} {'/'.join(stops)} {spec}"
+            if name not in self.names:
+                self.names.append(name)
+            self.look["materials"][name], g[name], skin[m] = stops, spec, name
+        if f.get("species") in self.species:
+            f["shape"] = {**self.species[f["species"]], **f.get("shape", {})}
+            f["species"] = doc["species"]["default"]
+        a = ACTORS[kind](**f)
+        a.stage, a.group, a.index, a.skin = self.stage, group, j, skin
+        try:
+            a.prepare(self.piece["wind"])
+        except ValueError as e:
+            raise PieceError(f"{where}: {e}") from None
         return a
 
     def _finish_setup(self):
@@ -148,7 +288,6 @@ class Piece:
         self.grain = f32(np.random.default_rng(2).normal(0, 1, (self.H + 97, self.W + 89)))
         t = self.type
         self.cell_noise = f32(np.random.default_rng(self.piece["seed"]).random((t.rows, t.cols)))
-        self.names = list(MATERIALS)
 
     # ---------- one frame ----------
     def frame(self, t, stats=None):
@@ -157,8 +296,9 @@ class Piece:
         go = lambda pair: lerp(pair[0], pair[1], k)
         ctr = c["center"] if not c["center_to"] else [lerp(a, b, k) for a, b in zip(c["center"], c["center_to"])]
         w, h = self.type.sub
-        scene = Scene(w, h, math.radians(go(c["yaw"])), math.radians(go(c["tilt"])), go(c["zoom"]), (*ctr, 0))
+        scene = Scene(w, h, math.radians(go(c["yaw"])), math.radians(go(c["tilt"])), go(c["zoom"]), (*ctr, 0), names=self.names)
         for a in self.actors:
+            scene.skin = a.skin
             a.draw(scene, t)
         b = scene.resolve(self.look["light"])
         density, colour = self._tone(b)
