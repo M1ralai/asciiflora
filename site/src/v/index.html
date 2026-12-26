@@ -6,17 +6,20 @@
 <meta name="robots" content="noindex">
 <meta property="og:title" content="Someone made you a flower out of letters">
 <meta property="og:description" content="Open it to watch it grow.">
+<meta property="og:image" content="https://m1ralai.github.io/asciiflora/media/card.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="../assets/app.css">
 <link rel="icon" href="../media/things/daisy.webp">
 <body class="view">
 <div class="stage" id="stage">
   <div class="sheet" id="sheet"><canvas id="canvas"></canvas></div>
-  <div class="boot" id="boot"><span id="step">opening</span></div>
+  <div class="wait" id="boot"><p id="name"></p><progress id="bar" max="1" value="0.03" aria-label="Loading"></progress><p id="step" role="status">opening</p></div>
   <div class="note bad" id="note" role="status" hidden></div>
 </div>
 <footer>
   <h1 id="title"></h1>
-  <span id="state" role="status"></span>
+  <span id="state"></span>
   <button class="b" id="play" hidden>Pause</button>
   <button class="b" id="get" hidden>Download video</button>
   <a class="b main" id="remix" href="../editor/">Make your own</a>

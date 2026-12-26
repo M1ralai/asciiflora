@@ -460,7 +460,7 @@ function captionPanel(n) {
     part('Text', true, el('textarea', { 'aria-label': 'Text', maxlength: '300', oninput: e => go('text', e.target.value, false), onchange: remember }, v('text')),
       slider('size', v('size'), [14, 160, 1], (x, f) => go('size', x, f)), pick('style', v('font'), [['italic', 'italic'], ['serif', 'serif'], ['mono', 'typewriter'], ['mono-bold', 'typewriter, bold']], x => go('font', x)),
       pick('lines up', v('align'), ['left', 'center', 'right'], x => go('align', x)), slider('strength', v('opacity'), [0, 1], (x, f) => go('opacity', x, f)),
-      slider('spacing', v('track'), [0, .5], (x, f) => go('track', x, f)), two('seconds', v('enter'), x => { if (x[1] > x[0]) go('enter', x); }, 'when the letters surface')),
+      slider('spacing', v('track'), [0, .5], (x, f) => go('track', x, f)), two('seconds', v('enter'), x => { if (x[1] > x[0]) go('enter', x); }, 'when the letters surface'), two('gone by', c.leave?.length ? c.leave : [info(S).seconds, info(S).seconds], x => { if (x[1] > x[0]) go('leave', x); else { delete c.leave; changed({ panel: true }); } }, 'when it goes again, for a second line to follow')),
   ];
 }
 

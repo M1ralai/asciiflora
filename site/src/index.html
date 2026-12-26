@@ -2,10 +2,16 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>asciiflora: flowers made of letters</title>
-<meta name="description" content="Make a video of flowers drawn with text characters, or with your own words. Free, open source, runs in your browser.">
-<meta property="og:title" content="asciiflora: flowers made of letters">
-<meta property="og:description" content="Make a video of flowers drawn with your own words. Runs in your browser.">
+<title>ASCII flower animation and video generator · asciiflora</title>
+<meta name="description" content="Make animated ASCII art flowers, written in your own words, and save them as an MP4 or share a link. Free, open source, runs in your browser. No account.">
+<link rel="canonical" href="https://m1ralai.github.io/asciiflora/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://m1ralai.github.io/asciiflora/">
+<meta property="og:title" content="Flowers that open one letter at a time">
+<meta property="og:description" content="Make an ASCII art flower video out of your own words. Free, in your browser.">
+<meta property="og:image" content="https://m1ralai.github.io/asciiflora/media/card.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<!-- data -->
 <link rel="stylesheet" href="assets/app.css">
 <link rel="icon" href="media/things/daisy.webp">
 <body>
@@ -19,23 +25,23 @@
     </div>
     <video src="media/three.mp4" poster="media/three.webp" autoplay muted loop playsinline aria-label="Three tulips made of the sentence: one for you, one for me, one for the table"></video>
   </section>
-  <h2>Start from one of these</h2>
-  <div class="wall" id="wall"></div>
-  <h2>How it works</h2>
+  <h2>Examples</h2>
+  <div class="wall" id="wall"><!-- wall --></div>
+  <h2>What it is</h2>
   <div class="text">
+    <p>asciiflora is a free generator for animated ASCII art: flowers, ferns, butterflies and a cat, drawn entirely with text characters. The petals can be a letter, a poem, a date or a name. Use it for a video to send to someone you love, a vertical clip for Reels or TikTok, or a quiet loop on a website.</p>
     <p>A small Python engine builds each flower in three dimensions, lights it, and then sets it in type, the way a letterpress printer would. The same engine runs here in your browser, so nothing you write is uploaded.</p>
     <p>A shared link contains the whole recipe. Whoever opens it watches the piece being drawn again, and can take it apart in the editor.</p>
-    <p>For more than the editor offers, download the recipe as <b>piece.toml</b> and continue on the command line, or hand it to an AI agent. The <a href="https://github.com/M1ralai/asciiflora">repository</a> explains both.</p>
+    <p>It draws its own flowers. It does not turn existing photos or videos into ASCII.</p>
+    <p>For more than the editor offers, download the recipe as <b>piece.toml</b> and continue on the command line, or describe a feeling to an AI agent such as Claude Code or Codex and let it do the art direction. The <a href="https://github.com/M1ralai/asciiflora">repository</a> explains both.</p>
   </div>
 </div>
-<script type="module">
-  import D from './assets/data.js';
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (calm) document.querySelector('.hero video').removeAttribute('autoplay'), document.querySelector('.hero video').pause();
-  for (const p of D.presets) {
-    const a = document.createElement('a'), f = document.createElement('figure'), i = document.createElement('img'), s = document.createElement('span');
-    a.href = `editor/?scene=${p.name}`; i.src = `media/${p.name}.webp`; i.alt = ''; i.loading = 'lazy'; s.textContent = p.title;
-    f.append(i); a.append(f, s); document.getElementById('wall').append(a);
-    if (!calm) a.onpointerenter = () => { if (!f.querySelector('video')) { const v = document.createElement('video'); Object.assign(v, { src: `media/${p.name}.mp4`, muted: true, loop: true, playsInline: true }); v.onplaying = () => f.append(v); v.play().catch(() => {}); } };
-  }
+<script>
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { const v = document.querySelector('.hero video'); v.removeAttribute('autoplay'); v.pause(); }
+  else for (const a of document.querySelectorAll('.wall a')) a.addEventListener('pointerenter', () => {
+    const f = a.querySelector('figure'), v = document.createElement('video');
+    if (f.querySelector('video')) return;
+    Object.assign(v, { src: `media/${a.dataset.name}.mp4`, muted: true, loop: true, playsInline: true });
+    f.append(v); v.play().catch(() => {});
+  });
 </script>

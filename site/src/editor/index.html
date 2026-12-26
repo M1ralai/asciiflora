@@ -2,8 +2,14 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Editor · asciiflora</title>
+<title>ASCII flower video editor · asciiflora</title>
 <meta name="description" content="Place flowers, choose colours and words, and share the result as a link or a video. Everything is drawn in your browser.">
+<link rel="canonical" href="https://m1ralai.github.io/asciiflora/editor/">
+<meta property="og:title" content="asciiflora editor: make a flower video out of letters">
+<meta property="og:description" content="Drag flowers around, write the petals in your own words, download an MP4 or share a link. Free, no account.">
+<meta property="og:image" content="https://m1ralai.github.io/asciiflora/media/card.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="../assets/app.css">
 <link rel="icon" href="../media/things/daisy.webp">
 <body class="editor">
@@ -29,7 +35,7 @@
 <main class="mid">
   <div class="stage" id="stage">
     <div class="sheet" id="sheet"><canvas id="canvas"></canvas><svg id="over"></svg></div>
-    <div class="boot" id="boot"><span>fetching python</span></div>
+    <div class="boot" id="boot"><span>fetching the engine</span></div>
     <div class="note" id="note" role="status" hidden></div>
   </div>
   <div class="time">

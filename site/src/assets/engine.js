@@ -122,7 +122,8 @@ export class Player {
 
   async tick() {
     if (!this.playing) return;
-    const now = performance.now(), step = Math.min(.1, (now - this.last) / 1000), { cadence, seconds } = this.info;
+    const now = performance.now(), gap = (now - this.last) / 1000, { cadence, seconds } = this.info;
+    const step = gap < 2 ? gap : 0;                            // a slow device skips drawings but keeps the speed; after a hidden tab it goes on where it was
     this.last = now;
     const t = (this.t + step) % seconds, k = Math.min(this.total - 1, Math.floor(t * cadence)), blob = this.frames.get(k);
     if (blob) {                                                // otherwise wait on this drawing until it exists

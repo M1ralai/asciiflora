@@ -6,10 +6,12 @@
 import contextlib
 import functools
 import glob
+import html
 import http.server
 import io
 import json
 import os
+import re
 import shutil
 import sys
 import tomllib
@@ -21,6 +23,85 @@ DIST = os.path.join(HERE, "dist")
 sys.path[:0] = [HERE, ROOT]
 ORDER = ["three", "cat", "vase", "pressed", "moth", "sunprint", "candle"]
 POSTER = {"cat": 9.9}
+CROP = {"three": .13, "cat": .62, "vase": .35, "pressed": .16}         # which part of the poster the preview shows, 0 top .. 1 bottom
+SITE = "https://m1ralai.github.io/asciiflora/"
+DAY = "2026-12-26"                                                   # when the examples were published
+ABOUT = {                                                            # headline, one line for search results, then the paragraphs of the page
+    "three": ("Animated ASCII tulips written with your own sentence", "Three red ASCII art tulips rise from below. Every petal repeats one sentence. Watch the video, or put in your own words.",
+              ["Three tulips come up one after another. From a distance they are flowers, up close every line of the petals reads: one for you, one for me, one for the table.",
+               "To make it yours, open it in the editor, click a tulip and type another sentence under “Colour and letters”."]),
+    "cat": ("ASCII cat animation with daisies in a vase", "An ASCII art cat sits by a vase, daisies grow, and the cat turns its head. An animated text art video, free to change and download.",
+            ["The cat is there from the first second. A vase surfaces next to it, three daisies grow, one of them loses its petals, and the cat turns its head.",
+             "Each of these is an event on the timeline. In the editor you can drag them, or make the cat look the other way."]),
+    "vase": ("ASCII bouquet: a vase of flowers made of characters", "A bouquet with a peony, a lily, a poppy and daisies in a vase, drawn and animated with text characters in a quiet green.",
+             ["Six flowers of different kinds share one vase. Their stems cross in its neck, like in a bouquet tied by hand.", "Move the point where the stems meet and the whole bouquet follows."]),
+    "pressed": ("A text art tulip on paper, like a pressed flower", "One red tulip made of a repeated sentence opens on warm paper. Animated text art you can fill with your own letter.",
+                ["One tulip opens on the colour of old paper, with a small line above it: kept between two pages. Its petals say: some days stay open long after the light has gone.",
+                 "It is the simplest example, and the best one to turn into a letter to someone."]),
+    "moth": ("Animated ASCII moth above a poppy at night", "A pale moth made of characters opens its wings above a poppy. A dark, slow ASCII art animation, free to change.",
+             ["A moth opens its wings in moonlight above a single poppy. The veins of the wings are made of very small characters that follow their direction.", "It breathes slowly. In the editor you can make it restless, or let it fly somewhere else."]),
+    "sunprint": ("ASCII cosmos and fern as a blue cyanotype", "White cosmos flowers and a fern grow on Prussian blue, like a sun print, drawn with text characters.",
+                 ["Cosmos flowers and a fern grow on the blue of a cyanotype, the old way of printing plants with sunlight.", "The fern uncurls from the bottom while the flowers open above it."]),
+    "candle": ("ASCII flower close-up in candlelight", "A dark red flower too large for the frame opens in warm light and drops a few petals. ASCII art animation as an MP4.",
+               ["One ranunculus, too large for the picture, opens in the light of a candle and lets a few petals go.", "Nothing here is a photo: the folds and shadows are only the choice and colour of letters."]),
+}
+
+
+def card(path, state):
+    """The picture that messengers show next to a link: the piece on its own ground, 1200 x 630."""
+    from PIL import Image
+
+    from asciiflora.looks import LOOKS
+    ground = state.get("look", {}).get("ground") or LOOKS[state["look"]["name"]]["ground"]
+    img, poster = Image.new("RGB", (1200, 630), ground), Image.open(path + ".webp").convert("RGB")
+    crop = poster.resize((760, round(760 * poster.height / poster.width)), Image.LANCZOS)
+    top = round((crop.height - 630) * CROP.get(os.path.basename(path), .3))
+    img.paste(crop.crop((0, top, 760, top + 630)), (440 if path.endswith("candle") else 220, 0))
+    img.save(path + ".jpg", quality=86)
+
+
+def pages(presets, bridge):
+    """Pages that can be read without JavaScript, and what search engines ask for."""
+    from PIL import Image
+
+    def ld(d):
+        return json.dumps({"@context": "https://schema.org", **d}, ensure_ascii=False).replace("<", "\\u003c")
+
+    def wall(up, names):
+        return "".join(f'<a href="{up}examples/{n}/" data-name="{n}"><figure><img src="{up}media/{n}.webp" alt="" loading="lazy" width="540" height="960"></figure><span>{html.escape(titles[n])}</span></a>' for n in names)
+    titles = {p["name"]: p["title"] for p in presets}
+    with open(os.path.join(HERE, "example.html"), encoding="utf-8") as f:
+        sheet = f.read()
+    for p in presets:
+        n, (headline, summary, body) = p["name"], ABOUT[p["name"]]
+        url = f"{SITE}examples/{n}/"
+        data = ld({"@type": "VideoObject", "name": headline, "description": summary, "uploadDate": DAY, "duration": f"PT{int(p['state']['piece']['seconds'])}S",
+                   "thumbnailUrl": f"{SITE}media/{n}.jpg", "contentUrl": f"{SITE}media/{n}.mp4", "license": "https://opensource.org/license/mit"})
+        values = dict(name=n, url=url, site=SITE, headline=html.escape(headline), summary=html.escape(summary), data=data, body="".join(f"<p>{html.escape(x)}</p>" for x in body),
+                      recipe=html.escape(bridge.toml(json.dumps(p["state"]))), others=wall("../../", [x for x in ORDER if x != n]))
+        os.makedirs(os.path.join(DIST, "examples", n))
+        with open(os.path.join(DIST, "examples", n, "index.html"), "w", encoding="utf-8") as f:
+            f.write(re.sub(r"\{(\w+)\}", lambda m: values[m[1]], sheet))
+    home = os.path.join(DIST, "index.html")
+    with open(home, encoding="utf-8") as f:
+        text = f.read()
+    about = "Free, open source generator for animated ASCII art flowers. Draws with text characters or your own words and exports MP4."
+    data = [ld({"@type": "SoftwareApplication", "name": "asciiflora", "url": SITE, "description": about, "applicationCategory": "MultimediaApplication", "operatingSystem": "Any, in the browser",
+                "image": SITE + "media/card.jpg", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}),
+            ld({"@type": "SoftwareSourceCode", "name": "asciiflora", "description": about, "codeRepository": "https://github.com/M1ralai/asciiflora", "programmingLanguage": "Python", "license": "https://opensource.org/license/mit"})]
+    text = text.replace("<!-- wall -->", wall("", ORDER)).replace("<!-- data -->", "\n".join(f'<script type="application/ld+json">{d}</script>' for d in data))
+    with open(home, "w", encoding="utf-8") as f:
+        f.write(text)
+    with open(os.path.join(DIST, "sitemap.xml"), "w", encoding="utf-8") as f:
+        f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+                + "".join(f"<url><loc>{SITE}{u}</loc></url>\n" for u in ["", "editor/", *(f"examples/{n}/" for n in ORDER)]) + "</urlset>\n")
+    with open(os.path.join(ROOT, "llms.txt"), encoding="utf-8") as f, open(os.path.join(DIST, "llms.txt"), "w", encoding="utf-8") as g:
+        g.write(re.sub(r"\]\((?!http)", "](https://github.com/M1ralai/asciiflora/blob/main/", f.read()))
+    wide = {"piece": {"width": 1920, "height": 1080, "seconds": 11}, "look": {"name": "risograph"}, "glyphs": {"cell": [8, 14], "font": "mono-bold", "materials": {"petal": "text:one for you, one for me, one for the table . "}},
+            "camera": {"zoom": [.62, .62]}, "opening": {"mode": "none"},
+            "actor": [{"type": "flower", "species": "tulip", "face": [-.2, .93, .32], "leaf_shape": "lance", "leaf_size": 4, "seed": 2, "size": 2.3, "enter": [0, 3], "places": [[.6, 1.3], [-3.4, -.2], [4.4, -1.4]]}]}
+    pixels, w, h = bridge.draw(json.dumps(wide), 7, 1920)
+    Image.fromarray(pixels.reshape(h, w, 4)).convert("RGB").resize((1200, 675), Image.LANCZOS).crop((0, 22, 1200, 652)).save(os.path.join(DIST, "media", "card.jpg"), quality=88)
 
 
 def build():
@@ -63,10 +144,12 @@ def build():
         state["piece"].pop("fps", None)
         pixels, w, h = bridge.draw(json.dumps(state), POSTER.get(name, state["piece"]["seconds"] * .72), 1080)
         Image.fromarray(pixels.reshape(h, w, 4)).convert("RGB").resize((540, 960), Image.LANCZOS).save(os.path.join(DIST, "media", name + ".webp"), quality=84)
+        card(os.path.join(DIST, "media", name), state)
         shutil.copy(os.path.join(ROOT, "examples", name, name + ".mp4"), os.path.join(DIST, "media", name + ".mp4"))
         presets.append(dict(name=name, title=state["piece"]["title"], state=state))
     with open(os.path.join(DIST, "assets", "data.js"), "w", encoding="utf-8") as f:
         f.write("// Written by site/build.py from the engine itself.\nexport default " + json.dumps(dict(version=__version__, presets=presets, **ref), ensure_ascii=False) + ";\n")
+    pages(presets, bridge)
     with zipfile.ZipFile(os.path.join(DIST, "engine.zip"), "w", zipfile.ZIP_DEFLATED) as z:
         for path in sorted(glob.glob(os.path.join(ROOT, "asciiflora", "**", "*.py"), recursive=True) + glob.glob(os.path.join(ROOT, "plugins", "*.py"))):
             z.write(path, os.path.relpath(path, ROOT))

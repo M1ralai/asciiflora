@@ -1,7 +1,8 @@
-# asciiflora
+# asciiflora: ASCII flower animation and video generator
 
-**Make ASCII art flower videos by describing a feeling.** An AI agent does the art direction. A small Python engine grows
-flowers, ferns and moths, lights them, and sets every frame in type.
+**Make animated ASCII art flowers, written in your own words, and save them as an MP4.** Use the
+[free editor in your browser](https://m1ralai.github.io/asciiflora/editor/), or describe a feeling and let an AI agent do the art
+direction. A small Python engine grows flowers, ferns and moths, lights them, and sets every frame in type.
 
 | ![A ranunculus made of letters opens in warm light and drops a few petals](docs/media/candle.gif) | ![A pale moth opens its wings above a poppy](docs/media/moth.gif) | ![A red tulip whose petals are a repeated sentence](docs/media/pressed.gif) | ![White cosmos flowers and a fern grow on a blue ground](docs/media/sunprint.gif) |
 | :-: | :-: | :-: | :-: |

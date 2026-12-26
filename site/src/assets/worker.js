@@ -7,11 +7,9 @@ const say = step => postMessage({ step });
 let bridge;
 
 const ready = (async () => {
-  say('fetching python');
+  say('fetching the engine');
   const files = Promise.all(['engine.zip', ...['DejaVuSansMono', 'DejaVuSansMono-Bold', 'InstrumentSerif-Regular', 'InstrumentSerif-Italic'].map(f => `fonts/${f}.ttf`)].map(get));
-  const py = await loadPyodide();
-  say('fetching numpy');
-  await py.loadPackage(['numpy', 'pillow'], { messageCallback() {}, checkIntegrity: true });
+  const py = await loadPyodide({ packages: ['numpy', 'pillow'], stdout() {} });          // fetched side by side
   say('casting type');
   const [zip, ...fonts] = await files;
   py.unpackArchive(zip, 'zip', { extractDir: '/engine' });

@@ -1,6 +1,6 @@
 // A shared piece: read it from the link, let the engine draw it again, play it.
 import D from './data.js';
-import { Engine, Player, info, save, filename } from './engine.js';
+import { DRAFT, Engine, Player, info, save, show, filename } from './engine.js';
 import { unpack } from './share.js';
 
 const $ = id => document.getElementById(id);
@@ -28,22 +28,44 @@ try {
   $('remix').href = '../editor/' + location.hash;
   fit();
 
+  // While the engine loads: the name of the piece. Then its finished picture. Then, once enough is drawn to run without stopping, the piece.
+  const steps = { 'fetching the engine': [.12, 'fetching the engine, only slow the first time'], 'casting type': [.55, 'casting type'] };
+  $('name').textContent = $('title').textContent;
+  const creep = setInterval(() => { const b = $('bar'); b.value += (.9 - b.value) * .012; }, 200);
   const engine = new Engine({
-    step: s => { if (s) $('step').textContent = s; else begin(); },
+    step: s => { if (s) { $('bar').value = Math.max($('bar').value, steps[s]?.[0] || 0); $('step').textContent = steps[s]?.[1] || s; } else begin(); },
     broken: why => fail(`This piece could not be drawn: ${why}. Reload the page to try again.`),
   });
+  let started = false, since = 0;
   const player = new Player(engine, $('canvas'), {
     time() {
       if (player.failed) { player.pause(); return fail(player.failed.message); }
-      if (player.frames.size) $('boot').hidden = true;
-      $('state').textContent = player.share < 1 ? `setting type, ${Math.round(player.share * 100)}%` : '';
+      if (!started) {
+        const drawn = player.frames.size, left = (player.total - drawn) / (drawn / ((performance.now() - since) / 1000)), { seconds } = player.info;
+        if (drawn === player.total || (drawn > player.total * .25 && left < seconds * .7)) return start();
+        $('state').textContent = drawn > 12 ? `starts in about ${Math.max(1, Math.ceil(Math.max(left - seconds * .7, (player.total * .25 - drawn) * left / (player.total - drawn))))} s` : 'getting ready to play';
+        return;
+      }
+      $('state').textContent = '';
       if (player.share === 1 && !making && !film && !matchMedia('(pointer: coarse)').matches) make().catch(() => {});   // then once more in full size
     },
   });
-  const begin = () => {
-    player.load(S);
-    $('step').textContent = 'setting type'; $('play').hidden = $('get').hidden = false;
-    player.t = 0; player.play();
+  const begin = async () => {
+    const { seconds } = info(S);
+    $('step').textContent = 'setting the first picture';
+    try {
+      const r = await engine.run({ kind: 'full', state: JSON.stringify(S), t: Math.min(seconds * .74, seconds - 2.2), width: DRAFT }, { urgent: true });
+      show($('canvas'), r);
+    } catch (e) { return fail(e.message); }
+    clearInterval(creep);
+    $('boot').hidden = true; $('get').hidden = false;
+    player.load(S); player.t = 0; since = performance.now(); player.fetch();
+  };
+  const start = () => {
+    started = true;
+    $('state').textContent = '';
+    $('canvas').style.opacity = 0;
+    setTimeout(() => { player.play(); $('canvas').style.opacity = 1; $('play').hidden = false; }, 700);
   };
 
   const make = () => making ||= engine.video(S, info(S), { progress: p => { $('get').textContent = p < 1 ? `Preparing video, ${Math.round(p * 100)}%` : 'Download video'; } }).then(blob => {

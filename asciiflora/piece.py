@@ -52,7 +52,7 @@ SECTIONS = {
 }
 CAPTION = dict(text=("", "the words"), at=([.08, .93], "[x, y] as fractions of the frame"), align=("left", "left, center or right"),
                font=("italic", "serif, italic, sans, mono or a font file"), size=(34, "pixels"), track=(.02, "letter spacing in em"),
-               leading=(1.45, "line height"), enter=([3.0, 5.0], "[start, end] seconds"), opacity=(.85, "0..1"))
+               leading=(1.45, "line height"), enter=([3.0, 5.0], "[start, end] seconds"), leave=([], "[start, end] seconds in which it goes again; empty = it stays"), opacity=(.85, "0..1"))
 LOOK_KEYS = ("name", "ground", "text", "mode", "materials", "light", "finish")
 
 
@@ -434,6 +434,9 @@ class Piece:
         g = np.clip((t - c["enter"][0]) / max(c["enter"][1] - c["enter"][0], .01), 0, 1)
         if g <= 0 or not c["text"]:
             return img
+        gone = span(t, *c["leave"]) if c["leave"] else 0
+        if gone >= 1:
+            return img
         ft = font(c["font"], c["size"])
         lines, widths = self._widths(c)
         im = Image.new("L", (self.W, self.H))
@@ -447,5 +450,5 @@ class Piece:
                 d.text((x, y), ch, font=ft, fill=int(255 * a), anchor="ls")
                 x += ft.getlength(ch) + c["track"] * c["size"]
                 seen += 1
-        a = f32(np.asarray(im))[..., None] / 255 * c["opacity"] * (amount if t > self.seconds / 2 else 1)
+        a = f32(np.asarray(im))[..., None] / 255 * c["opacity"] * (1 - gone) * (amount if t > self.seconds / 2 else 1)
         return img + (rgb(self.look["text"]) - img) * a
