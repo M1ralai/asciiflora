@@ -82,6 +82,7 @@ Arrive: "enter": [start, end]. Live: "motion", keeps going. Change: "then", a li
 - Turn flowers away from the camera by 30 to 50 degrees with "face". Seen head-on they look like icons.
 - With several, make one clearly larger, higher and earlier, and use an uneven triangle, never a row.
 - Say it sideways: a date, a place, half a sentence. Hide the direct words in the petals. Captions are short, lower case, near an edge, at least 2 seconds long, size 48 to 64, at y 0.8 to 0.88 or 0.08 to 0.12, or absent. With water or rain on the ground keep them above it.
+- Boats and swans float: give them the same y as the water, also in events. Below it they are hidden.
 - Slow entrance, long stillness, one late event.
 
 ## What it cannot do

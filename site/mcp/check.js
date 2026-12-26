@@ -273,16 +273,24 @@ function look(s) {
     notes.push(`${name} takes up about ${pc(b[0])} to ${pc(b[2])} % of the width and ${pc(b[1])} to ${pc(b[3])} % of the height, counted from the top left${cut.length ? `. It is cut off at the ${cut.join(' and ')}: fine for a close-up, otherwise make it smaller or move it` : ''}.`);
   };
   let last = 0;
+  const level = s.actor.find(a => a.type === 'water')?.at?.[1];
   s.actor.forEach((a, i) => {
     const name = `actor ${i + 1} (${a.species || a.kind_of || a.arcana || a.type})`, copies = (a.each?.length ? a.each : a.places?.length ? a.places.map(at => ({ at })) : [{}]);
     const boxes = copies.map(x => place({ ...a, ...x }, x.at || a.at || [0, 0, 0]));
     if (boxes.every(Boolean)) words(copies.length > 1 ? `${name}, all ${copies.length} together,` : name, boxes.reduce((p, q) => [Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[2], q[2]), Math.max(p[3], q[3])]));
+    if (level !== undefined) {                                             // what floats has to lie on the water, or the water covers it
+      const spots = ['boat', 'swan'].includes(a.type) ? [...copies.map(x => x.at || a.at), ...[...(a.then || []), ...copies.flatMap(x => x.then || [])].map(e => e.at)] : [];
+      const into = [...(a.then || []), ...copies.flatMap(x => x.then || [])].filter(e => ['boat', 'swan'].includes(e.into?.type)).map(e => e.into.at || a.at);
+      const off = [...spots, ...into].find(at => at && Math.abs(at[1] - level) > .15);
+      if (off) notes.push(`${name} is at y ${round(off[1])} but the water is at y ${round(level)}: ${off[1] < level ? 'it is under water and cannot be seen' : 'it hovers above the water'}. Use y ${round(level)} everywhere, also in events, and z to bring it nearer.`);
+    }
     const wait = (copies.length - 1) * (a.stagger ?? .6), there = a.entrance === 'still' ? 0 : Math.max(...copies.map(x => (x.enter || a.enter || [0, 3])[1])) + wait;
     if (there > seconds) notes.push(`${name} has not finished arriving when the piece ends: enter ends at ${round(there)} s, the piece at ${seconds} s.`);
     for (const e of [...(a.then || []), ...(a.each || []).flatMap(x => x.then || [])].sort((p, q) => p.time[0] - q.time[0])) {
       if (e.time[0] < there - wait - .01) notes.push(`${name}: an event starts at ${e.time[0]} s while it is still arriving (until ${round(there - wait)} s). Let it stand for a second first.`);
       const end = e.time[1] + wait;
       last = Math.max(last, end);
+      if (e.at && !e.into) { const b = place({ ...a, ...e }, e.at); if (b) words(`${name} from ${round(e.time[1])} s on`, b); }
       if (e.into) { const b = place(e.into, e.into.at || a.at || [0, 0, 0]); if (b) words(`${name} as ${e.into.kind_of || e.into.species || e.into.type}`, b); }
     }
   });

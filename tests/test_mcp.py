@@ -61,6 +61,13 @@ class Check(unittest.TestCase):
         self.assertIsNone(self.engine(got["piece"]))
         self.bridge.draw(json.dumps(got["piece"]), 6, 270)
 
+    def test_boats_lie_on_the_water(self):
+        boat = lambda y, to: dict(actor=[dict(thing="still water", at=[0, -3.4, 0]), dict(thing="paper boat", at=[-6, y, 1], then=[dict(time=[5, 8], at=[0, to, 1])])])
+        low, late, right = ["\n".join(v["notes"]) for v in verdicts([boat(-4.2, -4.2), boat(-3.4, -4.2), boat(-3.4, -3.4)])]
+        self.assertIn("under water", low)
+        self.assertIn("under water", late)
+        self.assertNotIn("water is at", right)
+
     def value(self, rng, d):
         """Something for a parameter: often right, often not."""
         if rng.random() < .25:
