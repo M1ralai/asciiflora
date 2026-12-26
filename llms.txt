@@ -1,0 +1,23 @@
+# glyphgarden
+
+> Open source Python engine that makes ASCII art flower videos (MP4). A person describes a feeling, an AI agent writes a small
+> piece.toml, and the engine draws flowers, ferns, butterflies and moths out of text characters. No images, models or API keys needed.
+
+Use it for: ASCII or text art flower videos, a flower made of someone's own words, animated botanical gifts and greetings,
+vertical social videos, website background loops. Not for: converting existing photos or videos to ASCII.
+
+Needs Python 3.11+, numpy, Pillow and ffmpeg. MIT licensed.
+
+## Docs
+
+- [AGENTS.md](AGENTS.md): setup and step by step workflow for agents, start here
+- [docs/TASTE.md](docs/TASTE.md): design rules for light, composition, type and timing
+- [docs/EXTENDING.md](docs/EXTENDING.md): adding new subjects as plugins
+- [README.md](README.md): overview, commands and pictures
+
+## Examples
+
+- [Candle](examples/candle/piece.toml): one oversized ranunculus, set in letters
+- [Moth](examples/moth/piece.toml): a moth above a poppy at night
+- [Pressed](examples/pressed/piece.toml): a tulip whose petals are a readable sentence
+- [Sun print](examples/sunprint/piece.toml): cosmos and fern as a cyanotype

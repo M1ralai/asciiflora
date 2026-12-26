@@ -1,0 +1,71 @@
+[piece]
+title = "Sun print"
+seconds = 11
+wind = 0.7
+
+[look]
+name = "cyanotype"
+
+[glyphs]
+set = "engraving"
+cell = [4, 8]
+structure = 0.95
+
+[camera]
+zoom = [1.0, 1.05]
+yaw = [-10, 9]
+tilt = [3, 3]
+center = [0, 0]
+
+[[actor]]
+type = "flower"
+species = "cosmos"
+at = [1.35, 4.5, 0.4]
+face = [0.35, 0.62, 0.72]
+size = 1.95
+root = [-0.9, -9.6, 0]
+bend = 0.9
+leaves = 3
+leaf_shape = "cut"
+leaf_size = 2.6
+enter = [0.3, 5.2]
+seed = 3
+
+[[actor]]
+type = "flower"
+species = "cosmos"
+at = [-2.35, 1.35, 0.9]
+face = [-0.62, 0.35, 0.72]
+size = 1.45
+root = [-0.7, -9.6, 0.2]
+bend = -0.9
+leaves = 2
+leaf_shape = "cut"
+leaf_size = 2.0
+enter = [1.2, 6.2]
+seed = 8
+
+[[actor]]
+type = "fern"
+at = [1.2, -9.4, -0.6]
+size = 8.5
+lean = 3.2
+pairs = 17
+width = 0.20
+enter = [0.0, 5.5]
+
+[[caption]]
+text = "Cosmos bipinnatus"
+at = [0.08, 0.075]
+font = "italic"
+size = 36
+enter = [4.5, 6.3]
+
+[[caption]]
+text = "pl. 7"
+at = [0.92, 0.075]
+align = "right"
+font = "serif"
+size = 28
+opacity = 0.7
+enter = [5.2, 6.6]

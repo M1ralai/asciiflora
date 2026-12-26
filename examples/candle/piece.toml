@@ -1,0 +1,41 @@
+[piece]
+title = "Candle"
+seconds = 11
+wind = 0.4
+
+[look]
+name = "oxblood"
+
+[glyphs]
+set = "letters"
+cell = [6, 10]
+structure = 0.6
+
+[camera]
+zoom = [1.0, 1.12]
+yaw = [-16, 12]
+center = [0, 0]
+
+[[actor]]
+type = "flower"
+species = "ranunculus"
+at = [2.0, 2.2, 0]
+face = [-0.40, 0.42, 0.82]
+size = 5.2
+enter = [0.2, 6.0]
+seed = 5
+
+[[actor]]
+type = "petals"
+at = [-2.2, -2.5, 1.5]
+size = 1.1
+count = 3
+spread = [1.6, 1.2]
+fall = 0.45
+enter = [5.0, 8.0]
+
+[[caption]]
+text = "stay a little"
+at = [0.08, 0.915]
+size = 44
+enter = [5.0, 6.8]

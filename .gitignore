@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.egg-info/
+build/
+out/
+.DS_Store
+# personal work and downloaded references stay out of the repo
+/pieces/
+/arsiv/
+/Video by *

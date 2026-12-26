@@ -1,0 +1,55 @@
+[piece]
+title = "Moth"
+seconds = 11
+wind = 0.5
+
+[look]
+name = "nocturne"
+
+[glyphs]
+set = "strokes"
+cell = [4, 8]
+structure = 1.0
+[glyphs.materials]
+wing = "engraving"
+petal_alt = "engraving"
+core = "engraving"
+body = "code"
+
+[camera]
+zoom = [1.06, 1.0]
+yaw = [12, -10]
+tilt = [5, 5]
+center = [0, 0]
+
+[[actor]]
+type = "butterfly"
+kind_of = "moth"
+at = [-0.5, 2.6, 1.2]
+size = 3.5
+head = [0.34, 0.92, 0.1]
+up = [0.12, 0.05, 1]
+rest = 0.18
+breathe = 0.42
+tempo = 0.16
+enter = [2.6, 6.0]
+
+[[actor]]
+type = "flower"
+species = "poppy"
+material = "petal_alt"
+at = [1.9, -2.6, 0]
+face = [0.30, 0.55, 0.78]
+size = 1.8
+root = [-0.4, -9.8, 0]
+bend = 1.0
+leaves = 2
+leaf_shape = "lance"
+leaf_size = 3.4
+enter = [0.0, 4.4]
+seed = 3
+
+[[caption]]
+text = "it came for the light\nand stayed for the dark"
+at = [0.08, 0.905]
+enter = [5.8, 7.8]
