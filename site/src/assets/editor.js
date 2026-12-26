@@ -431,13 +431,20 @@ function lines(s) {
   if (all_.length < 5) out.push(el('button', { class: 'b', onclick: () => { all_.push({ kind: 'bar', name: 'our song', value: '10' }); redo(); } }, 'Add a line'));
   return [el('div', { class: 'lines' }, el('span', {}, 'lines'), ...out)];
 }
+/** The colours a kind of butterfly has in nature. */
+const coat = kind => copy(D.collections.flatMap(c => c.things).find(x => x.make.kind_of === kind)?.make.colors);
+const WINGS = { flap: 'flapping', beat: 'beats a second', stroke: 'swing', glide: 'gliding', bob: 'bobbing', roam: 'flies about', rest: 'folded at rest', breathe: 'breathing', tempo: 'breaths a second' };
+const MANNERS = {
+  'sits still': { flap: 0, roam: 0, glide: 0, breathe: 0 }, breathes: { flap: 0, roam: 0, glide: 0, breathe: .5, tempo: .22 }, flutters: { flap: .35, roam: 0, glide: .5, beat: 4, stroke: 70 },
+  'flaps on the spot': { flap: 1, roam: 0, glide: 0, stroke: 110 }, 'flies about': { flap: 1, roam: 2, glide: .25, stroke: 100 }, 'glides like a big one': { flap: 1, roam: 1.5, glide: .65, beat: 1.6, stroke: 120 },
+};
 /** Fields for whatever the engine offers beyond the common ones. */
 function rest(s, wanted) {
   const out = [];
   for (const [k, d] of Object.entries(kindDoc(table(s)))) {
     if (k === 'habit' || d.keys || !wanted(k, d) || USELESS[table(s).type]?.(x => get(s, x)).includes(k)) continue;
     const v = get(s, k), go = x => { set(s, k, x); changed(); }, label = words(k);
-    if (d.choices) out.push(pick(label, v, d.choices, x => { set(s, k, x); changed({ panel: true }); }, d.help));
+    if (d.choices) out.push(pick(label, v, d.choices, x => { set(s, k, x); if (k === 'kind_of') set(s, 'colors', coat(x)); changed({ panel: true }); }, d.help));
     else if (typeof d.default === 'boolean') out.push(tick(label, v, go, d.help));
     else if (typeof d.default === 'number') out.push(slider(label, v, rangeOf(table(s), k, v), (x, f) => { set(s, k, x); after(f); }, d.help));
     else if (k === 'words' && table(s).type === 'card') out.push(...lines(s));
@@ -461,7 +468,8 @@ const EVENTS = {
     closes: () => ({ open: .1 }), wilts: s => ({ open: .5, face: [.4, -.5, .7], colors: { [paintOf(s)]: ['#4a4038', '#b8a898'] } }), 'loses petals': () => ({ shed: 5, ease: 'linear' }),
     'changes colour': s => ({ colors: { [paintOf(s)]: ['#1c3f8f', '#8fb0ff'] } }), 'looks away': () => ({ face: [.8, .2, .5] }),
   },
-  cat: { 'looks right': () => ({ look: 55, tilt: -12, ease: 'spring' }), 'looks left': () => ({ look: -55, tilt: 12, ease: 'spring' }), 'looks ahead': () => ({ look: 0, tilt: 0 }) },
+  butterfly: { 'starts to flap': () => ({ flap: 1 }), 'flies about': () => ({ roam: 2 }), settles: () => ({ flap: 0, roam: 0 }), 'closes its wings': () => ({ rest: 1.35, breathe: .05 }), 'opens its wings': () => ({ rest: .1, breathe: .1 }),
+    'flies away': s => ({ at: [round(get(s, 'at')[0] + 3), 14, 2], flap: 1 }) },
   figure: {
     'raises an arm': s => ({ pose: { ...inside(s, 'pose'), arm_right: 110, elbow_right: 20 } }), 'looks up': () => ({ pose: { head_fwd: -35 } }), 'spreads its wings': () => ({ spread: 1.15, ease: 'spring' }), 'folds its wings': () => ({ spread: .1 }),
     'loses feathers': () => ({ lost: .7 }), 'falls down': s => ({ at: [get(s, 'at')[0], round(get(s, 'at')[1] - 9), get(s, 'at')[2] || 0], angle: 150 }),
@@ -519,7 +527,7 @@ function retime(s, n, [a, b]) {
   makeRoom(list);
 }
 // things that fill the frame or stand on the ground keep their own place, everything else appears where the old thing was
-const PLACED = ['fern', 'branch', 'vase', 'cat', 'water', 'snow', 'rain', 'stars', 'cards'];
+const PLACED = ['fern', 'branch', 'vase', 'water', 'snow', 'rain', 'stars', 'cards'];
 const target = make => { const { enter, at, ...into } = copy(make); return at && (PLACED.includes(make.type) || make.size >= 3.2) ? { ...into, at } : into; };
 function addChange(s, make) {
   const start = freeFrom(s);
@@ -609,7 +617,9 @@ function thingPanel(s) {
       slider('nearer', get(s, 'at')[2] || 0, [-5, 5, .1], (v, f) => { const q = get(s, 'at'); set(s, 'at', [q[0], q[1], v]); after(f); }, 'towards you, or behind the others'),
       flower ? tick('stem', get(s, 'stem') !== 'none', v => { set(s, 'stem', v ? 'auto' : 'none'); changed({ panel: true }); }, 'finds its own way up from below the picture') : null,
       flower && get(s, 'stem') !== 'none' ? [num('leaves'), num('leaf_size', 'leaf size'), num('bend', 'stem bend')] : null,
-      flower ? null : rest(s, (k, d) => special(k) && !Array.isArray(d.default) && k !== 'material')),
+      flower ? null : rest(s, (k, d) => special(k) && !Array.isArray(d.default) && k !== 'material' && !(a.type === 'butterfly' && k in WINGS))),
+    a.type === 'butterfly' ? part('Wings', true, el('div', { class: 'chips' }, Object.entries(MANNERS).map(([label, how]) => el('button', { onclick: () => { for (const [k, v] of Object.entries(how)) set(s, k, v); changed({ panel: true }); } }, label))),
+      Object.entries(WINGS).map(([k, label]) => num(k, label))) : null,
     poses ? part('Pose', false, el('p', { class: 'hint' }, 'You can also drag the joints on the picture.'), Object.entries(poses).map(([k, [d, help, lo, hi]]) => slider(words(k), inside(s, 'pose')[k] ?? d, [lo, hi, 1], (v, f) => { setIn(s, 'pose', k, v || undefined); after(f); }, help)),
       el('button', { class: 'b', onclick: () => { set(s, 'pose', undefined); changed({ panel: true }); } }, 'Back to the stance')) : null,
     part('Colour and letters', true, paint(main), (flower ? ['core', 'stem', 'leaf'] : D.paints[a.type].slice(1)).filter(m => m !== main).map(paint),

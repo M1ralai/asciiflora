@@ -40,15 +40,16 @@ class Wind(float):
     speed = 1.0
 
 
-def param(default, help, choices=None, vary=0, keys=None, limits=None):
+def param(default, help, choices=None, vary=0, keys=None, limits=None, steady=False):
     """A documented parameter.
 
     choices  allowed values: a tuple, or a dict that may still grow (its keys count)
     vary     how much copies of the actor may differ: a share for numbers, an amount per element for lists
     limits   (low, high) for a number. The editor on the website makes a slider of it
+    steady   True = events cannot change it, because the movement would jump
     keys     for dict parameters: {key: (default, help, low, high)}. See SHAPE in flora.py
     """
-    meta = dict(help=help, choices=choices, vary=vary, keys=keys, limits=limits)
+    meta = dict(help=help, choices=choices, vary=vary, keys=keys, limits=limits, steady=steady)
     if isinstance(default, (list, dict)):
         return field(default_factory=lambda: type(default)(default), metadata=meta)
     return field(default=default, metadata=meta)
@@ -87,7 +88,7 @@ def describe(cls):
         m = f.metadata
         out[f.name] = dict(default=default, help=m.get("help", ""), **({"choices": tuple(m["choices"])} if m.get("choices") else {}),
                            **({"vary": m["vary"]} if m.get("vary") else {}), **({"keys": m["keys"]} if m.get("keys") else {}),
-                           **({"limits": list(m["limits"])} if m.get("limits") else {}), **({"whole": True} if type(default) is int else {}))
+                           **({"limits": list(m["limits"])} if m.get("limits") else {}), **({"steady": True} if m.get("steady") else {}), **({"whole": True} if type(default) is int else {}))
     return out
 
 

@@ -21,7 +21,7 @@ SMALL = '[piece]\nseconds = 8\nwidth = 540\nheight = 720\n[look]\nname = "{look}
 def create(path):
     name = os.path.splitext(os.path.basename(path))[0]
     if not path.endswith(".py") or not name.isidentifier():
-        raise ValueError("the plugin needs a file name like cat.py: letters, digits and _ only")
+        raise ValueError("the plugin needs a file name like lantern.py: letters, digits and _ only")
     if os.path.exists(path):
         raise ValueError(f"{path} already exists")
     with open(os.path.join(os.path.dirname(__file__), "templates", "plugin.py.txt"), encoding="utf-8") as f:

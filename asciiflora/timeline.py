@@ -80,7 +80,7 @@ def read(tables, params, doc, colours, check_colours, where):
             if k not in doc and k in doc["motion"]["keys"]:
                 raise ValueError(f"{at}: write it as motion = {{ {k} = {v} }}")
             if k not in doc or k in FIXED:
-                can = [n for n, d in doc.items() if n not in FIXED and (isinstance(d["default"], (float, list)) or d.get("keys"))]
+                can = [n for n, d in doc.items() if n not in FIXED and not d.get("steady") and (isinstance(d["default"], (float, list)) or d.get("keys"))]
                 hint = difflib.get_close_matches(k, can, 1)
                 raise ValueError(f"{at}: {k!r} cannot be changed" + (f", did you mean {hint[0]!r}?" if hint else f". Possible: colors, {', '.join(can)}"))
             if doc[k].get("keys"):
@@ -92,11 +92,11 @@ def read(tables, params, doc, colours, check_colours, where):
             old = _base(params, doc, (k,), colours)
             if isinstance(old, list) and isinstance(v, list) and len(v) == 2 and len(old) == 3:
                 v = [*v, old[2]]
-            if isinstance(old, float) and _number(v):
+            if isinstance(old, float) and _number(v) and not doc[k].get("steady"):
                 to[k,] = float(v)
             elif isinstance(old, list) and old and all(map(_number, old)) and isinstance(v, list) and len(v) == len(old) and all(map(_number, v)):
                 to[k,] = [float(x) for x in v]
-            elif isinstance(old, (float, list)):
+            elif isinstance(old, (float, list)) and not doc[k].get("steady"):
                 raise ValueError(f"{at}.{k} must look like the value it changes, {old!r}, got {v!r}")
             else:
                 raise ValueError(f"{at}.{k} cannot change gradually, set it on the actor")

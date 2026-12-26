@@ -8,10 +8,10 @@ new characters are just a string.
 
 ## Write a plugin in four steps
 
-1. `python -m asciiflora plugin new pieces/<name>/cat.py` creates a working file.
+1. `python -m asciiflora plugin new pieces/<name>/lantern.py` creates a working file.
 2. Edit `draw`. Build the shape from simple surfaces, see the table below.
-3. `python -m asciiflora plugin test pieces/<name>/cat.py` checks it and draws a preview. **Look at the picture**, then repeat.
-4. In `piece.toml`: `plugins = ["cat.py"]` under `[piece]`, and `[[actor]]` with `type = "cat"`.
+3. `python -m asciiflora plugin test pieces/<name>/lantern.py` checks it and draws a preview. **Look at the picture**, then repeat.
+4. In `piece.toml`: `plugins = ["lantern.py"]` under `[piece]`, and `[[actor]]` with `type = "lantern"`.
 
 The file sits next to `piece.toml`. Plugins useful to everybody go into `plugins/` and are found from any piece, like `vase.py` and `cards.py`. [COLLECTIONS.md](COLLECTIONS.md) lists them.
 
@@ -37,11 +37,11 @@ class Lantern(Actor):                  # already has: at, size, enter, seed, bre
         scene.add(sway(p, t, self.wind), normals, "petal_alt", .5 + .4 * np.cos(a * self.ribs))
 ```
 
-`habit = "still"` is right for things that do not grow, like furniture or a sitting animal. Write `draw` with `progress` anyway: people can still
+`habit = "still"` is right for things that do not grow, like furniture or a stone. Write `draw` with `progress` anyway: people can still
 choose `entrance = "grow"`, and the engine takes care of the other two.
 
-Every number you declare with `param` can be changed by `[[actor.then]]`, without any work on your side: `plugins/cat.py` has `look` and `tilt`,
-and the piece decides when the cat turns its head. So offer poses as numbers, not as clips. `[actor.motion]` works too. If your subject stands on
+Every number you declare with `param` can be changed by `[[actor.then]]`, without any work on your side: `plugins/symbols.py` has a compass with a `needle`,
+and the piece decides when it swings. So offer poses as numbers, not as clips. `[actor.motion]` works too. If your subject stands on
 something, add `def held(self): return point(self.at), self.size` (its foot and its height) so that `sway` bends it instead of sliding it.
 
 `places`, `each`, `stagger`, `vary`, `colors`, `glyphs`, `entrance`, `alive`, `motion` and `then` work for it at once, without any code.
@@ -120,7 +120,7 @@ Fixed random values and geometry that never changes belong in `prepare`:
 | numpy instead of loops over points | minutes per frame |
 | Few, large, recognisable forms. The outline must say what it is | a grey blob: characters cannot show small detail |
 
-`plugin test` finds most of these. It cannot tell whether the cat looks like a cat. Only the picture can.
+`plugin test` finds most of these. It cannot tell whether the lantern looks like a lantern. Only the picture can.
 
 ## Species, looks, glyph sets and materials from a plugin
 

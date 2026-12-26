@@ -10,12 +10,12 @@ direction. A small Python engine grows flowers, ferns and moths, lights them, an
 
 | | | |
 | :-: | :-: | :-: |
-| ![Three red tulips made of a sentence rise from below](docs/media/three.gif) | ![Flowers rise one by one from a pale vase](docs/media/vase.gif) | ![A cat sits still while a vase surfaces beside it and daisies grow](docs/media/cat.gif) |
-| **Three**<br>[video](examples/three/three.mp4) · [source](examples/three/piece.toml) | **Vase**<br>[video](examples/vase/vase.mp4) · [source](examples/vase/piece.toml) | **Cat**<br>[video](examples/cat/cat.mp4) · [source](examples/cat/piece.toml) |
+| ![Three red tulips made of a sentence rise from below](docs/media/three.gif) | ![Flowers rise one by one from a pale vase](docs/media/vase.gif) | ![A monarch butterfly lands on a daisy in a vase and beats its wings](docs/media/monarch.gif) |
+| **Three**<br>[video](examples/three/three.mp4) · [source](examples/three/piece.toml) | **Vase**<br>[video](examples/vase/vase.mp4) · [source](examples/vase/piece.toml) | **Monarch**<br>[video](examples/monarch/monarch.mp4) · [source](examples/monarch/piece.toml) |
 
 Three tulips are one entry with three positions, and the stems find their own way up. A bouquet is a list of flowers and the point
 where their stems meet. Each thing can grow, surface in place, or simply be there,
-and then something can happen: a flower closes, a petal falls, the cat turns its head. With `[scroll]`
+and then something can happen: a flower closes, a petal falls, a butterfly takes off. With `[scroll]`
 the source code of the engine runs behind it all. [How it works](docs/FLOWERS.md)
 
 Up close, it is all characters. This tulip is written with one sentence:
@@ -96,7 +96,7 @@ Bouquets, stems, leaves, new species and colours for a single flower: [docs/FLOW
 
 ## More than flowers
 
-Angels with bones you can pose, tarot and playing cards, moon and sun, swans and paper boats on moving water, snow, rain, fireflies,
+Fourteen butterflies and moths whose wingbeats you can set, angels with bones you can pose, tarot and playing cards, moon and sun, swans and paper boats on moving water, snow, rain, fireflies,
 a heartbeat, a compass, an hourglass. And any of them can turn into any other:
 
 ```toml

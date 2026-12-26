@@ -57,7 +57,7 @@ frame it reaches into, `side` = bottom, top, left or right, `fade`, `speed`, `op
 
 ## Writing a plugin
 
-Anything the engine does not know (a cat, a lantern, a guitar) is one Python file next to piece.toml:
+Anything the engine does not know (a lantern, a guitar, a teapot) is one Python file next to piece.toml:
 
 ```python
 from asciiflora.extend import *
@@ -90,5 +90,5 @@ Then add the file to `plugins = [...]` under `[piece]`. Shape helpers: ellipsoid
 - [Pressed](examples/pressed/piece.toml): a tulip whose petals are a readable sentence
 - [Sun print](examples/sunprint/piece.toml): cosmos and fern as a cyanotype
 - [Three](examples/three/piece.toml): three tulips from one entry, stems found automatically
-- [Cat](examples/cat/piece.toml): a cat that is simply there, a vase that surfaces, daisies that grow
+- [Monarch](examples/monarch/piece.toml): a vase that surfaces, daisies that grow, a butterfly that lands, flaps and leaves
 - [Vase](examples/vase/piece.toml): a mixed bouquet, a custom species and a vase from a plugin

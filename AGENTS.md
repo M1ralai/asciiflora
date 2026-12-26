@@ -85,6 +85,7 @@ colors = { petal = ["#6b4a4a", "#d8c4bc"] }
 | wilts, dies | one `then` of 3 seconds or more: `open = 0.5`, `face = [0.4, -0.5, 0.7]`, dull `colors` |
 | petals fall | `then`: `shed = 5`, about one second per petal |
 | pops, bounces, a heartbeat | `then`: `size` a tenth larger, `ease = "spring"` or `back = true` |
+| a butterfly flaps, flutters, flies about, sits down | `flap = 1`, `flap = 0.35` with `glide = 0.5`, `roam = 2`, or a `then` with `flap = 0`. `beat` is the speed, `stroke` how far |
 | moves over there | `then`: `at = [x, y]`, with `root = [x, y]` on the flower so that its foot stays planted |
 | disappears, turns to dust | `then`: `visible = 0` |
 | turns into, becomes, morphs | `then`: `into = { type = "butterfly", size = 3 }`, two seconds. Any thing can become any other: `docs/COLLECTIONS.md` |
@@ -139,7 +140,7 @@ if the eye reads the code before it sees the flower, lower `opacity` or `cover`.
 - Then look: `sheet pieces/<name> --at 5.5 7 8 9 11` with one time before, one inside and one after each event. If you cannot see the event in
   the sheet, the viewer will not see it in the video: change it more, or give it more time.
 
-`reference <actor>` lists every parameter, and all options of `motion` and `then`. `docs/FLOWERS.md` has the details, `examples/cat` a finished story.
+`reference <actor>` lists every parameter, and all options of `motion` and `then`. `docs/FLOWERS.md` has the details, `examples/monarch` a finished story.
 
 **In your own plugin** all of this works without extra code, provided that a pose is a decimal number, not a built-in animation:
 
@@ -187,12 +188,12 @@ Go down this list and stop at the first that works:
 4. **Your own plugin.** A lantern, a guitar, a moon: about 30 lines of Python. Do not tell the person it is impossible.
 
 ```bash
-.venv/bin/python -m asciiflora plugin new pieces/<name>/cat.py     # a working file to edit
-.venv/bin/python -m asciiflora plugin test pieces/<name>/cat.py    # finds mistakes and draws cat.test.png
+.venv/bin/python -m asciiflora plugin new pieces/<name>/lantern.py     # a working file to edit
+.venv/bin/python -m asciiflora plugin test pieces/<name>/lantern.py    # finds mistakes and draws lantern.test.png
 ```
 
 Read `docs/EXTENDING.md` before editing: it has the helper table and the rules. In short: `from asciiflora.extend import *`, one class with
-`@actor("cat")`, and a `draw(self, scene, t)` that calls `scene.add(points, normals, material, tone)` with simple surfaces
+`@actor("lantern")`, and a `draw(self, scene, t)` that calls `scene.add(points, normals, material, tone)` with simple surfaces
 (`ellipsoid`, `revolve`, `tube`, grids). Build around the origin, then `* self.size + f32(self.at)`. Depend only on `t`, never on the
 previous frame. Look at the test picture after every change: is the outline alone recognisable?
 

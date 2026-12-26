@@ -1,0 +1,76 @@
+# The vase surfaces, the daisies grow, a monarch visits. Then things happen, see [[actor.then]].
+[piece]
+title = "Monarch"
+wind = 0.4
+seconds = 14
+plugins = ["vase.py"]
+
+[look]
+name = "nocturne"
+
+[look.light]
+ambient = 0.34
+
+[glyphs]
+cell = [6, 10]
+
+[[actor]]
+type = "vase"
+form = "tall"
+at = [0.2, -6.4, 0]
+size = 1.8
+entrance = "appear"
+enter = [0.3, 2.2]
+
+[[actor]]
+type = "flower"
+species = "daisy"
+tie = [0.2, -2.6]
+root = [0.2, -5.2]
+places = [[-1.0, 2.0], [2.5, 0.4], [-2.9, -0.6]]
+size = 1.35
+leaves = 1
+enter = [1.6, 4.6]
+
+[actor.motion]
+nod = 4
+
+[[actor.each]]
+[[actor.each]]
+[[actor.each.then]]               # one petal after another leaves the second daisy
+time = [8.6, 11.6]
+shed = 3
+[[actor.each]]
+
+[[actor]]
+type = "butterfly"
+kind_of = "monarch"
+at = [-0.5, 3.5, 1.7]
+size = 2.7
+head = [0.28, 0.93, 0.2]
+come_from = [7.5, 8.5, 3]
+enter = [3.6, 6.6]
+rest = 0.12
+breathe = 0.5
+beat = 2.6
+stroke = 115
+
+[actor.colors]
+wing = ["#2a1a14", "#d2601a", "#ffb04a"]
+wing_alt = ["#8a8378", "#f3ecdd"]
+
+[[actor.then]]                    # it beats its wings without leaving
+time = [8.0, 8.6]
+flap = 0.8
+
+[[actor.then]]
+time = [9.4, 10.2]
+flap = 0.0
+
+[[actor.then]]                    # and then it does leave
+time = [11.4, 11.8]
+flap = 1.0
+
+[[actor.then]]
+time = [11.6, 13.4]
+at = [-4.5, 13.0, 3]

@@ -45,13 +45,13 @@ Works for every actor, plugins included:
 | --- | --- |
 | `"grow"` | opens and moves in its own way during `enter`. Flowers, ferns, leaves, butterflies |
 | `"appear"` | fully formed, surfaces in place during `enter`, character by character |
-| `"still"` | there from the first frame, `enter` is ignored. Vase and cat |
+| `"still"` | there from the first frame, `enter` is ignored. The vase |
 | `"auto"` | the default: whatever suits the actor |
 
 `alive = false` stops all movement once the actor has arrived: no wind, no breathing. A pressed flower is `entrance = "appear"` with
-`alive = false`. A cat that sits still but moves its tail is `entrance = "still"`, `alive = true`.
+`alive = false`. A butterfly that is already there but moves its wings is `entrance = "still"`, `alive = true`.
 
-Let something still hold the frame while one thing grows. `examples/cat` uses all three.
+Let something still hold the frame while one thing grows. `examples/monarch` does it with a vase.
 
 ## How things keep moving
 

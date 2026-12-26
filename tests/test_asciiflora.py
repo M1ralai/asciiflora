@@ -7,7 +7,7 @@ import unittest
 
 import numpy as np
 
-from asciiflora.actors import ACTORS, COLLECTIONS
+from asciiflora.actors import ACTORS, COLLECTIONS, describe
 from asciiflora.actors.flora import SHAPE, SPECIES
 from asciiflora.cli import main
 from asciiflora.glyphs import SETS
@@ -92,7 +92,7 @@ class Engine(unittest.TestCase):
                 self.assertLessEqual(abs(here.max() + t.cw - on.max() - 2), 2)
 
     def test_characters_are_never_cut_by_a_neighbour(self):
-        for name in ("candle", "moth", "pressed", "sunprint", "three", "vase", "cat"):
+        for name in ("candle", "moth", "pressed", "sunprint", "three", "vase", "monarch"):
             p = Piece(os.path.join(ROOT, "examples", name))
             seen, place = [], p.type._place
             p.type._place = lambda *a: seen.append(place(*a)) or seen[-1]
@@ -306,7 +306,7 @@ class Engine(unittest.TestCase):
             for setting in re.findall(r"`(\w+ = [^`]+)`", code.split("`then`", 1)[1]):
                 with self.subTest(words, setting=setting):
                     if "x, y" not in setting and not setting.startswith(("back", "ease", "root")):
-                        thing = '[[actor]]\ntype = "figure"\n' if "figure" in code else FLOWER
+                        thing = '[[actor]]\ntype = "figure"\n' if "figure" in code else '[[actor]]\ntype = "butterfly"\n' if "butterfly" in words else FLOWER
                         piece(SMALL.replace("seconds = 4", 'seconds = 4\nplugins = ["figures.py"]') + thing + "[[actor.then]]\ntime = [2, 3]\n" + setting)
         with open(os.path.join(ROOT, "llms.txt"), encoding="utf-8") as f:
             blocks += re.findall(r"```toml\n(.*?)```", f.read(), re.S)
@@ -324,6 +324,17 @@ class Engine(unittest.TestCase):
         for block_ in others:
             self.assertGreater(drawn(piece(first.split("[[actor]]")[0] + block_), 3), 20)
         piece(text.replace("moon", "adds") + FLOWER + 'species = "starflower"\n', {"adds.py": "from asciiflora.extend import *\n" + block})
+
+    def test_butterflies(self):
+        body = SMALL + '[[actor]]\ntype = "butterfly"\nentrance = "still"\nsize = 3\nbreathe = 0\nbob = 0\n'
+        for kind in describe(ACTORS["butterfly"])["kind_of"]["choices"]:
+            with self.subTest(kind):
+                self.assertGreater(drawn(piece(body + f'kind_of = "{kind}"\n')), 100)
+        flaps = piece(body + "flap = 1\nbeat = 2\n")
+        self.assertFalse(np.array_equal(flaps.frame(1), flaps.frame(1.25)))
+        piece(body + "[[actor.then]]\ntime = [1, 2]\nflap = 1\n")
+        with self.assertRaisesRegex(PieceError, "beat"):                                 # the phase would jump
+            piece(body + "[[actor.then]]\ntime = [1, 2]\nbeat = 5.0\n")
 
     def test_plugin_from_the_docs_works(self):
         with open(os.path.join(ROOT, "docs", "EXTENDING.md"), encoding="utf-8") as f:

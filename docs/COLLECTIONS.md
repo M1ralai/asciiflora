@@ -22,7 +22,7 @@ size = 5.6
 | Sky | `sky.py` | `moon` `sun` `stars` |
 | Water | `water.py` | `water` `boat` `swan` |
 | Weather and backgrounds | `weather.py`, `cards.py`, built in | `snow` `rain` `fireflies` `motes`, `cards` as a wall or as rain |
-| Animals | built in, `cat.py` | `butterfly` (also `kind_of = "moth"`), `cat` |
+| Butterflies | built in | `butterfly` with fourteen kinds, see below |
 
 `python -m asciiflora reference card` lists every setting of a type, `reference cards` the ready-made items of a collection as TOML.
 
@@ -91,6 +91,35 @@ the end (towards you), and `wing`.
 
 Cards, moon, sun, yin yang, hourglass, compass, boat, swan and figures have `yaw` (to the side), `pitch` (forwards) and `spin` (keeps turning).
 The needle of the compass is a number of its own: `needle = 90` points east, and an event with `ease = "spring"` lets it swing in.
+
+## Butterflies and how they beat their wings
+
+`kind_of`: `butterfly`, `monarch`, `swallowtail`, `blue morpho`, `peacock`, `admiral`, `birdwing`, `cabbage white`, `glasswing`, `owl butterfly`, and the moths `moth`, `luna moth`,
+`atlas moth`, `death's-head moth`. The kind is the shape and the pattern; `reference butterflies` prints each with its natural colours (`wing`, `wing_alt`, `body`).
+
+```toml
+[[actor]]
+type = "butterfly"
+kind_of = "monarch"
+at = [0, 2, 1.4]
+size = 3
+flap = 1                                 # 0 sits and breathes, .35 flutters, 1 flies on the spot
+beat = 2.6                               # wingbeats per second. Small ones 4, large ones 1.5
+stroke = 110                             # how far the wings swing, degrees
+glide = 0.3                              # share of the time it sails on still wings
+bob = 0.05                               # the body rises and sinks with every beat
+roam = 1.5                               # flutters about around its place
+enter = [0.5, 2.5]
+[actor.colors]
+wing = ["#2a1a14", "#d2601a", "#ffb04a"]
+wing_alt = ["#8a8378", "#f3ecdd"]
+[[actor.then]]                           # it sits down
+time = [6, 7.5]
+flap = 0
+roam = 0
+```
+
+At rest, `rest` is how far the wings are folded, `breathe` how far they open and close, `tempo` how often. `beat` and `tempo` cannot change in an event; `flap` can.
 
 ## A few that need a word
 

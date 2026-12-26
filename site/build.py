@@ -21,18 +21,18 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 DIST = os.path.join(HERE, "dist")
 sys.path[:0] = [HERE, ROOT]
-ORDER = ["three", "cat", "vase", "pressed", "moth", "sunprint", "candle"]
-POSTER = {"cat": 9.9}
-CROP = {"three": .13, "cat": .62, "vase": .35, "pressed": .16}         # which part of the poster the preview shows, 0 top .. 1 bottom
+ORDER = ["three", "monarch", "vase", "pressed", "moth", "sunprint", "candle"]
+POSTER = {"monarch": 8.6}
+CROP = {"three": .13, "monarch": .30, "vase": .35, "pressed": .16}         # which part of the poster the preview shows, 0 top .. 1 bottom
 SITE = "https://asciiflora.com/"
 DAY = "2026-12-26"                                                   # when the examples were published
 ABOUT = {                                                            # headline, one line for search results, then the paragraphs of the page
     "three": ("Animated ASCII tulips written with your own sentence", "Three red ASCII art tulips rise from below. Every petal repeats one sentence. Watch the video, or put in your own words.",
               ["Three tulips come up one after another. From a distance they are flowers, up close every line of the petals reads: one for you, one for me, one for the table.",
                "To make it yours, open it in the editor, click a tulip and type another sentence under “Colour and letters”."]),
-    "cat": ("ASCII cat animation with daisies in a vase", "An ASCII art cat sits by a vase, daisies grow, and the cat turns its head. An animated text art video, free to change and download.",
-            ["The cat is there from the first second. A vase surfaces next to it, three daisies grow, one of them loses its petals, and the cat turns its head.",
-             "Each of these is an event on the timeline. In the editor you can drag them, or make the cat look the other way."]),
+    "monarch": ("ASCII butterfly animation: a monarch visits a vase", "A monarch butterfly made of text characters flies in, lands on a daisy, beats its wings and leaves again. Free to change and download.",
+                ["A vase surfaces, three daisies grow, and a monarch flies in and sits down on the tallest. It beats its wings twice, one daisy loses petals, and it leaves.",
+                 "Each of these is an event on the timeline. In the editor you can choose another butterfly and decide how fast and how far it beats its wings."]),
     "vase": ("ASCII bouquet: a vase of flowers made of characters", "A bouquet with a peony, a lily, a poppy and daisies in a vase, drawn and animated with text characters in a quiet green.",
              ["Six flowers of different kinds share one vase. Their stems cross in its neck, like in a bouquet tied by hand.", "Move the point where the stems meet and the whole bouquet follows."]),
     "pressed": ("A text art tulip on paper, like a pressed flower", "One red tulip made of a repeated sentence opens on warm paper. Animated text art you can fill with your own letter.",
@@ -60,8 +60,9 @@ def card(path, state):
     img.save(path + ".jpg", quality=86)
 
 
-MENU = ["flowers", "figures", "cards", "symbols", "sky", "water", "weather", "animals"]         # the order on the page
-FAR = {"angel": (-0.3, 0.6), "praying angel": (-0.2, 0.6), "angel with open arms": (-0.6, 0.86), "angel in flight": (-0.4, 0.84), "falling angel": (0.2, 0.8), "fallen angel": (0.4, 0.8),
+MENU = ["flowers", "butterflies", "figures", "cards", "symbols", "sky", "water", "weather"]         # the order on the page
+FAR = {"a cloud of butterflies": (-1, .72), "luna moth": (.1, .9), "birdwing": (-1.2, 1), "blue morpho": (-1.2, 1), "monarch": (-1, 1), "swallowtail": (-.7, 1), "peacock": (-1, 1), "admiral": (-1, 1),
+       "cabbage white": (-1, 1.15), "glasswing": (-1, 1), "owl butterfly": (-1, 1), "atlas moth": (-1, 1), "death's-head moth": (-1, 1), "a butterfly that roams": (-1, 1.6), "angel": (-0.3, 0.6), "praying angel": (-0.2, 0.6), "angel with open arms": (-0.6, 0.86), "angel in flight": (-0.4, 0.84), "falling angel": (0.2, 0.8), "fallen angel": (0.4, 0.8),
        "hooded figure": (0.3, 0.66), "falling feathers": (-3, 1), "full moon": (-3, 1.6), "crescent": (-3, 1.8), "sun": (-3, 1.6), "plain sun": (-3, 1.8),
        "yin yang": (-1, 1.6), "hourglass": (-.5, 1.25), "compass": (-1, 1.3), "paper boat": (2.6, 1.5), "boat with a name": (2.4, 1.3), "white swan": (2.2, 1.5), "black swan": (2.2, 1.5),
        "black and white swans": (2.2, 1.15), "a hand of cards": (.4, .95), "ring of cards": (-.5, .95), "a deck of tarot": (0, 1), "one firefly": (-1, 1.2), "heartbeat": (0, 1), "water": (1.5, 1), "still water": (1.5, 1),
@@ -143,7 +144,7 @@ def build():
     things.update(
         butterfly=dict(type="butterfly", size=3.6, rest=.2), moth=dict(type="butterfly", kind_of="moth", size=3.6, rest=.2),
         fern=dict(type="fern", at=[-1.5, -4.4, 0], size=8.5, lean=2.4), leaf=dict(type="leaf", at=[-2, -3, 0], size=7.5, toward=[.5, .7, .4]),
-        branch=dict(type="branch", at=[-.6, -4.4, 0], size=3), cat=dict(type="cat", at=[-.8, -.8, 0], size=3.1), vase=dict(type="vase", at=[0, -.2, 0], size=3),
+        branch=dict(type="branch", at=[-.6, -4.4, 0], size=3), vase=dict(type="vase", at=[0, -.2, 0], size=3),
         **{"falling petals": dict(type="petals", at=[0, 1, 0], size=1.5, count=6, spread=[3, 3]), "floating specks": dict(type="motes", size=.12, count=16, spread=[4, 4]),
            "heartbeat": dict(COLLECTIONS["symbols"]["things"]["heartbeat"], size=3.4, width=9)})
     for box in COLLECTIONS.values():
@@ -157,6 +158,8 @@ def build():
             a = {k: v for k, v in a.items() if k != "enter"}
             if "each" in a:
                 a["each"] = [{**e, "at": [e["at"][0], e["at"][1] + lift, *e["at"][2:]]} for e in a["each"]]
+            elif "places" in a:
+                a["places"] = [[p[0], p[1] + lift, *p[2:]] for p in a["places"]]
             else:
                 a["at"] = [a["at"][0], a["at"][1] + lift, *a["at"][2:]]
         s = dict(camera=dict(zoom=[far, far]), piece=dict(width=1080, height=1080, seconds=6), look=dict(name="graphite", finish=dict(vignette=0.0, grain=0.0)), glyphs=dict(cell=[8, 14]),
