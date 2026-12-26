@@ -21,7 +21,7 @@ FIRST = ("actors/flora.py", "scene.py", "glyphs.py", "timeline.py", "actors/base
 SIDES = ("bottom", "top", "left", "right")
 OPTIONS = dict(
     show=(False, "true = text runs behind the subject"),
-    text=("engine", "engine = the source code of glyphgarden, piece = this piece.toml, a file next to the piece, or your own words"),
+    text=("engine", "engine = the source code of asciiflora, piece = this piece.toml, a file next to the piece, or your own words"),
     side=("bottom", "the side it comes from: bottom, top, left or right. It fades out towards the opposite side"),
     cover=(.6, "share of the frame it reaches into, 0..1"),
     fade=(.7, "share of that area in which it dissolves, 0 = hard edge .. 1 = one long gradient"),

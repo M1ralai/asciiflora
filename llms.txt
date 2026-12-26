@@ -1,4 +1,4 @@
-# glyphgarden
+# asciiflora
 
 > Open source Python engine that makes ASCII art flower videos (MP4). A person describes a feeling, an AI agent writes a small
 > piece.toml, and the engine draws flowers, ferns, butterflies and moths out of text characters. No images, models or API keys needed.
@@ -59,7 +59,7 @@ frame it reaches into, `side` = bottom, top, left or right, `fade`, `speed`, `op
 Anything the engine does not know (a cat, a lantern, a guitar) is one Python file next to piece.toml:
 
 ```python
-from glyphgarden.extend import *
+from asciiflora.extend import *
 
 @actor("moon")                                   # [[actor]] type = "moon"
 class Moon(Actor):                               # has at, size, enter, seed, breeze, entrance, alive
@@ -79,7 +79,7 @@ class Moon(Actor):                               # has at, size, enter, seed, br
 
 Poses are numbers (`lit`), never `if t > 5:` in the code: the piece decides when something happens, `[[actor.then]]` with `lit = 0.2`.
 
-Start with `python -m glyphgarden plugin new <file>`, check with `python -m glyphgarden plugin test <file>` and look at the picture it writes.
+Start with `python -m asciiflora plugin new <file>`, check with `python -m asciiflora plugin test <file>` and look at the picture it writes.
 Then add the file to `plugins = [...]` under `[piece]`. Shape helpers: ellipsoid, revolve, tube, spline, sheet_normals, leaf.
 
 ## Examples

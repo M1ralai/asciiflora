@@ -13,9 +13,9 @@ from collections import OrderedDict
 
 import numpy as np
 
-from glyphgarden import fonts
-from glyphgarden.actors.flora import SPECIES
-from glyphgarden.piece import Piece, load_plugin
+from asciiflora import fonts
+from asciiflora.actors.flora import SPECIES
+from asciiflora.piece import Piece, load_plugin
 
 PLUGINS = {"cat": "cat.py", "vase": "vase.py"}                         # actor type -> the shared plugin that brings it
 SIZES = {(1080, 1920), (1080, 1350), (1080, 1080), (1920, 1080)}
@@ -162,7 +162,7 @@ def dumps(table, path=""):
 
 
 def toml(state_json):
-    return "# Made with glyphgarden. Draw it: python -m glyphgarden render <folder with this file>\n" + dumps(clean(json.loads(state_json))).lstrip("\n")
+    return "# Made with asciiflora. Draw it: python -m asciiflora render <folder with this file>\n" + dumps(clean(json.loads(state_json))).lstrip("\n")
 
 
 # ---------- drawing ----------

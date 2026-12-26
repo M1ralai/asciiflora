@@ -1,5 +1,5 @@
 """A vase for bouquets. Use it with plugins = ["vase.py"] and [[actor]] type = "vase"."""
-from glyphgarden.extend import *
+from asciiflora.extend import *
 
 add_material("clay", like="body")          # its own colours: [look.materials] clay = [...], otherwise those of body
 

@@ -1,4 +1,4 @@
-"""Everything a plugin needs, in one import:  from glyphgarden.extend import *
+"""Everything a plugin needs, in one import:  from asciiflora.extend import *
 
 Register things at the top level of the plugin file: @actor, add_species, add_look, add_glyph_set, add_material.
 See docs/EXTENDING.md.

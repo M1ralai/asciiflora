@@ -6,12 +6,12 @@ import unittest
 
 import numpy as np
 
-from glyphgarden.actors import ACTORS
-from glyphgarden.actors.flora import SHAPE, SPECIES
-from glyphgarden.cli import main
-from glyphgarden.glyphs import SETS
-from glyphgarden.looks import LOOKS
-from glyphgarden.piece import Piece, PieceError
+from asciiflora.actors import ACTORS
+from asciiflora.actors.flora import SHAPE, SPECIES
+from asciiflora.cli import main
+from asciiflora.glyphs import SETS
+from asciiflora.looks import LOOKS
+from asciiflora.piece import Piece, PieceError
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SMALL = '[piece]\nseconds = 4\nwidth = 216\nheight = 384\n[opening]\nmode = "none"\n'
@@ -258,7 +258,7 @@ class Engine(unittest.TestCase):
             self.assertEqual(main(["plugin", "test", good]), 0, out.getvalue())
             self.assertEqual(main(["plugin", "test", os.path.join(ROOT, "plugins", "vase.py"), "--out", os.path.join(tmp, "v.png")]), 0, out.getvalue())
             with open(bad, "w") as f:
-                f.write("from glyphgarden.extend import *\n@actor('broken')\nclass B(Actor):\n    def draw(self, scene, t):\n        scene.add(np.zeros((9, 3)), np.ones((9, 3)), 'fur', 1)\n")
+                f.write("from asciiflora.extend import *\n@actor('broken')\nclass B(Actor):\n    def draw(self, scene, t):\n        scene.add(np.zeros((9, 3)), np.ones((9, 3)), 'fur', 1)\n")
             self.assertEqual(main(["plugin", "test", bad]), 1)
         self.assertIn("unknown material 'fur'", out.getvalue())
         self.assertIn("line 5", out.getvalue())
@@ -287,7 +287,7 @@ class Engine(unittest.TestCase):
                     drawn(piece(SMALL + (block if "[[actor]]" in block else FLOWER + block)))
         with open(os.path.join(ROOT, "docs", "EXTENDING.md"), encoding="utf-8") as f:
             block = re.findall(r"```python\n(add_.*?)```", f.read(), re.S)[0]
-        piece(text.replace("moon", "adds") + FLOWER + 'species = "starflower"\n', {"adds.py": "from glyphgarden.extend import *\n" + block})
+        piece(text.replace("moon", "adds") + FLOWER + 'species = "starflower"\n', {"adds.py": "from asciiflora.extend import *\n" + block})
 
     def test_plugin_from_the_docs_works(self):
         with open(os.path.join(ROOT, "docs", "EXTENDING.md"), encoding="utf-8") as f:

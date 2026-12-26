@@ -89,7 +89,7 @@ def _colours(given, where, allowed):
 
 def load_plugin(path):
     """Run a plugin file. Whatever it registers becomes available by name."""
-    name = "glyphgarden_plugin_" + re.sub(r"\W", "_", os.path.splitext(os.path.basename(path))[0])
+    name = "asciiflora_plugin_" + re.sub(r"\W", "_", os.path.splitext(os.path.basename(path))[0])
     spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
     sys.modules[name] = module                             # dataclasses look their module up by name

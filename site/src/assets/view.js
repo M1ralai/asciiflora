@@ -24,7 +24,7 @@ try {
   document.body.style.setProperty('--ground', ground);
   document.body.style.setProperty('--text', light ? '#1f1f21' : '#e9e6de');
   $('title').textContent = String(S.piece?.title || 'Untitled').slice(0, 60);
-  document.title = `${$('title').textContent} · glyphgarden`;
+  document.title = `${$('title').textContent} · asciiflora`;
   $('remix').href = '../editor/' + location.hash;
   fit();
 

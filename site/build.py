@@ -27,9 +27,9 @@ def build():
     import bridge
     from PIL import Image
 
-    from glyphgarden import __version__
-    from glyphgarden.actors import ACTORS, describe
-    from glyphgarden.cli import _reference
+    from asciiflora import __version__
+    from asciiflora.actors import ACTORS, describe
+    from asciiflora.cli import _reference
     shutil.rmtree(DIST, ignore_errors=True)
     shutil.copytree(os.path.join(HERE, "src"), DIST, ignore=shutil.ignore_patterns(".DS_Store"))
     shutil.copytree(os.path.join(HERE, "fonts"), os.path.join(DIST, "fonts"))
@@ -68,7 +68,7 @@ def build():
     with open(os.path.join(DIST, "assets", "data.js"), "w", encoding="utf-8") as f:
         f.write("// Written by site/build.py from the engine itself.\nexport default " + json.dumps(dict(version=__version__, presets=presets, **ref), ensure_ascii=False) + ";\n")
     with zipfile.ZipFile(os.path.join(DIST, "engine.zip"), "w", zipfile.ZIP_DEFLATED) as z:
-        for path in sorted(glob.glob(os.path.join(ROOT, "glyphgarden", "**", "*.py"), recursive=True) + glob.glob(os.path.join(ROOT, "plugins", "*.py"))):
+        for path in sorted(glob.glob(os.path.join(ROOT, "asciiflora", "**", "*.py"), recursive=True) + glob.glob(os.path.join(ROOT, "plugins", "*.py"))):
             z.write(path, os.path.relpath(path, ROOT))
         z.write(os.path.join(HERE, "bridge.py"), "bridge.py")
     size = sum(os.path.getsize(p) for p in glob.glob(os.path.join(DIST, "**"), recursive=True) if os.path.isfile(p))

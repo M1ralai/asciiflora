@@ -1,5 +1,5 @@
 """A sitting cat, seen from behind. Use it with plugins = ["cat.py"] and [[actor]] type = "cat"."""
-from glyphgarden.extend import *
+from asciiflora.extend import *
 
 @actor("cat")
 class Cat(Actor):

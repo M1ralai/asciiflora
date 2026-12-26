@@ -1,4 +1,4 @@
-# glyphgarden
+# asciiflora
 
 **Make ASCII art flower videos by describing a feeling.** An AI agent does the art direction. A small Python engine grows
 flowers, ferns and moths, lights them, and sets every frame in type.
@@ -25,7 +25,7 @@ There are no source images, 3D models or image generators. Each piece above is o
 
 ## Make one in the browser
 
-**[Open the editor](https://m1ralai.github.io/glyphgarden/editor/)**
+**[Open the editor](https://m1ralai.github.io/asciiflora/editor/)**
 
 The website has an editor: start from an example, drag flowers around, choose colours and words, decide what happens when. It gives you
 a link that anyone can open and change, an MP4, a picture, or the `piece.toml` to continue with here. The engine itself runs in the browser
@@ -40,7 +40,7 @@ a link that anyone can open and change, an MP4, a picture, or the `piece.toml` t
 Paste this into Claude Code, Codex, Cursor or any agent that can run commands:
 
 ```text
-Clone https://github.com/M1ralai/glyphgarden, read AGENTS.md, and make me an ASCII flower video.
+Clone https://github.com/M1ralai/asciiflora, read AGENTS.md, and make me an ASCII flower video.
 It is for: <who it is for, and what it should feel like>
 ```
 
@@ -54,12 +54,12 @@ Good for a gift, a message to someone you love, a song or poem teaser, an invita
 Needs Python 3.11+ and [ffmpeg](https://ffmpeg.org).
 
 ```bash
-git clone https://github.com/M1ralai/glyphgarden
-cd glyphgarden
+git clone https://github.com/M1ralai/asciiflora
+cd asciiflora
 python3 -m venv .venv
 .venv/bin/pip install -e .
-.venv/bin/python -m glyphgarden new pieces/first
-.venv/bin/python -m glyphgarden render pieces/first
+.venv/bin/python -m asciiflora new pieces/first
+.venv/bin/python -m asciiflora render pieces/first
 ```
 
 On Windows use `.venv\Scripts\` instead of `.venv/bin/`. Then edit `pieces/first/piece.toml`:
@@ -130,6 +130,6 @@ for identical results.
 
 ## Support
 
-If glyphgarden made something you like, [a star](https://github.com/M1ralai/glyphgarden) helps other people find it.
+If asciiflora made something you like, [a star](https://github.com/M1ralai/asciiflora) helps other people find it.
 
 MIT licensed.

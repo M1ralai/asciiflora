@@ -1,5 +1,5 @@
 """One line about the subject. Use it with plugins = ["NAME.py"] and [[actor]] type = "NAME"."""
-from glyphgarden.extend import *
+from asciiflora.extend import *
 
 
 @actor("NAME")

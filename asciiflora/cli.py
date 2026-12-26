@@ -17,7 +17,7 @@ def _out(piece, name):
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser(prog="glyphgarden", description="Botanical motion pieces set in type.")
+    p = argparse.ArgumentParser(prog="asciiflora", description="Botanical motion pieces set in type.")
     p.add_argument("--version", action="version", version=__version__)
     sub = p.add_subparsers(dest="cmd", required=True)
     a = sub.add_parser("new", help="create a piece folder with a brief to fill in")

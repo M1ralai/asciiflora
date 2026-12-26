@@ -1,6 +1,6 @@
 # Flowers: place, repeat and reshape them
 
-Every value here is optional. `python -m glyphgarden reference flower` prints the full list with ranges.
+Every value here is optional. `python -m asciiflora reference flower` prints the full list with ranges.
 
 ## Several flowers at once
 

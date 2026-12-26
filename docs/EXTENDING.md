@@ -8,9 +8,9 @@ new characters are just a string.
 
 ## Write a plugin in four steps
 
-1. `python -m glyphgarden plugin new pieces/<name>/cat.py` creates a working file.
+1. `python -m asciiflora plugin new pieces/<name>/cat.py` creates a working file.
 2. Edit `draw`. Build the shape from simple surfaces, see the table below.
-3. `python -m glyphgarden plugin test pieces/<name>/cat.py` checks it and draws a preview. **Look at the picture**, then repeat.
+3. `python -m asciiflora plugin test pieces/<name>/cat.py` checks it and draws a preview. **Look at the picture**, then repeat.
 4. In `piece.toml`: `plugins = ["cat.py"]` under `[piece]`, and `[[actor]]` with `type = "cat"`.
 
 The file sits next to `piece.toml`. Plugins useful to everybody go into `plugins/` and are found from any piece, like `vase.py` and `cat.py`.
@@ -18,7 +18,7 @@ The file sits next to `piece.toml`. Plugins useful to everybody go into `plugins
 ## A complete example
 
 ```python
-from glyphgarden.extend import *       # Actor, actor, param, numpy as np, math and all helpers below
+from asciiflora.extend import *       # Actor, actor, param, numpy as np, math and all helpers below
 
 @actor("lantern")                      # type = "lantern" in piece.toml
 class Lantern(Actor):                  # already has: at, size, enter, seed, breeze, entrance, alive

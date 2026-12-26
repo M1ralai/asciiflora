@@ -3,7 +3,7 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "glyphgarden"
+name = "asciiflora"
 version = "0.1.0"
 description = "ASCII art flower videos made from text characters, directed by AI agents"
 keywords = ["ascii-art", "text-art", "generative-art", "flowers", "video", "ai-agents", "creative-coding"]
@@ -13,13 +13,13 @@ license = "MIT"
 dependencies = ["numpy>=1.26", "pillow>=10.1"]
 
 [project.urls]
-Repository = "https://github.com/M1ralai/glyphgarden"
+Repository = "https://github.com/M1ralai/asciiflora"
 
 [project.scripts]
-glyphgarden = "glyphgarden.cli:main"
+asciiflora = "asciiflora.cli:main"
 
 [tool.setuptools]
-packages = ["glyphgarden", "glyphgarden.actors"]
+packages = ["asciiflora", "asciiflora.actors"]
 
 [tool.setuptools.package-data]
-glyphgarden = ["templates/*"]
+asciiflora = ["templates/*"]
