@@ -24,7 +24,7 @@ sys.path[:0] = [HERE, ROOT]
 ORDER = ["three", "cat", "vase", "pressed", "moth", "sunprint", "candle"]
 POSTER = {"cat": 9.9}
 CROP = {"three": .13, "cat": .62, "vase": .35, "pressed": .16}         # which part of the poster the preview shows, 0 top .. 1 bottom
-SITE = "https://m1ralai.github.io/asciiflora/"
+SITE = "https://asciiflora.com/"
 DAY = "2026-12-26"                                                   # when the examples were published
 ABOUT = {                                                            # headline, one line for search results, then the paragraphs of the page
     "three": ("Animated ASCII tulips written with your own sentence", "Three red ASCII art tulips rise from below. Every petal repeats one sentence. Watch the video, or put in your own words.",

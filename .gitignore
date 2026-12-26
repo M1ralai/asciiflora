@@ -10,3 +10,5 @@ site/dist/
 /pieces/
 /arsiv/
 /Video by *
+.wrangler/
+node_modules/
