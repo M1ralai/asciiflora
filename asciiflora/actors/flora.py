@@ -6,7 +6,7 @@ import math
 import numpy as np
 
 from ..mathx import GOLDEN, TAU, bezier, f32, frame_of, sheet_normals, smooth, spline, tube, turn_about, unit
-from .base import Actor, actor, check_keys, param, point, sway
+from .base import Actor, actor, add_collection, check_keys, param, point, sway
 
 LEAVES = ("ovate", "lance", "cut", "round", "heart")
 
@@ -65,6 +65,7 @@ add_species("sunflower", petals=30, length=(.66, .80), width=(.12, .14), open=(1
 
 @actor("flower")
 class Flower(Actor):
+    paints = ("petal", "core", "stem", "leaf")
     species: str = param("rose", "the flower to start from; [actor.shape] changes it", SPECIES)
     shape: dict = param({}, "[actor.shape]: change any part of the species", keys=SHAPE)
     face: list = param([0, .45, .9], "direction the flower looks; z towards the viewer. Avoid looking straight at the camera", vary=.22)
@@ -285,6 +286,7 @@ def leaf(scene, at, direction, size, grow, t, wind, shape="ovate", material="lea
 
 @actor("fern")
 class Fern(Actor):
+    paints = ("leaf", "stem")
     lean: float = param(1.6, "how far the tip leans sideways (negative = left)")
     pairs: int = param(20, "leaflet pairs along the frond")
     width: float = param(.34, "leaflet length relative to frond length")
@@ -359,6 +361,7 @@ class Petals(Actor):
 
 @actor("leaf")
 class Leaf(Actor):
+    paints = ("leaf",)
     toward: list = param([.6, .7, .3], "direction the leaf points", vary=.3)
     leaf_shape: str = param("ovate", "leaf outline", LEAVES)
     width: float = param(1.0, "leaf width, 1 = natural")
@@ -375,6 +378,7 @@ class Leaf(Actor):
 
 @actor("branch")
 class Branch(Actor):
+    paints = ("leaf", "stem")
     through: list = param([[0, 0], [.6, 3], [0, 6]], "[[x, y], ...] points the branch passes, measured from at. Two or more")
     thickness: float = param(.09, "radius at the base; it thins to a third")
     leaves: int = param(6, "leaves along the branch, alternating sides")
@@ -408,3 +412,11 @@ class Branch(Actor):
                 side = unit(np.cross(tan[i], f32([0, 0, 1]))) * (-1 if (k + self.seed) % 2 else 1)
                 leaf(scene, self.path[i], side + tan[i] * .7 + f32([0, 0, .3 * math.cos(k * 2 + self.seed)]), self.leaf_size * (1.1 - .4 * u), g, t,
                      self.wind, self.leaf_shape, width=self.leaf_width)
+
+
+add_collection("flowers", {
+    **{k: dict(type="flower", species=k, size=1.8, face=[-.2, .93, .32] if k == "tulip" else [-.25, .5, .8], enter=[.3, 4]) for k in SPECIES},
+    "fern": dict(type="fern", at=[1, -9.2, -.6], size=8, lean=2.6, enter=[0, 4.5]), "leaf": dict(type="leaf", at=[0, -2, 0], size=3.5, enter=[.4, 3]),
+    "branch": dict(type="branch", at=[-1.5, -9, 0], size=4, enter=[.2, 4.5]),
+    "falling petals": dict(type="petals", at=[0, 4, 1], size=.7, count=6, spread=[3, 2], enter=[2, 8]),
+}, "Flowers", "blossoms, leaves and what falls from them")

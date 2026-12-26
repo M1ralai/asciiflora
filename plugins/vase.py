@@ -12,6 +12,7 @@ PROFILES = {                               # [radius, height] from bottom to top
 
 @actor("vase")
 class Vase(Actor):
+    paints = ("clay",)
     habit = "still"                        # a vase does not grow: it stands there from the first frame
     form: str = param("round", "outline", PROFILES)
     rings: int = param(3, "painted rings, 0 = plain")
@@ -26,3 +27,6 @@ class Vase(Actor):
         u = np.linspace(0, 1, len(p))[:, None]                       # 0 foot, 1 lip
         paint = np.exp(-((u * self.rings % 1 - .5) / .08) ** 2) * (self.rings > 0) * (u > .15)
         scene.add(p * f32([1, g, 1]) * self.size + f32(self.at), n, "clay", .55 - .35 * paint)
+
+
+add_collection("flowers", {"vase": dict(type="vase", at=[0, -6.9, 0], size=2.4)})

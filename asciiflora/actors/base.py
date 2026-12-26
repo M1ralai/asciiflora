@@ -7,9 +7,10 @@ from dataclasses import MISSING, dataclass, field, fields
 
 import numpy as np
 
-from ..mathx import TAU, f32, frame_of, smooth, span, turn_about, unit
+from ..mathx import TAU, f32, frame_of, shine, smooth, span, turn_about, unit
 
 ACTORS = {}
+COLLECTIONS = {}             # name -> dict(title, note, things = {label: the [[actor]] table to start from})
 # keys of [[actor]] that the engine handles itself, for every actor. A plugin cannot use these names as parameters.
 REPEAT = dict(
     places=([], "[[x, y], [x, y, z], ...]: one copy per position"),
@@ -39,14 +40,15 @@ class Wind(float):
     speed = 1.0
 
 
-def param(default, help, choices=None, vary=0, keys=None):
+def param(default, help, choices=None, vary=0, keys=None, limits=None):
     """A documented parameter.
 
     choices  allowed values: a tuple, or a dict that may still grow (its keys count)
     vary     how much copies of the actor may differ: a share for numbers, an amount per element for lists
+    limits   (low, high) for a number. The editor on the website makes a slider of it
     keys     for dict parameters: {key: (default, help, low, high)}. See SHAPE in flora.py
     """
-    meta = dict(help=help, choices=choices, vary=vary, keys=keys)
+    meta = dict(help=help, choices=choices, vary=vary, keys=keys, limits=limits)
     if isinstance(default, (list, dict)):
         return field(default_factory=lambda: type(default)(default), metadata=meta)
     return field(default=default, metadata=meta)
@@ -65,13 +67,27 @@ def actor(name):
     return wrap
 
 
+def add_collection(name, things, title=None, note=None):
+    """Put things on the menu under one heading. Several plugins may add to the same collection.
+
+    things  {"full moon": dict(type="moon", size=2.4, phase=1.0), ...}: what the thing is called and the [[actor]] table it starts from
+    """
+    box = COLLECTIONS.setdefault(name, dict(title=name, note="", things={}))
+    box["title"], box["note"] = title or box["title"], note or box["note"]
+    for label, table in things.items():
+        if table.get("type") not in ACTORS:
+            raise ValueError(f"collection {name!r}, {label!r}: type {table.get('type')!r} is not one of {', '.join(ACTORS)}")
+        box["things"][label] = dict(table)
+
+
 def describe(cls):
     out = {}
     for f in fields(cls):
         default = f.default if f.default is not MISSING else f.default_factory()
         m = f.metadata
         out[f.name] = dict(default=default, help=m.get("help", ""), **({"choices": tuple(m["choices"])} if m.get("choices") else {}),
-                           **({"vary": m["vary"]} if m.get("vary") else {}), **({"keys": m["keys"]} if m.get("keys") else {}))
+                           **({"vary": m["vary"]} if m.get("vary") else {}), **({"keys": m["keys"]} if m.get("keys") else {}),
+                           **({"limits": list(m["limits"])} if m.get("limits") else {}), **({"whole": True} if type(default) is int else {}))
     return out
 
 
@@ -120,6 +136,9 @@ class Actor:
     stage = Stage()          # visible area
     group = ()               # positions of all copies that came from the same [[actor]], this one included
     index = 0                # which copy this is
+    grows = True             # False = draw() takes no notice of progress(). entrance = "grow" then lets the whole thing swell and surface
+    paints = ("petal",)      # its materials, the most important one first
+    change = None            # what it becomes: see morph.py
     habit = "grow"           # what entrance = "auto" means for this kind of actor. Things that do not grow say "still"
 
     at: list = param([0, 0, 0], "position [x, y, z]; the frame is 10 wide and 17.8 tall, origin in the centre")
@@ -150,8 +169,10 @@ class Actor:
     def show(self, scene, t):
         """Called by the engine for every frame. Actors implement draw()."""
         scene.reveal = (span(t, *self.arrival) if self.mode == "appear" else 1.0) * min(max(self.visible, 0), 1)
+        if self.mode == "grow" and not self.grows:
+            scene.reveal *= self.progress(t)
         if scene.reveal > 0:
-            scene.move = self._turned(self._mover(t))
+            scene.move = self._swelling(self._turned(self._mover(t)), t)
             self.draw(scene, t if self.alive else min(t, self.arrival[1]) if self.mode == "grow" else 0.0)
 
     def held(self):
@@ -174,9 +195,21 @@ class Actor:
             return f32((p - at) @ r + at), f32(n @ r)
         return both
 
+    def _swelling(self, move, t):
+        k = .7 + .3 * self.progress(t) if self.mode == "grow" and not self.grows else 1
+        if k == 1:
+            return move
+        at = point(self.at)
+
+        def both(p, n, material):
+            p, n = move(p, n, material) if move else (p, n)
+            return f32((p - at) * k + at), n
+        return both
+
     def gaze(self):
         """Direction the actor looks, or None."""
-        return getattr(self, "face", None)
+        face = getattr(self, "face", None)
+        return face if isinstance(face, (list, tuple, np.ndarray)) else None
 
     head_only = False        # True = nod, turn and breathe move only the part around `at`, such as a blossom on its stem
 
@@ -221,6 +254,28 @@ class Actor:
 
     def draw(self, scene, t):
         raise NotImplementedError
+
+
+@dataclass
+class Solid(Actor):
+    """A thing with a front and a back: it can be turned in space. Build it around the origin with size 1 and hand it to put()."""
+    habit = "appear"
+    grows = False
+    yaw: float = param(0.0, "turned to the side around its upright axis, degrees", limits=(-360, 360))
+    pitch: float = param(0.0, "tipped forwards (positive) or backwards, degrees", limits=(-360, 360))
+    spin: float = param(0.0, "keeps turning around its upright axis: rounds in ten seconds", limits=(-10, 10))
+
+    def turn(self, t):
+        yaw = math.radians(self.yaw) + TAU * self.spin * t * self.motion.get("speed", 1.0) / 10
+        return turn_about([0, 1, 0], yaw) @ turn_about([1, 0, 0], math.radians(self.pitch))
+
+    def painted(self, t, level):
+        """Normals for a painted surface: it keeps the brightness `level` however the thing is turned. See shine()."""
+        return shine(level) @ self.turn(t).T
+
+    def put(self, scene, t, p, n, material, tone, keep=None):
+        r = self.turn(t)
+        scene.add(f32(p) @ r * self.size + point(self.at), f32(n) @ r, material, tone, keep)
 
 
 def sway(p, t, wind, root_y=-9.0):

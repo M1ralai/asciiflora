@@ -13,7 +13,7 @@ new characters are just a string.
 3. `python -m asciiflora plugin test pieces/<name>/cat.py` checks it and draws a preview. **Look at the picture**, then repeat.
 4. In `piece.toml`: `plugins = ["cat.py"]` under `[piece]`, and `[[actor]]` with `type = "cat"`.
 
-The file sits next to `piece.toml`. Plugins useful to everybody go into `plugins/` and are found from any piece, like `vase.py` and `cat.py`.
+The file sits next to `piece.toml`. Plugins useful to everybody go into `plugins/` and are found from any piece, like `vase.py` and `cards.py`. [COLLECTIONS.md](COLLECTIONS.md) lists them.
 
 ## A complete example
 
@@ -45,6 +45,32 @@ and the piece decides when the cat turns its head. So offer poses as numbers, no
 something, add `def held(self): return point(self.at), self.size` (its foot and its height) so that `sway` bends it instead of sliding it.
 
 `places`, `each`, `stagger`, `vary`, `colors`, `glyphs`, `entrance`, `alive`, `motion` and `then` work for it at once, without any code.
+
+## A collection, and things that turn in space
+
+A plugin file can hold several actors and put ready-made items on the menu of the editor. Several files may add to the same collection.
+
+```python
+from asciiflora.extend import *
+
+add_material("tin", like="stem")
+
+@actor("coin")
+class Coin(Solid):                     # Solid adds yaw, pitch and spin
+    paints = ("tin",)                  # its materials, the main one first: the editor offers their colours
+    worn: float = param(.2, "how smooth it has become", limits=(0, 1))       # limits make the slider in the editor
+
+    def draw(self, scene, t):
+        p, n = ellipsoid([1, 1, .12], int(self.size * scene.px * 2.4))
+        ring = np.exp(-((np.hypot(p[..., 0], p[..., 1]) - .82) / .04) ** 2) * (1 - self.worn)
+        self.put(scene, t, p, n, "tin", .7 - .5 * ring)                      # built around the origin with size 1
+
+add_collection("symbols", {"coin": dict(type="coin", size=2.0), "old coin": dict(type="coin", size=2.0, worn=.9)})
+```
+
+Such an item can turn into any other, and any other into it, without any work on your side. For a flat print or a disc that should keep its
+brightness however it is turned, use `self.painted(t, level)` as normals. `scene.glow(level, material)` gives normals, material and tone for something
+that should stand out on dark and on paper looks alike.
 
 ## How drawing works
 

@@ -42,6 +42,18 @@ class Site(unittest.TestCase):
         self.assertAlmostEqual(b["x"] - a["x"], .1, delta=.01)
         self.assertAlmostEqual(b["y"] - a["y"], .05, delta=.01)
 
+    def test_a_change_brings_its_plugins_and_its_handles(self):
+        one = SMALL["actor"][0]
+        s = {**SMALL, "piece": {"seconds": 8}, "actor": [{**one, "then": [dict(time=[2, 4], into=dict(type="figure", size=4, wing_size=99)), dict(time=[5, 6], into=dict(type="snow", count=9999))]}]}
+        c = bridge.clean(s)
+        self.assertEqual(c["piece"]["plugins"], ["figures.py", "weather.py"])
+        self.assertLessEqual(c["actor"][0]["then"][0]["into"]["wing_size"], 3)
+        self.assertLessEqual(c["actor"][0]["then"][1]["into"]["count"], 400)
+        self.assertEqual(bridge.clean(tomllib.loads(bridge.toml(json.dumps(c)))), c)
+        for t, stage in ((1, 0), (2.5, 0), (3.5, 1), (4.5, 1), (7, 2)):
+            h = json.loads(bridge.handles(json.dumps(s), t, 270))[0]
+            self.assertEqual((h["stage"], bool(h["bones"])), (stage, stage == 1), t)
+
     def test_links_are_kept_within_limits(self):
         s = bridge.clean({**SMALL, "piece": {"seconds": 9999, "width": 99999, "height": 3, "plugins": ["/etc/passwd"]}, "scroll": {"show": True, "text": "/etc/passwd"}})
         self.assertLessEqual(s["piece"]["seconds"], 30)

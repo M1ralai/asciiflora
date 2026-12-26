@@ -3,6 +3,7 @@ from asciiflora.extend import *
 
 @actor("cat")
 class Cat(Actor):
+    paints = ("wing",)
     habit = "still"                        # it was here before you; only the tail moves, until [[actor.then]] says otherwise
     tail: float = param(1.0, "how far the tail swings")
     look: float = param(0.0, "turns the head, degrees: 50 = to the right, -50 = to the left")
@@ -36,3 +37,6 @@ class Cat(Actor):
         c = spline([[.5, -.8, .3], [1.05, -.75, .4], [1.3, -.3, .3], [1.15 + w, .15, .2], [1.35 + 2 * w, .45, .2]], 400)
         p, nr = tube(c, np.linspace(.12, .07, 400), 40)
         scene.add(put(p), nr, "wing", .5)
+
+
+add_collection("animals", {"cat": dict(type="cat", at=[-1.6, -4.8, 0], size=2.2)})

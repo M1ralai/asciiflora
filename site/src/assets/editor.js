@@ -21,9 +21,30 @@ const actor = s => S.actor[s.i];
 const count = a => Math.max(a.places?.length || 0, a.each?.length || 0, 1);
 const grouped = a => !!(a.places || a.each);
 const own = s => actor(s).each?.[s.j] || {};
+/* A selection is { i, j }: member j of actor i. With n it means what that thing has become: event n of its list, the one with `into`. */
+const become = s => s.n == null ? null : thenOf(s)[s.n]?.into;
+const table = s => become(s) || actor(s);
+const from = e => [].concat(e.time)[0];
+const spanOf = e => Array.isArray(e.time) ? e.time : [e.time, e.time + (e.into ? 1.5 : 1)];
+const changesOf = s => thenOf(s).map((e, n) => ({ e, n })).filter(x => x.e.into).sort((a, b) => from(a.e) - from(b.e));
+/** The events of this form alone, and the changes before and after it. */
+function stageOf(s) {
+  const c = changesOf(s), at = s.n == null ? -1 : c.findIndex(x => x.n === s.n), before = c[at], after = c[at + 1];
+  const lo = before ? from(before.e) : -Infinity, hi = after ? from(after.e) : Infinity;
+  return { before, after, events: thenOf(s).map((e, n) => ({ e, n })).filter(x => !x.e.into && from(x.e) >= lo && from(x.e) < hi) };
+}
+/** Which form of a thing is on the picture at time t. */
+const formAt = (s, t) => { const c = changesOf(s).filter(x => { const [a, b] = spanOf(x.e); return 2 * t > a + b; }).at(-1); return { i: s.i, j: s.j, ...(c ? { n: c.n } : {}) }; };
 const kindDoc = a => D.actors[a.type];
 const fallback = (a, k) => kindDoc(a)[k]?.default ?? D.every_actor[k]?.default;
 function get(s, k) {
+  if (become(s)) {
+    const v = become(s)[k];
+    if (v !== undefined) return v;
+    if (k !== 'at') return fallback(become(s), k);
+    const t = from(thenOf(s)[s.n]), last = thenOf(s).filter(e => from(e) < t && !e.back && (e.at || e.into?.at)).sort((a, b) => from(a) - from(b)).at(-1);
+    return last ? last.at || last.into.at : get({ i: s.i, j: s.j }, 'at');                    // it starts where the thing before it was
+  }
   const a = actor(s), v = own(s)[k] ?? (k === 'at' ? a.places?.[s.j] : undefined) ?? a[k];
   if (v !== undefined) return v;
   if (k === 'enter' || k === 'size') return fallback(a, k);
@@ -31,6 +52,7 @@ function get(s, k) {
 }
 /** Where a change is written: the actor, or one member of a group. */
 function home(s) {
+  if (become(s)) return thenOf(s, true)[s.n].into;
   const a = actor(s);
   if (!grouped(a) || all) return a;
   if (!a.each) a.each = Array.from({ length: count(a) }, () => ({}));
@@ -38,17 +60,18 @@ function home(s) {
 }
 function set(s, k, v) {
   const a = actor(s), h = home(s);
+  if (become(s)) { v === undefined ? delete h[k] : h[k] = v; return; }
   if (k === 'at' && a.places) { a.places[s.j] = v[2] ? v : v.slice(0, 2); return; }
   if (all && a.each) a.each.forEach(e => delete e[k]);
   v === undefined ? delete h[k] : h[k] = v;
 }
 function setIn(s, k, key, v) {
   const h = home(s), box = { ...(h[k] || {}) };
-  if (all && actor(s).each) actor(s).each.forEach(e => { if (e[k]) delete e[k][key]; });
+  if (all && !become(s) && actor(s).each) actor(s).each.forEach(e => { if (e[k]) delete e[k][key]; });
   v === undefined ? delete box[key] : box[key] = v;
   Object.keys(box).length ? h[k] = box : delete h[k];
 }
-const inside = (s, k) => ({ ...(actor(s)[k] || {}), ...(own(s)[k] || {}) });
+const inside = (s, k) => become(s) ? { ...(become(s)[k] || {}) } : ({ ...(actor(s)[k] || {}), ...(own(s)[k] || {}) });
 function enterOf(s) {
   const a = actor(s), mine = own(s).enter;
   return mine || (a.enter || fallback(a, 'enter')).map(v => v + (a.stagger ?? .6) * (grouped(a) ? s.j : 0));
@@ -62,16 +85,30 @@ function thenOf(s, write) {
 }
 /** The event that has already changed k by the moment on screen: moving or resizing by hand then means changing its target. */
 function eventFor(s, k) {
-  const n = thenOf(s).findLastIndex(e => k in e && !e.back && [].concat(e.time)[0] < now);
+  const n = stageOf(s).events.filter(x => k in x.e && !x.e.back && from(x.e) < now).sort((a, b) => from(a.e) - from(b.e)).at(-1)?.n ?? -1;
   return n < 0 ? null : { get: () => thenOf(s)[n][k], set: v => { const keep = all; all = false; thenOf(s, true)[n][k] = v; all = keep; } };
 }
-const name = s => { const a = actor(s); return a.type === 'flower' ? get(s, 'species') : a.kind_of || a.type; };
+/** What a thing is called: the item on the menu it resembles most. */
+function called(a) {
+  if (a.type === 'flower') return a.species || fallback(a, 'species');
+  if (a.type === 'card') { const deck = a.deck || 'tarot'; return deck === 'tarot' ? a.arcana || fallback(a, 'arcana') : deck === 'playing' ? a.face || fallback(a, 'face') : a.title || 'theme card'; }
+  const free = ['type', 'at', 'size', 'enter', 'colors', 'yaw', 'pitch', 'angle', 'each'], value = (x, k) => JSON.stringify(x[k] ?? fallback(a, k));
+  let best = a.type, most = -Infinity;
+  for (const { label, make } of D.collections.flatMap(c => c.things)) {
+    if (make.type !== a.type || make.each && !a.each) continue;
+    const keys = [...new Set([...Object.keys(make), ...Object.keys(a)])].filter(k => !free.includes(k) && k in kindDoc(a)), score = -keys.filter(k => value(make, k) !== value(a, k)).length;
+    if (score > most) { most = score; best = label; }
+  }
+  return best;
+}
+const name = s => called(become(s) || { ...actor(s), ...own(s) });
 const things = () => S.actor.flatMap((a, i) => Array.from({ length: count(a) }, (_, j) => ({ i, j })));
-const same = (a, b) => a && b && a.i === b.i && a.j === b.j && a.caption === b.caption;
+const forms = () => things().flatMap(s => [s, ...changesOf(s).map(c => ({ ...s, n: c.n }))]);
+const same = (a, b) => a && b && a.i === b.i && a.j === b.j && a.n === b.n && a.caption === b.caption;
 const section = k => (S[k] ||= {});
 const option = (k, o) => S[k]?.[o] ?? D.sections[k][o].default;
 const look = () => D.looks[S.look?.name || 'nocturne'];
-const stopsOf = m => S.look?.materials?.[m] || (m === 'clay' ? stopsOf('body') : look().materials[m] || S.look?.materials?.default || look().materials.default);
+const stopsOf = m => S.look?.materials?.[m] || (D.like[m] ? stopsOf(D.like[m]) : look().materials[m] || S.look?.materials?.default || look().materials.default);
 
 // ---------- drawing ----------
 const engine = new Engine({
@@ -79,7 +116,7 @@ const engine = new Engine({
   broken: why => { $('boot').hidden = true; tell(`The engine could not start: ${why}. Reload the page to try again.`, true); },
 });
 const canvas = $('canvas'), player = new Player(engine, canvas, { time: () => clock() });
-let need = false, busy = false, sharp = 0, dragging = false, now = 6;
+let need = false, busy = false, sharp = 0, dragging = false, posing = false, now = 6;
 
 function paint() { need = true; if (!busy) loop(); }
 async function loop() {
@@ -93,7 +130,7 @@ async function loop() {
       const r = await engine.run({ kind: 'full', state, t, width: DRAFT, handles: true }, { urgent: true });
       if (player.playing) break;
       show(canvas, r);
-      if (!dragging) { handles = r.handles; overlay(); }
+      if (!dragging || posing) { handles = r.handles.map(h => { const n = h.stage ? changesOf(h)[h.stage - 1]?.n : undefined; return n == null ? h : { ...h, n }; }); overlay(); }
       tell('');
       if (!need) sharp = setTimeout(() => fine(state, t), 260);
     } catch (e) { if (e.name !== 'AbortError') tell(e.message, true); }
@@ -142,7 +179,7 @@ function travel(from, to) {
   if (sel && !exists(sel)) sel = null;
   buttons(); keepLink(); everything();
 }
-const exists = s => s.caption != null ? S.caption?.[s.caption] : S.actor[s.i] && s.j < count(S.actor[s.i]);
+const exists = s => s.caption != null ? S.caption?.[s.caption] : S.actor[s.i] && s.j < count(S.actor[s.i]) && (s.n == null || become(s));
 function buttons() { $('undo').disabled = !past.length; $('redo').disabled = !future.length; }
 function everything() {
   $('title').value = S.piece?.title || '';
@@ -161,7 +198,7 @@ function fit() {
 new ResizeObserver(fit).observe($('stage'));
 
 // ---------- things on the picture ----------
-const CLOUDS = ['petals', 'motes'];                  // nothing to turn
+const CLOUDS = ['petals', 'motes', 'feathers', 'snow', 'rain', 'fireflies', 'stars', 'water'];                  // nothing to turn
 const svg = (tag, props) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in props) e.setAttribute(k, props[k]); return e; };
 function captionBox(c) {
   const { w, h } = info(S), size = c.size ?? 34, lines = (c.text || ' ').split('\n'), wide = Math.max(...lines.map(l => l.length)) * size * .44 + 20;
@@ -183,18 +220,18 @@ function overlay() {
   const radius = h => clamp(h.size * h.unit * W, 15, W * .9);
   const spots = handles.filter(h => h.point === 'at' && S.actor[h.i]).sort((a, b) => b.size - a.size);
   for (const h of spots) {
-    const on = sel && sel.i === h.i && sel.j === h.j, r = radius(h);
+    const on = same(sel, { i: h.i, j: h.j, n: h.n }), r = radius(h);
     const hit = svg('circle', { cx: h.cx * W, cy: h.cy * H, r, class: 'hit' });
     hit.onpointerdown = e => dragThing(e, h);
     o.append(hit, svg('circle', { cx: h.cx * W, cy: h.cy * H, r, class: 'ring' + (on ? ' on' : '') }));
   }
   for (const h of handles) {
     if (!sel || sel.i !== h.i || !S.actor[h.i]) continue;
-    if (h.point === 'at' && sel.j === h.j) {
+    if (h.point === 'at' && sel.j === h.j && sel.n === h.n) {
       const r = radius(h) * .7071, k = svg('rect', { x: h.cx * W + r - 6, y: h.cy * H + r - 6, width: 12, height: 12, class: 'knob' });
       k.onpointerdown = e => resize(e, h);
       o.append(k);
-      if (!CLOUDS.includes(actor(h).type)) {
+      if (!CLOUDS.includes(table(h).type)) {
         const far = radius(h) + 24, d = h.angle * Math.PI / 180, spot = s => [h.cx * W + s * far * Math.sin(d), h.cy * H - s * far * Math.cos(d)];
         if (!dragging) { const [x, y] = spot(1); const m = $('stage').getBoundingClientRect(), b = $('sheet').getBoundingClientRect(), X = b.left + x, Y = b.top + y; h.side = X > m.left + 8 && X < m.right - 8 && Y > m.top + 8 && Y < m.bottom - 8 ? 1 : -1; }      // on the other side when it would be out of reach
         const [x, y] = spot(h.side), [ex, ey] = [h.cx * W + (x - h.cx * W) * (far - 24) / far, h.cy * H + (y - h.cy * H) * (far - 24) / far];
@@ -202,6 +239,14 @@ function overlay() {
         turner.append(svg('title', {})); turner.firstChild.textContent = 'Drag to turn. Hold Shift for steps of 15 degrees.';
         turner.onpointerdown = e => rotate(e, h);
         o.append(svg('line', { x1: ex, y1: ey, x2: x, y2: y, class: 'ring on' }), turner);
+      }
+    }
+    if (h.point === 'at' && sel.j === h.j && sel.n === h.n) {
+      for (const [bone, b] of Object.entries(h.bones || {})) {
+        const joint = svg('circle', { cx: b[2] * W, cy: b[3] * H, r: 5, class: 'knob joint' });
+        joint.append(svg('title', {})); joint.firstChild.textContent = `Drag to move: ${words(bone)}`;
+        joint.onpointerdown = e => pull(e, h, bone);
+        o.append(svg('line', { x1: b[0] * W, y1: b[1] * H, x2: b[2] * W, y2: b[3] * H, class: 'bone' }), joint);
       }
     }
     if (h.point === 'tie' && h.j === 0) {
@@ -236,8 +281,8 @@ function follow(e, move, done) {
 }
 const plus = (p, dx, dy) => [round(p[0] + dx), round(p[1] + dy), ...(p.length > 2 ? [p[2]] : [])];
 function dragThing(e, h) {
-  choose({ i: h.i, j: h.j });
-  const a = actor(h), whole = h.point === 'tie' || (e.shiftKey && grouped(a)), from = copy(a);
+  choose({ i: h.i, j: h.j, ...(h.n == null ? {} : { n: h.n }) });
+  const a = actor(h), whole = h.n == null && (h.point === 'tie' || (e.shiftKey && grouped(a))), first = copy(a);
   const mates = handles.filter(x => x.i === h.i).map(x => ({ x, from: { ...x } }));
   // `at` on the picture can differ from `at` in the piece while an event moves the thing, so steps are added to the piece
   const event = whole ? null : eventFor(h, 'at'), start = copy(event ? event.get() : get(h, 'at'));
@@ -247,16 +292,16 @@ function dragThing(e, h) {
     if (event) { event.set(plus(start, wx, wy)); return; }
     if (!whole) { const keep = all; all = false; set(h, 'at', plus(start, wx, wy)); all = keep; return; }
     if (h.point === 'at') {
-      if (from.places) a.places = from.places.map(p => plus(p, wx, wy));
-      if (from.each) a.each.forEach((x, n) => { if (from.each[n].at) x.at = plus(from.each[n].at, wx, wy); });
+      if (first.places) a.places = first.places.map(p => plus(p, wx, wy));
+      if (first.each) a.each.forEach((x, n) => { if (first.each[n].at) x.at = plus(first.each[n].at, wx, wy); });
     }
-    for (const k of ['tie', 'root']) if (from[k]?.length) a[k] = plus(from[k], wx, wy);
+    for (const k of ['tie', 'root']) if (first[k]?.length) a[k] = plus(first[k], wx, wy);
   });
 }
 function resize(e, h) {
   const W = $('sheet').clientWidth, event = eventFor(h, 'size'), first = h.size, r0 = first * h.unit * W;
   follow(e, (dx, dy) => {
-    const v = round(clamp(first * Math.max(.05, (r0 * .7071 + (dx * W + dy * $('sheet').clientHeight) / 2) / (r0 * .7071)), actor(h).type === 'motes' ? .01 : .2, 14));
+    const v = round(clamp(first * Math.max(.05, (r0 * .7071 + (dx * W + dy * $('sheet').clientHeight) / 2) / (r0 * .7071)), small(table(h)) ? .01 : .2, 14));
     h.size = v; event ? event.set(v) : set(h, 'size', v);
   });
 }
@@ -276,6 +321,20 @@ function rotate(e, h) {
     tell(`${v}°`);
   });
 }
+/** A bone turns around its upper end. */
+function pull(e, h, bone) {
+  const box = $('sheet').getBoundingClientRect(), [x0, y0, , , sign] = h.bones[bone], px = box.left + x0 * box.width, py = box.top + y0 * box.height;
+  const event = eventFor(h, 'pose'), [, , lo, hi] = kindDoc(table(h)).pose.keys[bone], first = event?.get()[bone] ?? inside(h, 'pose')[bone] ?? 0;
+  let last = Math.atan2(e.clientY - py, e.clientX - px), sum = 0;
+  follow(e, (dx, dy, ev) => {
+    const next = Math.atan2(ev.clientY - py, ev.clientX - px);
+    sum += Math.atan2(Math.sin(next - last), Math.cos(next - last)); last = next;
+    const v = Math.round(clamp(first + sum * sign * 180 / Math.PI, lo, hi));
+    posing = true;
+    event ? event.set({ ...event.get(), [bone]: v }) : setIn(h, 'pose', bone, v || undefined);
+    tell(`${words(bone)} ${v}°`);
+  }, () => { posing = false; });
+}
 function dragCaption(e, n) {
   choose({ caption: n });
   const c = S.caption[n], at = c.at || [.08, .93];
@@ -284,6 +343,13 @@ function dragCaption(e, n) {
 $('stage').addEventListener('pointerdown', e => { if (e.target === $('over') || e.target === $('stage')) choose(null); });
 
 function choose(s) { if (same(s, sel)) return; sel = s; all = false; layers(); inspector(); timeline(); overlay(); }
+/** Choose a form from a list, and go to a moment that shows it. */
+function visit(s) {
+  choose(s);
+  if (same(formAt(s, now), s)) return;
+  const { before, after } = stageOf(s);
+  stop(); go(before ? spanOf(before.e)[1] + .1 : from(after.e) - .05);
+}
 
 // ---------- fields ----------
 function field(label, help, ...kids) { return el('div', { class: 'f' + (kids.length < 2 ? ' wide' : ''), title: help || '' }, el('span', {}, label), ...kids); }
@@ -321,21 +387,64 @@ const after = finished => changed({ commit: finished });
 const RANGE = {
   angle: [-180, 180, 1], size: [.2, 8, .05], open: [0, 1], spin: [-180, 180, 1], bend: [-3, 3, .05], leaves: [0, 8, 1], leaf_size: [.3, 7, .05], stem_width: [.3, 3, .05], leaf_width: [.3, 3, .05],
   leaf_lift: [-1, 1.6, .05], shed: [0, 20, .1], visible: [0, 1], breeze: [0, 2, .05], lean: [-5, 5, .1], pairs: [4, 36, 1], width: [.05, 2], rest: [0, 1.4], breathe: [0, 1], tempo: [0, 1],
-  count: [1, 40, 1], fall: [0, 2], drift: [0, 1], tail: [0, 3, .05], look: [-90, 90, 1], tilt: [-40, 40, 1], rings: [0, 8, 1], thickness: [.03, .4], seed: [1, 99, 1],
+  yaw: [-180, 180, 1], pitch: [-90, 90, 1], count: [1, 40, 1], fall: [0, 2], drift: [0, 1], tail: [0, 3, .05], look: [-90, 90, 1], tilt: [-40, 40, 1], rings: [0, 8, 1], thickness: [.03, .4], seed: [1, 99, 1],
 };
 const MOTION = { sway: [0, 2, .05], jiggle: [0, .4, .01], nod: [0, 40, 1], turn: [0, 60, 1], float: [0, 1.5, .05], breathe: [0, .3, .01], speed: [.1, 4, .05] };
 const HOW = { grow: 'grows', appear: 'surfaces, letter by letter', still: 'is simply there' };
 
+// settings that change nothing at the moment
+const USELESS = {
+  card: v => ({ tarot: ['face', 'title', 'words', 'emblem', 'number'], playing: ['arcana', 'title', 'words', 'emblem', 'number'], theme: ['arcana', 'face'] })[v('deck')],
+  cards: v => [...(v('arrange') === 'falling' ? [] : ['fall']), ...(v('arrange') === 'fan' ? [] : ['open']), ...(['falling', 'circle', 'wall'].includes(v('arrange')) ? [] : ['tumble']), ...(v('arrange') === 'wall' ? ['count'] : [])],
+  figure: v => v('wings') === 'none' ? ['wing_size', 'spread', 'flap', 'lost'] : [],
+};
+const small = a => (a.size ?? 2) < .5;
+/** From where to where the slider of a number goes. */
+function rangeOf(a, k, v) {
+  const d = kindDoc(a)[k];
+  if (k === 'size') return small(a) ? [.01, 1, .01] : RANGE.size;
+  if (RANGE[k] && (k === 'yaw' || k === 'pitch' || k === 'angle' || !d?.limits)) return RANGE[k];
+  let [lo, hi] = d?.limits || [Math.min(0, v * 2), Math.max(1, v * 3)];
+  if (hi - lo > 1000) [lo, hi] = [-360, 360];
+  return [lo, hi, d?.whole || hi - lo > 100 ? 1 : hi - lo > 10 ? .1 : .01];
+}
+/** The lines of a theme card: a name with a bar of ten dots, a name with words, or one line of text. */
+function lines(s) {
+  const all_ = String(get(s, 'words')).split('\n').filter(x => x.trim()).slice(0, 5).map(x => {
+    const [, name, value] = x.match(/^([^:]*):\s*(.+)$/) || [];
+    return name === undefined ? { kind: 'line', name: x.trim() } : { kind: /^(\d|10)$/.test(value.trim()) ? 'bar' : 'words', name: name.trim(), value: value.trim() };
+  });
+  const save = () => set(s, 'words', all_.map(r => r.kind === 'line' ? r.name : `${r.name.replaceAll(':', '') || ' '}: ${r.value}`).join('\n'));
+  const redo = () => { save(); changed({ panel: true }); };
+  const box = (label, v, max, put) => el('input', { type: 'text', value: v, maxlength: String(max), 'aria-label': label, oninput: e => { put(e.target.value); save(); after(false); }, onchange: () => { save(); after(true); } });
+  const out = all_.map((r, i) => {
+    const at = `line ${i + 1}`, kind = el('select', { 'aria-label': `${at}, kind`, onchange: e => { r.kind = e.target.value; r.value = r.kind === 'bar' ? '5' : r.kind === 'words' ? 'always' : undefined; redo(); } },
+      [['bar', 'bar'], ['words', 'words'], ['line', 'one line']].map(([v, t]) => el('option', { value: v }, t)));
+    kind.value = r.kind;
+    const n = el('output', {}, r.value ?? '');
+    const range = r.kind === 'bar' ? el('input', { type: 'range', min: '0', max: '10', step: '1', 'aria-label': `${at}, bar`, oninput: e => { r.value = n.textContent = e.target.value; save(); after(false); }, onchange: () => { save(); after(true); } }) : null;
+    if (range) range.value = r.value;
+    return el('div', { class: 'line' }, box(`${at}, name`, r.name, 40, v => { r.name = v; }), kind,
+      el('button', { class: 'b', 'aria-label': `Remove ${at}`, onclick: () => { all_.splice(i, 1); redo(); } }, '×'),
+      r.kind === 'bar' ? el('div', { class: 'val' }, range, n) : r.kind === 'words' ? el('div', { class: 'val' }, box(`${at}, words`, r.value, 40, v => { r.value = v.trim() || '-'; })) : null);
+  });
+  if (all_.length < 5) out.push(el('button', { class: 'b', onclick: () => { all_.push({ kind: 'bar', name: 'our song', value: '10' }); redo(); } }, 'Add a line'));
+  return [el('div', { class: 'lines' }, el('span', {}, 'lines'), ...out)];
+}
 /** Fields for whatever the engine offers beyond the common ones. */
-function rest(s, skip) {
+function rest(s, wanted) {
   const out = [];
-  for (const [k, d] of Object.entries(kindDoc(actor(s)))) {
-    if (skip.includes(k) || k === 'habit' || d.keys) continue;
+  for (const [k, d] of Object.entries(kindDoc(table(s)))) {
+    if (k === 'habit' || d.keys || !wanted(k, d) || USELESS[table(s).type]?.(x => get(s, x)).includes(k)) continue;
     const v = get(s, k), go = x => { set(s, k, x); changed(); }, label = words(k);
-    if (d.choices) out.push(pick(label, v, d.choices, go, d.help));
+    if (d.choices) out.push(pick(label, v, d.choices, x => { set(s, k, x); changed({ panel: true }); }, d.help));
     else if (typeof d.default === 'boolean') out.push(tick(label, v, go, d.help));
-    else if (typeof d.default === 'number') out.push(slider(label, v, RANGE[k] || [Math.min(0, v * 2), Math.max(1, v * 3)], (x, f) => { set(s, k, x); after(f); }, d.help));
-    else if (Array.isArray(d.default) && d.default.every(x => typeof x === 'number')) {
+    else if (typeof d.default === 'number') out.push(slider(label, v, rangeOf(table(s), k, v), (x, f) => { set(s, k, x); after(f); }, d.help));
+    else if (k === 'words' && table(s).type === 'card') out.push(...lines(s));
+    else if (typeof d.default === 'string') {
+      const type = f => e => { set(s, k, e.target.value); after(f); }, tag = k === 'words' ? 'textarea' : 'input';
+      out.push(field(label, d.help, el(tag, { ...(tag === 'input' ? { type: 'text', value: v } : {}), maxlength: '240', 'aria-label': label, oninput: type(false), onchange: type(true) }, ...(tag === 'textarea' ? [v] : []))));
+    } else if (Array.isArray(d.default) && d.default.every(x => typeof x === 'number')) {
       const box = el('input', { type: 'text', value: v.join(', '), placeholder: 'automatic', 'aria-label': label, onchange: () => {
         const n = box.value.split(/[ ,;]+/).filter(Boolean).map(Number);
         if (n.every(isFinite)) { set(s, k, n.length ? n : undefined); changed(); }
@@ -353,46 +462,118 @@ const EVENTS = {
     'changes colour': s => ({ colors: { [paintOf(s)]: ['#1c3f8f', '#8fb0ff'] } }), 'looks away': () => ({ face: [.8, .2, .5] }),
   },
   cat: { 'looks right': () => ({ look: 55, tilt: -12, ease: 'spring' }), 'looks left': () => ({ look: -55, tilt: 12, ease: 'spring' }), 'looks ahead': () => ({ look: 0, tilt: 0 }) },
-  any: { shivers: () => ({ motion: { jiggle: .12 }, back: true }), grows: s => ({ size: round(get(s, 'size') * 1.3), ease: 'spring' }), 'moves over': s => { const p = get(s, 'at'); return { at: [round(p[0] + (p[0] > 0 ? -2 : 2)), p[1], p[2] || 0] }; }, 'turns round': s => ({ angle: get(s, 'angle') + 360 }), dissolves: () => ({ visible: 0 }) },
+  figure: {
+    'raises an arm': s => ({ pose: { ...inside(s, 'pose'), arm_right: 110, elbow_right: 20 } }), 'looks up': () => ({ pose: { head_fwd: -35 } }), 'spreads its wings': () => ({ spread: 1.15, ease: 'spring' }), 'folds its wings': () => ({ spread: .1 }),
+    'loses feathers': () => ({ lost: .7 }), 'falls down': s => ({ at: [get(s, 'at')[0], round(get(s, 'at')[1] - 9), get(s, 'at')[2] || 0], angle: 150 }),
+  },
+  card: { 'turns over': () => ({ flipped: 1 }), 'spins round': () => ({ flipped: 2 }) },
+  cards: { 'closes': () => ({ open: .05 }) },
+  moon: { wanes: () => ({ phase: .08 }), 'grows full': () => ({ phase: 1 }) },
+  heartbeat: { 'beats harder': s => ({ amplitude: Math.min(3, round(get(s, 'amplitude') * 1.7)) }), 'goes flat': () => ({ amplitude: 0 }) },
+  yinyang: { 'comes apart': () => ({ apart: 1.2, back: true }) },
+  hourglass: { 'runs out': () => ({ run: 1, ease: 'linear' }), 'is turned over': s => ({ angle: get(s, 'angle') + 180 }) },
+  compass: { 'needle swings': s => ({ needle: get(s, 'needle') + 140, ease: 'spring' }), 'goes round lost': s => ({ needle: get(s, 'needle') + 720 }), 'tips over': () => ({ pitch: -60, yaw: 30 }) },
+  swan: { 'opens its wings': () => ({ wings: 1 }), bows: () => ({ neck: .3, bow: .9 }) },
+  water: { 'gets rough': () => ({ waves: .8 }), 'calms down': () => ({ waves: .04 }) },
+  snow: { 'settles': () => ({ settled: 2.4, ease: 'linear' }) },
+  any: { shivers: () => ({ motion: { jiggle: .12 }, back: true }), grows: s => ({ size: round(get(s, 'size') * 1.3), ease: 'spring' }), 'moves over': s => { const p = get(s, 'at'); return { at: [round(p[0] + (p[0] > 0 ? -2 : 2)), p[1], p[2] || 0] }; }, 'turns round': s => 'yaw' in kindDoc(table(s)) ? { yaw: get(s, 'yaw') + 360 } : { angle: get(s, 'angle') + 360 }, dissolves: () => ({ visible: 0 }) },
 };
 const OWN = ['time', 'back', 'ease'];
 function saying(e) {
+  if (e.into) return `turns into ${called(e.into)}`;
   const k = Object.keys(e).filter(x => !OWN.includes(x));
   if (k.includes('face') && k.includes('open')) return 'wilts';
-  const one = { open: v => v < .5 ? 'closes' : 'opens', shed: () => 'loses petals', visible: v => v < .5 ? 'dissolves' : 'comes back', size: () => 'changes size', angle: v => Math.abs(v) > 180 ? 'turns round' : 'leans over', at: () => 'moves over', colors: () => 'changes colour', face: () => 'turns', look: () => 'turns its head', motion: v => v.jiggle ? 'shivers' : 'moves differently' };
+  const one = { open: v => v < .5 ? 'closes' : 'opens', shed: () => 'loses petals', visible: v => v < .5 ? 'dissolves' : 'comes back', size: () => 'changes size', angle: v => Math.abs(v) > 180 ? 'turns round' : 'leans over', at: () => 'moves over', colors: () => 'changes colour', face: () => 'turns', look: () => 'turns its head', motion: v => v.jiggle ? 'shivers' : 'moves differently', pose: () => 'strikes a pose', flipped: () => 'turns over', needle: () => 'its needle swings', yaw: () => 'turns', apart: () => 'comes apart', phase: () => 'changes phase', amplitude: () => 'beats differently' };
   return k.map(x => one[x]?.(e[x]) || words(x)).slice(0, 2).join(', ') || 'nothing yet';
 }
-function addEvent(s, make) {
-  const list = thenOf(s, true), last = Math.max(enterOf(s)[1], ...list.map(e => [].concat(e.time).at(-1)));
-  const start = round(Math.max(last + .8, 0), 1), e = { time: [start, round(start + 1.6, 1)], ...make(s) };
-  if (e.shed) e.time[1] = round(start + 4, 1);
+/** The first quiet moment after everything that happens to this form. */
+function freeFrom(s) {
+  const { before, events } = stageOf(s);
+  return round(Math.max(0, before ? spanOf(before.e)[1] : enterOf(s)[1], ...events.map(x => spanOf(x.e)[1])) + .8, 1);
+}
+/** Puts an event into the list. What comes after this form moves back to make room. */
+function insert(s, e) {
+  const { after } = stageOf(s), list = thenOf(s, true);
+  if (after) later(list, from(after.e), e.time[1] + .6 - from(after.e));
   list.push(e);
-  const end = e.time[1] + 1.8;
+  makeRoom(list);
+}
+const later = (list, t, by) => { if (by > 0) for (const e of list) if (from(e) >= t) e.time = Array.isArray(e.time) ? e.time.map(v => round(v + by, 2)) : round(e.time + by, 2); };
+function makeRoom(list) {
+  const end = Math.max(...list.map(e => spanOf(e)[1])) + 1.8;
   if (end > info(S).seconds) section('piece').seconds = Math.min(30, Math.ceil(end));
+  if (end > 31.8) tell('This is longer than the 30 seconds a piece can last. Shorten some events.', true);
+}
+/** Moves or stretches event n. An event stays with its form, and a change pushes what follows it. */
+function retime(s, n, [a, b]) {
+  const list = thenOf(s, true), e = list[n], t = from(e), long = Math.max(.2, b - a);
+  if (e.into) {
+    const others = list.filter(x => x !== e), before = others.filter(x => from(x) < t), after = others.filter(x => from(x) >= t);
+    a = Math.max(a, 0, ...before.map(x => x.into ? spanOf(x)[1] : from(x) + .1)); b = a + long;
+    if (after.length) { const first = Math.min(...after.map(from)); later(after, first, b - first); }
+  } else {
+    const c = changesOf(s), prev = c.filter(x => from(x.e) <= t).at(-1), next = c.find(x => from(x.e) > t);
+    a = Math.max(a, prev ? spanOf(prev.e)[1] : 0); if (next) a = Math.min(a, from(next.e) - .1); b = a + long;
+  }
+  e.time = [round(a), round(b)];
+  makeRoom(list);
+}
+// things that fill the frame or stand on the ground keep their own place, everything else appears where the old thing was
+const PLACED = ['fern', 'branch', 'vase', 'cat', 'water', 'snow', 'rain', 'stars', 'cards'];
+const target = make => { const { enter, at, ...into } = copy(make); return at && (PLACED.includes(make.type) || make.size >= 3.2) ? { ...into, at } : into; };
+function addChange(s, make) {
+  const start = freeFrom(s);
+  insert(s, { time: [start, round(start + 2, 1)], into: target(make) });
+  const n = thenOf(s).length - 1;
+  sel = { i: s.i, j: s.j, n };
+  now = round(Math.min(start + 2.1, info(S).seconds - .2), 2);
+  changed({ panel: true }); clock();
+}
+/** Takes a change back, and with it what happened to the new thing. */
+function undoChange(s) {
+  const gone = new Set([s.n, ...stageOf(s).events.map(x => x.n)]), list = thenOf(s, true), stay = list.filter((_, n) => !gone.has(n));
+  list.splice(0, list.length, ...stay);
+  sel = { i: s.i, j: s.j }; handles = []; changed({ panel: true });
+}
+/** Every collection as a bar that opens and closes. */
+const shelf = (act, first, can = () => true) => D.collections.map(c => {
+  const d = el('details', { name: first, open: c === D.collections[0] }, el('summary', { title: c.note }, c.title, el('small', {}, String(c.things.filter(x => can(x.make)).length))),
+    el('div', { class: 'things' }, c.things.filter(x => can(x.make)).map(x => el('button', { title: x.label, onclick: () => act(x.make) }, el('img', { src: `../media/things/${x.file}.webp`, alt: '', loading: 'lazy' }), x.label))));
+  return d;
+});
+function chooseForm(title, act) {
+  const box = $('box');
+  box.replaceChildren(el('h2', {}, title), el('div', { class: 'shelf' }, shelf(make => { box.close(); act(make); }, 'forms', m => !m.each)), el('button', { class: 'b', onclick: () => box.close() }, 'Close'));
+  box.showModal();
+}
+function addEvent(s, make) {
+  const start = freeFrom(s), e = { time: [start, round(start + 1.6, 1)], ...make(s) };
+  if (e.shed) e.time[1] = round(start + 4, 1);
+  insert(s, e);
   now = round(Math.min(e.time[1] - (e.back ? .8 : 0), info(S).seconds - 1.5), 2);
   changed({ panel: true }); clock();
 }
 function eventCard(s, n) {
-  const list = thenOf(s), e = list[n], doc = kindDoc(actor(s));
+  const list = thenOf(s), e = list[n], doc = kindDoc(table(s));
   const edit = (f, fin) => { f(thenOf(s, true)[n]); after(fin); };
-  const time = Array.isArray(e.time) ? e.time : [e.time, e.time + 1], rows = [];
+  const time = spanOf(e), rows = [];
   for (const [k, v] of Object.entries(e)) {
     if (OWN.includes(k)) continue;
     if (k === 'colors') for (const [m, stops] of Object.entries(v)) rows.push(colours(words(m), stops, (c, f) => edit(x => { x.colors[m] = c; }, f)));
     else if (k === 'motion' || k === 'shape') for (const [m, x] of Object.entries(v)) { const box = k === 'motion' ? MOTION[m] : shapeRange(m); if (typeof x === 'number') rows.push(slider(words(m), x, box, (y, f) => edit(q => { q[k][m] = y; }, f))); }
-    else if (typeof v === 'number') rows.push(slider(words(k), v, (k === 'angle' ? [-360, 360, 1] : RANGE[k]) || [0, Math.max(1, v * 2)], (x, f) => edit(q => { q[k] = x; }, f), doc[k]?.help));
+    else if (k === 'pose') for (const [m, [, help, lo, hi]] of Object.entries(doc.pose.keys)) { if (m in v) rows.push(slider(words(m), v[m], [lo, hi, 1], (y, f) => edit(q => { q.pose[m] = y; }, f), help)); }
+    else if (typeof v === 'number') rows.push(slider(words(k), v, k === 'angle' || k === 'yaw' ? [-360, 360, 1] : rangeOf(table(s), k, v), (x, f) => edit(q => { q[k] = x; }, f), doc[k]?.help));
     else if (Array.isArray(v)) rows.push(two(words(k), v, x => edit(q => { q[k] = x; }, true), doc[k]?.help, ['x', 'y', 'z']));
   }
   return el('div', { class: 'event' },
     el('header', {}, el('span', {}, saying(e)), el('button', { title: 'Remove this event', 'aria-label': 'Remove this event', onclick: () => { thenOf(s, true).splice(n, 1); changed({ panel: true }); } }, '×')),
-    two('seconds', time, v => { if (v[1] > v[0]) edit(q => { q.time = v; }, true); else tell('An event has to end after it starts.', true); }, 'start and end'), rows,
+    two('seconds', time, v => { if (v[1] > v[0]) { retime(s, n, v); changed({ panel: true }); } else tell('An event has to end after it starts.', true); }, 'start and end'), rows,
     pick('manner', e.ease || ('shed' in e ? 'linear' : 'soft'), ['soft', 'linear', 'snap', 'spring'], v => edit(q => { q.ease = v; }, true)),
     tick('and back', e.back, v => edit(q => { v ? q.back = true : delete q.back; }, true), 'returns to where it was within the time'));
 }
 
 // ---------- settings on the right ----------
-const paintOf = s => ({ flower: () => get(s, 'material'), petals: () => get(s, 'material'), butterfly: () => 'wing', cat: () => 'wing', vase: () => 'clay', motes: () => 'mote', fern: () => 'leaf', leaf: () => 'leaf', branch: () => 'leaf' })[actor(s).type]?.() || 'petal';
-const PAINTS = { flower: ['core', 'stem', 'leaf'], butterfly: ['body'], branch: ['stem'], fern: ['stem'] };
+const paintOf = s => ['flower', 'petals'].includes(table(s).type) ? get(s, 'material') : D.paints[table(s).type][0];
 const shapeRange = m => { const d = D.shape[m]; return [d.low ?? 0, d.high ?? 1, Number.isInteger(d.default) && m !== 'heart' ? 1 : .01]; };
 
 function inspector() {
@@ -403,42 +584,53 @@ function inspector() {
 function top(title, ...kids) { return el('header', {}, el('h2', {}, title), el('div', {}, kids)); }
 
 function thingPanel(s) {
-  const a = actor(s), doc = kindDoc(a), n = count(a), flower = a.type === 'flower', main = paintOf(s), size = (eventFor(s, 'size') ? null : handles.find(h => h.i === s.i && h.j === s.j && h.point === 'at')?.size) ?? get(s, 'size');
-  const num = (k, label = words(k)) => k in doc ? slider(label, get(s, k), RANGE[k], (v, f) => { set(s, k, v); after(f); }, doc[k].help) : null;
+  const a = table(s), doc = kindDoc(a), form = become(s), n = form ? 1 : count(a), flower = a.type === 'flower', main = paintOf(s), size = (eventFor(s, 'size') ? null : handles.find(h => h.i === s.i && h.j === s.j && h.n === s.n && h.point === 'at')?.size) ?? get(s, 'size');
+  const num = (k, label = words(k)) => k in doc ? slider(label, get(s, k), rangeOf(a, k, get(s, k)), (v, f) => { set(s, k, v); after(f); }, doc[k].help) : null;
   const paint = m => { const mine = inside(s, 'colors')[m]; return colours(words(m === main ? (flower ? 'petals' : m) : m), mine || stopsOf(m), (c, f) => { setIn(s, 'colors', m, c); after(f); }, mine ? () => { setIn(s, 'colors', m, undefined); changed({ panel: true }); } : null); };
   const general = S.glyphs?.materials?.[main], chars = inside(s, 'glyphs')[main] ?? general ?? '', isText = chars.startsWith('text:');
   const type = v => { setIn(s, 'glyphs', main, v); changed({ panel: true }); };
-  const motion = inside(s, 'motion'), entrance = get(s, 'entrance'), mode = entrance === 'auto' ? doc.habit.default : entrance, enter = enterOf(s);
-  const face = get(s, 'face');
+  const motion = inside(s, 'motion'), entrance = get(s, 'entrance'), mode = entrance === 'auto' ? doc.habit.default : entrance, enter = form ? [0, 0] : enterOf(s);
+  const face = flower ? get(s, 'face') : null, stage = stageOf(s), special = k => !D.common.includes(k), poses = doc.pose?.keys;
   return [
     top(name(s),
       n > 1 ? el('button', { class: 'b', 'aria-pressed': String(all), title: 'Change the whole group at once', onclick: () => { all = !all; inspector(); } }, all ? `Changing all ${n}` : `Changing 1 of ${n}`) : null,
-      el('button', { class: 'b', onclick: () => duplicate(s) }, 'Duplicate'), el('button', { class: 'b', onclick: () => remove(s) }, 'Delete')),
+      form ? null : el('button', { class: 'b', onclick: () => duplicate(s) }, 'Duplicate'), el('button', { class: 'b', onclick: () => remove(s) }, form ? 'Undo the change' : 'Delete')),
+    form ? part('How it changes', true, (() => {
+      const e = thenOf(s)[s.n], [t0, t1] = spanOf(e), again = v => { retime(s, s.n, v); changed({ panel: true }); };
+      return [slider('takes', round(t1 - t0), [.3, 8, .1], (v, f) => { if (f) again([t0, t0 + v]); }, 'seconds from the one to the other'), slider('starts at', round(t0), [0, 29, .1], (v, f) => { if (f) again([v, v + t1 - t0]); }, 'seconds'),
+        pick('manner', e.ease || 'linear', ['linear', 'soft', 'snap', 'spring'], v => { thenOf(s, true)[s.n].ease = v; changed(); }),
+        el('button', { class: 'b', onclick: () => chooseForm('Turn into something else', make => { const old = get(s, 'at'), events = stageOf(s).events.map(x => x.n), list = thenOf(s, true), next = target(make); list[s.n].into = next.at ? next : { ...next, at: old };
+          const stay = list.filter((_, k) => !events.includes(k)); sel = { ...s, n: stay.indexOf(list[s.n]) }; list.splice(0, list.length, ...stay); changed({ panel: true }); }) }, 'Something else')];
+    })()) : null,
     part('Shape and place', true,
       flower ? pick('flower', get(s, 'species'), [...Object.keys(D.species), ...Object.keys(S.species || {})], v => { set(s, 'species', v); changed({ panel: true }); }) : null,
-      slider('size', size, a.type === 'motes' ? [.01, .3, .01] : RANGE.size, (v, f) => { set(s, 'size', v); after(f); }),
+      slider('size', size, rangeOf(a, 'size'), (v, f) => { set(s, 'size', v); after(f); }),
       CLOUDS.includes(a.type) ? null : num('angle'), num('open'), face ? field('looks to', 'Drag the dot. The middle looks straight at you.', facePad(face, (v, f) => { set(s, 'face', v); after(f); })) : null,
       slider('nearer', get(s, 'at')[2] || 0, [-5, 5, .1], (v, f) => { const q = get(s, 'at'); set(s, 'at', [q[0], q[1], v]); after(f); }, 'towards you, or behind the others'),
       flower ? tick('stem', get(s, 'stem') !== 'none', v => { set(s, 'stem', v ? 'auto' : 'none'); changed({ panel: true }); }, 'finds its own way up from below the picture') : null,
       flower && get(s, 'stem') !== 'none' ? [num('leaves'), num('leaf_size', 'leaf size'), num('bend', 'stem bend')] : null,
-      ['look', 'tilt', 'tail', 'lean', 'pairs', 'count', 'fall', 'drift', 'rest', 'form', 'leaf_shape'].filter(k => k in doc && !flower).map(k => doc[k].choices ? pick(words(k), get(s, k), doc[k].choices, v => { set(s, k, v); changed(); }) : num(k))),
-    part('Colour and letters', true, paint(main), (PAINTS[a.type] || []).filter(m => m !== main).map(paint),
+      flower ? null : rest(s, (k, d) => special(k) && !Array.isArray(d.default) && k !== 'material')),
+    poses ? part('Pose', false, el('p', { class: 'hint' }, 'You can also drag the joints on the picture.'), Object.entries(poses).map(([k, [d, help, lo, hi]]) => slider(words(k), inside(s, 'pose')[k] ?? d, [lo, hi, 1], (v, f) => { setIn(s, 'pose', k, v || undefined); after(f); }, help)),
+      el('button', { class: 'b', onclick: () => { set(s, 'pose', undefined); changed({ panel: true }); } }, 'Back to the stance')) : null,
+    part('Colour and letters', true, paint(main), (flower ? ['core', 'stem', 'leaf'] : D.paints[a.type].slice(1)).filter(m => m !== main).map(paint),
       pick('drawn with', isText ? 'text' : chars in D.glyph_sets ? chars : chars ? 'own' : '', [['', general ? 'as the scene' : `as the scene (${words(option('glyphs', 'set')).slice(0, 14)})`], ['text', 'your own words'], ...(chars && !isText && !(chars in D.glyph_sets) ? [['own', chars]] : []), ...Object.keys(D.glyph_sets)], v => type(v === '' ? undefined : v === 'text' ? 'text:your words here . ' : v)),
       isText ? el('textarea', { 'aria-label': 'Your own words', maxlength: '600', oninput: e => { setIn(s, 'glyphs', main, 'text:' + (e.target.value.trim() ? e.target.value.replace(/\s*$/, ' ') : 'flower ')); after(false); }, onchange: remember }, chars.slice(5).trimEnd()) : null),
-    part('Arrives', false,
+    form ? null : part('Arrives', false,
       pick('it', mode, Object.entries(HOW), v => { set(s, 'entrance', v); changed({ panel: true }); }),
       mode === 'still' ? null : two('seconds', enter.map(v => round(v)), v => { if (v[1] > v[0]) { set(s, 'enter', v); changed(); } else tell('It has to finish after it starts.', true); })),
     part('Moves', false, Object.entries(MOTION).map(([k, r]) => slider(k, motion[k] ?? (k === 'speed' ? 1 : 0), r, (v, f) => { setIn(s, 'motion', k, v === (k === 'speed' ? 1 : 0) ? undefined : v); after(f); }, doc.motion.keys[k][1])),
       num('breeze'), tick('alive', get(s, 'alive'), v => { set(s, 'alive', v); changed(); }, doc.alive.help)),
-    part('And then', true, thenOf(s).map((_, k) => eventCard(s, k)),
-      el('div', { class: 'chips' }, Object.entries({ ...(EVENTS[a.type] || {}), ...EVENTS.any }).map(([label, make]) => el('button', { onclick: () => addEvent(s, make) }, '+ ' + label)))),
+    part('And then', true, stage.events.map(x => eventCard(s, x.n)),
+      el('div', { class: 'chips' }, Object.entries({ ...(EVENTS[a.type] || {}), ...EVENTS.any }).map(([label, make]) => el('button', { onclick: () => addEvent(s, make) }, '+ ' + label))),
+      stage.after ? el('button', { class: 'b turns', onclick: () => visit({ i: s.i, j: s.j, n: stage.after.n }) }, `${saying(stage.after.e)} at ${from(stage.after.e)} s`) : null,
+      el('button', { class: 'b main turns', onclick: () => chooseForm(`Turn ${name(s)} into`, make => addChange(s, make)) }, stage.after ? 'Turn into something else before that' : 'Turn into something else')),
     flower ? part('Petals in detail', false, Object.entries(D.shape).filter(([k]) => k !== 'open').map(([k, d]) => {
       const base = { ...(D.species[get(s, 'species')] || S.species?.[get(s, 'species')] || {}), ...inside(s, 'shape') }, v = base[k] ?? d.default;
       if (typeof v === 'boolean') return tick(words(k), v, x => { setIn(s, 'shape', k, x); changed(); }, d.help);
       if (Array.isArray(v)) return two(words(k), v, x => { setIn(s, 'shape', k, x); changed(); }, d.help + ' (heart, rim)', ['heart', 'rim']);
       return slider(words(k), v, shapeRange(k), (x, f) => { setIn(s, 'shape', k, x); after(f); }, d.help);
     })) : null,
-    part('Everything else', false, rest(s, ['at', 'size', 'angle', 'enter', 'entrance', 'alive', 'motion', 'species', 'shape', 'face', 'open', 'stem', 'leaves', 'leaf_size', 'bend', 'breeze', ...(flower ? [] : ['look', 'tilt', 'tail', 'lean', 'pairs', 'count', 'fall', 'drift', 'rest', 'form', 'leaf_shape'])])),
+    part('Everything else', false, rest(s, (k, d) => !['at', 'size', 'angle', 'enter', 'entrance', 'alive', 'breeze', ...(flower ? ['species', 'face', 'open', 'stem', 'leaves', 'leaf_size', 'bend'] : [])].includes(k) && (flower || !special(k) || Array.isArray(d.default) || k === 'material'))),
   ].filter(Boolean);
 }
 function facePad(face, change) {
@@ -504,22 +696,17 @@ function addCaption() {
 }
 
 // ---------- adding, copying, removing ----------
-const NEW = {
-  butterfly: { type: 'butterfly', size: 2, at: [1, 3, 1.4], head: [.3, .9, .1], rest: .25, come_from: [7, 9, 3], enter: [1.5, 4.5] },
-  moth: { type: 'butterfly', kind_of: 'moth', size: 2.2, at: [-1, 3, 1.4], head: [-.25, .92, .1], rest: .2, breathe: .4, tempo: .16, enter: [1.5, 4.5] },
-  fern: { type: 'fern', at: [1, -9.2, -.6], size: 8, lean: 2.6, enter: [0, 4.5] }, leaf: { type: 'leaf', at: [0, -2, 0], size: 3.5, enter: [.4, 3] },
-  branch: { type: 'branch', at: [-1.5, -9, 0], size: 4, enter: [.2, 4.5] }, petals: { type: 'petals', at: [0, 4, 1], size: .7, count: 6, spread: [3, 2], enter: [2, 8] },
-  motes: { type: 'motes', at: [0, 0, 0], size: .05, count: 14, enter: [1, 4] }, cat: { type: 'cat', at: [-1.6, -4.8, 0], size: 2.2 }, vase: { type: 'vase', at: [0, -6.9, 0], size: 2.4 },
-};
 function room() { if (things().length < 24) return true; tell('24 things are the most one picture takes.', true); return false; }
-function add(kind) {
+function add(make) {
   if (!room()) return;
-  const n = things().length, spot = [[1.2, 2.6], [-2.2, .4], [2.4, -1.2], [-.6, 5], [-2.8, 4], [3, 4.6]][n % 6];
-  S.actor.push(copy(NEW[kind] || { type: 'flower', species: kind, at: [...spot, 0], size: 1.8, face: kind === 'tulip' ? [-.2, .93, .32] : [-.25, .5, .8], enter: [.3, 4], seed: 1 + n }));
-  if (NEW[kind]) S.actor.at(-1).at = plus(S.actor.at(-1).at, (n % 3) * .4, 0);
+  const n = things().length, spot = [[1.2, 2.6], [-2.2, .4], [2.4, -1.2], [-.6, 5], [-2.8, 4], [3, 4.6]][n % 6], a = copy(make);
+  if (a.type === 'flower') Object.assign(a, { at: [...spot, 0], seed: 1 + n });
+  else if (a.at && !PLACED.includes(a.type) && a.size < 3.2) a.at = plus(a.at, (n % 3) * .4, 0);
+  S.actor.push(a);
   sel = { i: S.actor.length - 1, j: 0 }; changed({ panel: true });
 }
 function duplicate(s) {
+  s = { i: s.i, j: s.j };
   if (!room()) return;
   const a = actor(s), at = plus(get(s, 'at'), get(s, 'at')[0] > 1 ? -1.4 : 1.4, -.8);
   if (grouped(a)) {
@@ -530,6 +717,7 @@ function duplicate(s) {
   changed({ panel: true });
 }
 function remove(s) {
+  if (become(s)) return undoChange(s);
   const a = actor(s);
   if (things().length < 2) return tell('A picture needs at least one thing. Add another before you delete this one.', true);
   if (grouped(a) && count(a) > 1 && !all) { a.places?.splice(s.j, 1); a.each?.splice(s.j, 1); } else S.actor.splice(s.i, 1);
@@ -537,7 +725,7 @@ function remove(s) {
 }
 function layers() {
   $('layers').replaceChildren(el('li', {}, el('button', { 'aria-current': String(!sel), onclick: () => choose(null) }, 'The scene')),
-    ...things().map(s => el('li', {}, el('button', { class: count(actor(s)) > 1 ? 'in' : '', 'aria-current': String(same(s, sel)), onclick: () => choose(s) }, name(s)))),
+    ...forms().map(s => el('li', {}, el('button', { class: s.n != null ? 'in form' : count(actor(s)) > 1 ? 'in' : '', 'aria-current': String(same(s, sel)), onclick: () => visit(s) }, (s.n != null ? '→ ' : '') + name(s)))),
     ...(S.caption || []).map((c, n) => el('li', {}, el('button', { 'aria-current': String(sel?.caption === n), onclick: () => choose({ caption: n }) }, `“${(c.text || '').split('\n')[0]}”`))));
 }
 
@@ -545,7 +733,7 @@ function layers() {
 function timeline() {
   if (timeline.held) return;
   const T = info(S).seconds, pct = v => `${clamp(v / T, 0, 1) * 100}%`, box = $('rows'), y = box.scrollTop;
-  const bar = (track, time, cls, title, write) => {
+  const bar = (track, time, cls, title, write, tap) => {
     const i = el('i', { class: cls, title });
     const lay = v => { i.style.left = pct(v[0]); i.style.width = `calc(${pct(v[1])} - ${pct(v[0])})`; };
     lay(time);
@@ -554,11 +742,11 @@ function timeline() {
       const b = i.getBoundingClientRect(), k = T / track.clientWidth, x0 = e.clientX, end = b.width > 18 && b.right - e.clientX < 8;
       let v = time; timeline.held = true;
       i.onpointermove = m => { const d = (m.clientX - x0) * k; v = end ? [time[0], round(Math.max(time[0] + .1, time[1] + d), 1)] : [round(Math.max(0, time[0] + d), 1), round(Math.max(0, time[0] + d) + time[1] - time[0], 1)]; lay(v); };
-      i.onpointerup = () => { timeline.held = false; i.onpointermove = null; if (v !== time) { write(v); changed({ panel: true }); } };
+      i.onpointerup = () => { timeline.held = false; i.onpointermove = null; if (v !== time) { write(v); changed({ panel: true }); } else tap?.(); };
     };
     track.append(i);
   };
-  const row = (s, label) => { const t = el('div', { class: 'track' }); const r = el('div', { class: 'row' + (same(s, sel) ? ' on' : '') }, el('span', {}, label), t); r.onpointerdown = () => choose(s); return [r, t]; };
+  const row = (s, label) => { const t = el('div', { class: 'track' }); const r = el('div', { class: 'row' + (sel && sel.i === s.i && sel.j === s.j && sel.caption === s.caption ? ' on' : '') }, el('span', {}, label), t); r.onpointerdown = () => s.i == null ? choose(s) : visit(s); return [r, t]; };
   const ruler = el('div', { class: 'track ruler', title: 'Drag to look at another moment' }, Array.from({ length: Math.floor(T) + 1 }, (_, n) => n % (T > 16 ? 2 : 1) ? null : el('b', { style: `left:${pct(n)}` }, String(n))));
   const seek = e => { const b = ruler.getBoundingClientRect(); go(clamp((e.clientX - b.left) / b.width, 0, 1) * T); };
   ruler.onpointerdown = e => { ruler.setPointerCapture(e.pointerId); stop(); seek(e); ruler.onpointermove = seek; ruler.onpointerup = () => { ruler.onpointermove = null; }; };
@@ -566,7 +754,15 @@ function timeline() {
   for (const s of things()) {
     const [r, t] = row(s, name(s)), ent = get(s, 'entrance'), mode = ent === 'auto' ? kindDoc(actor(s)).habit.default : ent;
     if (mode !== 'still') bar(t, enterOf(s), '', `${name(s)} arrives`, v => { const keep = all; all = false; set(s, 'enter', v); all = keep; });
-    thenOf(s).forEach((e, n) => bar(t, Array.isArray(e.time) ? e.time : [e.time, e.time + 1], 'then', saying(e), v => { const keep = all; all = false; thenOf(s, true)[n].time = v; all = keep; }));
+    const moved = n => v => { const keep = all; all = false; retime(s, n, v); all = keep; };
+    changesOf(s).forEach(({ e, n }, k, list) => {
+      const [, end] = spanOf(e), until = list[k + 1] ? from(list[k + 1].e) : T, form = { ...s, n };
+      const label = el('b', { class: 'form' + (same(form, sel) ? ' on' : ''), style: `left:${pct(end)};width:calc(${pct(until)} - ${pct(end)})` }, called(e.into));
+      label.onpointerdown = ev => { ev.stopPropagation(); visit(form); };
+      t.append(label);
+      bar(t, spanOf(e), 'turn' + (same(form, sel) ? ' on' : ''), `${saying(e)}: drag to move it, drag its end to make it slower`, moved(n), () => visit(form));
+    });
+    thenOf(s).forEach((e, n) => { if (!e.into) bar(t, spanOf(e), 'then', saying(e), moved(n), () => visit(formAt(s, from(e) + .01))); });
     rows.push(r);
   }
   (S.caption || []).forEach((c, n) => { const [r, t] = row({ caption: n }, `“${(c.text || '').split('\n')[0]}”`); bar(t, c.enter || [3, 5], '', 'the words surface', v => { c.enter = v; }); rows.push(r); });
@@ -644,7 +840,7 @@ addEventListener('keydown', e => {
   if (d && sel?.i != null && !e.target.matches('input, .pad')) { e.preventDefault(); const k = e.shiftKey ? 5 : 1; set(sel, 'at', plus(get(sel, 'at'), d[0] * k, d[1] * k)); changed(); }
 });
 $('scenes').append(...D.presets.map(p => el('button', { title: p.title, 'aria-label': `Start from ${p.title}`, onclick: () => open(p.state) }, el('img', { src: `../media/${p.name}.webp`, alt: '', loading: 'lazy' }))));
-$('things').append(...[...Object.keys(D.species), ...Object.keys(NEW)].map(k => el('button', { title: `Add ${k}`, onclick: () => add(k) }, el('img', { src: `../media/things/${k}.webp`, alt: '' }), k)));
+$('things').append(...shelf(add, 'things'));
 
 async function arrive() {
   const wanted = new URLSearchParams(location.search).get('scene'), preset = D.presets.find(p => p.name === wanted) || D.presets[0];

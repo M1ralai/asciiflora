@@ -60,6 +60,18 @@ def card(path, state):
     img.save(path + ".jpg", quality=86)
 
 
+MENU = ["flowers", "figures", "cards", "symbols", "sky", "water", "weather", "animals"]         # the order on the page
+FAR = {"angel": (-0.3, 0.6), "praying angel": (-0.2, 0.6), "angel with open arms": (-0.6, 0.86), "angel in flight": (-0.4, 0.84), "falling angel": (0.2, 0.8), "fallen angel": (0.4, 0.8),
+       "hooded figure": (0.3, 0.66), "falling feathers": (-3, 1), "full moon": (-3, 1.6), "crescent": (-3, 1.8), "sun": (-3, 1.6), "plain sun": (-3, 1.8),
+       "yin yang": (-1, 1.6), "hourglass": (-.5, 1.25), "compass": (-1, 1.3), "paper boat": (2.6, 1.5), "boat with a name": (2.4, 1.3), "white swan": (2.2, 1.5), "black swan": (2.2, 1.5),
+       "black and white swans": (2.2, 1.15), "a hand of cards": (.4, .95), "ring of cards": (-.5, .95), "a deck of tarot": (0, 1), "one firefly": (-1, 1.2), "heartbeat": (0, 1), "water": (1.5, 1), "still water": (1.5, 1),
+       "wall of tarot": (0, .8), "wall of playing cards": (0, .8)}
+
+
+def slug(name):
+    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+
+
 def pages(presets, bridge):
     """Pages that can be read without JavaScript, and what search engines ask for."""
     from PIL import Image
@@ -106,8 +118,9 @@ def build():
     from PIL import Image
 
     from asciiflora import __version__
-    from asciiflora.actors import ACTORS, describe
+    from asciiflora.actors import ACTORS, COLLECTIONS, Actor, describe
     from asciiflora.cli import _reference
+    from asciiflora.scene import LIKE
     shutil.rmtree(DIST, ignore_errors=True)
     shutil.copytree(os.path.join(HERE, "src"), DIST, ignore=shutil.ignore_patterns(".DS_Store"))
     shutil.copytree(os.path.join(HERE, "fonts"), os.path.join(DIST, "fonts"))
@@ -119,21 +132,37 @@ def build():
     with contextlib.redirect_stdout(out):
         _reference(True)
     ref = json.loads(out.getvalue())
-    ref["actors"] = {k: {**describe(v), "habit": dict(default=v.habit, help="")} for k, v in ACTORS.items()}      # cat and vase included
+    ref["actors"] = {k: {**describe(v), "habit": dict(default=v.habit, help="")} for k, v in ACTORS.items()}      # the shared plugins included
+    ref["paints"], ref["like"] = {k: list(v.paints) for k, v in ACTORS.items()}, LIKE
+    ref["common"] = list(describe(Actor))
+    ref["collections"] = [dict(name=k, title=COLLECTIONS[k]["title"], note=COLLECTIONS[k]["note"], things=[dict(label=n, file=slug(n), make=t) for n, t in COLLECTIONS[k]["things"].items()])
+                          for k in sorted(COLLECTIONS, key=lambda k: MENU.index(k) if k in MENU else 99)]
     flower = lambda **k: dict(dict(type="flower", at=[0, .3, 0], size=3.6, stem="none", entrance="still", face=[-.25, .55, .8]), **k)
     things = {name: flower(species=name) for name in ref["species"]}
     things["tulip"].update(face=[-.2, .93, .32], at=[0, -2.4, 0], size=4)
     things.update(
         butterfly=dict(type="butterfly", size=3.6, rest=.2), moth=dict(type="butterfly", kind_of="moth", size=3.6, rest=.2),
         fern=dict(type="fern", at=[-1.5, -4.4, 0], size=8.5, lean=2.4), leaf=dict(type="leaf", at=[-2, -3, 0], size=7.5, toward=[.5, .7, .4]),
-        branch=dict(type="branch", at=[-.6, -4.4, 0], size=3), petals=dict(type="petals", at=[0, 1, 0], size=1.5, count=6, spread=[3, 3]),
-        motes=dict(type="motes", size=.12, count=16, spread=[4, 4]), cat=dict(type="cat", at=[-.8, -.8, 0], size=3.1), vase=dict(type="vase", at=[0, -.2, 0], size=3))
+        branch=dict(type="branch", at=[-.6, -4.4, 0], size=3), cat=dict(type="cat", at=[-.8, -.8, 0], size=3.1), vase=dict(type="vase", at=[0, -.2, 0], size=3),
+        **{"falling petals": dict(type="petals", at=[0, 1, 0], size=1.5, count=6, spread=[3, 3]), "floating specks": dict(type="motes", size=.12, count=16, spread=[4, 4]),
+           "heartbeat": dict(COLLECTIONS["symbols"]["things"]["heartbeat"], size=3.4, width=9)})
+    for box in COLLECTIONS.values():
+        for name, table in box["things"].items():
+            things.setdefault(name, table)
     os.makedirs(os.path.join(DIST, "media", "things"))
     for name, a in things.items():
-        s = dict(piece=dict(width=1080, height=1080, seconds=6), look=dict(name="graphite", finish=dict(vignette=0.0, grain=0.0)), glyphs=dict(cell=[8, 14]),
-                 opening=dict(mode="none"), actor=[{"entrance": "still", **a} if name not in ("petals",) else {**a, "enter": [0, 6]}])
+        far = .86 if a["type"] == "card" else 1.0
+        if name in FAR:                                                              # moved to the middle, and as close as it fits
+            lift, far = FAR[name]
+            a = {k: v for k, v in a.items() if k != "enter"}
+            if "each" in a:
+                a["each"] = [{**e, "at": [e["at"][0], e["at"][1] + lift, *e["at"][2:]]} for e in a["each"]]
+            else:
+                a["at"] = [a["at"][0], a["at"][1] + lift, *a["at"][2:]]
+        s = dict(camera=dict(zoom=[far, far]), piece=dict(width=1080, height=1080, seconds=6), look=dict(name="graphite", finish=dict(vignette=0.0, grain=0.0)), glyphs=dict(cell=[8, 14]),
+                 opening=dict(mode="none"), actor=[{"entrance": "still", **a} if name != "falling petals" else {**a, "enter": [0, 6]}])
         pixels, w, h = bridge.draw(json.dumps(s), 3, 540)
-        Image.fromarray(pixels.reshape(h, w, 4)).convert("RGB").resize((160, 160), Image.LANCZOS).save(os.path.join(DIST, "media", "things", name + ".webp"), quality=80)
+        Image.fromarray(pixels.reshape(h, w, 4)).convert("RGB").resize((160, 160), Image.LANCZOS).save(os.path.join(DIST, "media", "things", slug(name) + ".webp"), quality=80)
     presets = []
     for name in ORDER:
         with open(os.path.join(ROOT, "examples", name, "piece.toml"), "rb") as f:

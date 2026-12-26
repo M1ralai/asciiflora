@@ -6,7 +6,7 @@ import math
 import numpy as np
 
 from ..mathx import TAU, ease, f32, sheet_normals, smooth, spline, tube, unit
-from .base import Actor, actor, param
+from .base import Actor, actor, add_collection, param
 
 OUTLINES = {
     "butterfly": ([(.04, .10), (.22, .46), (.55, .84), (.92, 1.02), (1.05, .94), (.98, .66), (.86, .36), (.70, .10), (.40, .02), (.05, -.02)],
@@ -18,6 +18,7 @@ OUTLINES = {
 
 @actor("butterfly")
 class Butterfly(Actor):
+    paints = ("wing", "body")
     kind_of: str = param("butterfly", "wing outline and pattern", tuple(OUTLINES))
     head: list = param([.1, 1, .05], "direction of the head")
     up: list = param([.15, .1, 1], "direction of the back; z towards the viewer shows the open wings")
@@ -113,6 +114,7 @@ class Butterfly(Actor):
 
 @actor("motes")
 class Motes(Actor):
+    paints = ("mote",)
     count: int = param(14, "floating specks. More than 30 starts to look like a screensaver")
     spread: list = param([4.5, 8], "[x, y] scatter around at")
     drift: float = param(.12, "upward speed")
@@ -132,3 +134,10 @@ class Motes(Actor):
         q = c[keep][:, None] + ball[None] * (self.size * k[keep])[:, None, None]
         if len(q):
             scene.add(f32(q), ball, "mote", np.broadcast_to(k[keep][:, None], q.shape[:2]))
+
+
+add_collection("animals", {
+    "butterfly": dict(type="butterfly", size=2.0, at=[1, 3, 1.4], head=[.3, .9, .1], rest=.25, come_from=[7, 9, 3], enter=[1.5, 4.5]),
+    "moth": dict(type="butterfly", kind_of="moth", size=2.2, at=[-1, 3, 1.4], head=[-.25, .92, .1], rest=.2, breathe=.4, tempo=.16, enter=[1.5, 4.5]),
+}, "Animals", "small company")
+add_collection("weather", {"floating specks": dict(type="motes", size=.05, count=14, enter=[1, 4])}, "Weather", "skies and backgrounds that move")

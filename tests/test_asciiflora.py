@@ -1,4 +1,5 @@
 import glob
+import json
 import os
 import re
 import tempfile
@@ -6,12 +7,12 @@ import unittest
 
 import numpy as np
 
-from asciiflora.actors import ACTORS
+from asciiflora.actors import ACTORS, COLLECTIONS
 from asciiflora.actors.flora import SHAPE, SPECIES
 from asciiflora.cli import main
 from asciiflora.glyphs import SETS
 from asciiflora.looks import LOOKS
-from asciiflora.piece import Piece, PieceError
+from asciiflora.piece import Piece, PieceError, load_plugin
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SMALL = '[piece]\nseconds = 4\nwidth = 216\nheight = 384\n[opening]\nmode = "none"\n'
@@ -205,6 +206,33 @@ class Engine(unittest.TestCase):
         self.assertFalse(hasattr(a, "now"))
         self.assertNotEqual(b.now(2.5), {})
 
+    def test_one_thing_becomes_another(self):
+        text = SMALL.replace("seconds = 4", "seconds = 9") + FLOWER + (
+            'size = 2\n[[actor.then]]\ntime = [2, 4]\ninto = { type = "butterfly", size = 3 }\n[[actor.then]]\ntime = [4.2, 5]\nsize = 4\n'
+            '[[actor.then]]\ntime = [6, 7]\ninto = { type = "leaf", size = 5 }\n')
+        p = piece(text)
+        a = p.actors[0]
+        self.assertEqual([p.stage_of(a, t)[0].kind for t in (1, 3, 4, 5.9, 7, 8)], ["flower", "flower", "butterfly", "butterfly", "leaf", "leaf"])
+        self.assertAlmostEqual(p._at(p.stage_of(a, 5.5)[0], 5.5, {}).size, 4)                       # the event belongs to the butterfly
+        for t in (1.9, 2.1, 3, 3.9, 4.1, 6.5, 7.1):
+            self.assertGreater(drawn(p, t), 30, t)
+        fresh = piece(text)                                                                         # no memory: a frame alone equals a frame in a row
+        self.assertTrue(np.array_equal(p.frame(3), fresh.frame(3)))
+        for bad in ('into = { size = 3 }', 'into = { type = "dragon" }', 'into = { type = "leaf", places = [[0, 1]] }', 'into = { type = "leaf" }\nsize = 3'):
+            with self.subTest(bad), self.assertRaises(PieceError):
+                piece(SMALL + FLOWER + f"[[actor.then]]\ntime = [2, 3]\n{bad}\n")
+        with self.assertRaises(PieceError):                                                         # two changes at once
+            piece(SMALL + FLOWER + '[[actor.then]]\ntime = [1, 3]\ninto = { type = "leaf" }\n[[actor.then]]\ntime = [2, 4]\ninto = { type = "fern" }\n')
+
+    def test_every_collection_item_draws(self):
+        for path in sorted(glob.glob(os.path.join(ROOT, "plugins", "*.py"))):
+            load_plugin(path)
+        value = lambda v: "{ " + ", ".join(f"{k} = {value(x)}" for k, x in v.items()) + " }" if isinstance(v, dict) else "[" + ", ".join(map(value, v)) + "]" if isinstance(v, list) else json.dumps(v)
+        for name, box in COLLECTIONS.items():
+            for label, table in box["things"].items():
+                with self.subTest(f"{name}: {label}"):
+                    self.assertGreater(drawn(piece(f"actor = [{value({**table, 'entrance': 'still'})}]\n" + SMALL), 3), 3)
+
     def test_scroll(self):
         calm = SMALL + "[look.finish]\ngrain = 0.0\nvignette = 0.0\n"
         text = calm + '[[actor]]\ntype = "flower"\nsize = 1\nentrance = "still"\nstem = "none"\n'
@@ -278,7 +306,8 @@ class Engine(unittest.TestCase):
             for setting in re.findall(r"`(\w+ = [^`]+)`", code.split("`then`", 1)[1]):
                 with self.subTest(words, setting=setting):
                     if "x, y" not in setting and not setting.startswith(("back", "ease", "root")):
-                        piece(SMALL + FLOWER + "[[actor.then]]\ntime = [2, 3]\n" + setting)
+                        thing = '[[actor]]\ntype = "figure"\n' if "figure" in code else FLOWER
+                        piece(SMALL.replace("seconds = 4", 'seconds = 4\nplugins = ["figures.py"]') + thing + "[[actor.then]]\ntime = [2, 3]\n" + setting)
         with open(os.path.join(ROOT, "llms.txt"), encoding="utf-8") as f:
             blocks += re.findall(r"```toml\n(.*?)```", f.read(), re.S)
         with open(os.path.join(ROOT, "docs", "FLOWERS.md"), encoding="utf-8") as f:
@@ -286,7 +315,14 @@ class Engine(unittest.TestCase):
                 with self.subTest(block):
                     drawn(piece(SMALL + (block if "[[actor]]" in block else FLOWER + block)))
         with open(os.path.join(ROOT, "docs", "EXTENDING.md"), encoding="utf-8") as f:
-            block = re.findall(r"```python\n(add_.*?)```", f.read(), re.S)[0]
+            text_ = f.read()
+        block = re.findall(r"```python\n(add_.*?)```", text_, re.S)[0]
+        coin = next(b for b in re.findall(r"```python\n(.*?)```", text_, re.S) if "class Coin" in b)
+        self.assertGreater(drawn(piece(text.replace("moon", "coin") + '[[actor]]\ntype = "coin"\nyaw = 40\nentrance = "still"\n', {"coin.py": coin})), 50)
+        with open(os.path.join(ROOT, "docs", "COLLECTIONS.md"), encoding="utf-8") as f:
+            first, *others = re.findall(r"```toml\n(.*?)```", f.read(), re.S)
+        for block_ in others:
+            self.assertGreater(drawn(piece(first.split("[[actor]]")[0] + block_), 3), 20)
         piece(text.replace("moon", "adds") + FLOWER + 'species = "starflower"\n', {"adds.py": "from asciiflora.extend import *\n" + block})
 
     def test_plugin_from_the_docs_works(self):

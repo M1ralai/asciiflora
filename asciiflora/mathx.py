@@ -107,6 +107,17 @@ def ellipsoid(radii, n):
     return ball * f32(radii), unit(ball / f32(radii))
 
 
+LAMP = f32([-.55, .62, .56]) / math.sqrt(.55 ** 2 + .62 ** 2 + .56 ** 2)
+_AWAY = f32([0, 0, 1]) - LAMP * LAMP[2]
+_AWAY = _AWAY / np.linalg.norm(_AWAY)
+
+
+def shine(level):
+    """Normals for something painted or glowing: it looks as bright as level (0..1) wherever it stands, not as its shape would catch the light."""
+    k = np.clip(f32(level), 0, 1)[..., None]
+    return f32(LAMP * k + _AWAY * np.sqrt(1 - k * k))
+
+
 def blur(a, r):
     """Two-pass box blur over the first two axes."""
     if r < 1:

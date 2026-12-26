@@ -94,6 +94,19 @@ tip = 0.8
 
 Bouquets, stems, leaves, new species and colours for a single flower: [docs/FLOWERS.md](docs/FLOWERS.md).
 
+## More than flowers
+
+Angels with bones you can pose, tarot and playing cards, moon and sun, swans and paper boats on moving water, snow, rain, fireflies,
+a heartbeat, a compass, an hourglass. And any of them can turn into any other:
+
+```toml
+[[actor.then]]
+time = [4, 6]
+into = { type = "card", arcana = "the lovers", size = 5.6 }
+```
+
+All collections: [docs/COLLECTIONS.md](docs/COLLECTIONS.md).
+
 ## Characters
 
 Choose the default set, or a different one for each part of the plant.
@@ -122,9 +135,9 @@ A look holds the ground, inks, light and finish. Subjects never contain colours,
 
 ## Extend
 
-A cat, a lantern, a guitar? Any subject can be added as one small Python file, and so can species, looks and glyph sets. `plugin new`
+A lantern, a guitar, a lighthouse? Any subject can be added as one small Python file, and so can species, looks and glyph sets. `plugin new`
 writes a working start, `plugin test` finds mistakes and draws a preview. AI agents get the full recipe in
-[docs/EXTENDING.md](docs/EXTENDING.md). Shared plugins, a vase and a cat so far, live in [plugins/](plugins).
+[docs/EXTENDING.md](docs/EXTENDING.md). Shared plugins live in [plugins/](plugins).
 
 Fonts come from your system, so pieces differ slightly between macOS, Windows and Linux. Pass a font file in `glyphs.font`
 for identical results.

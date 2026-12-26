@@ -4,6 +4,7 @@ and writes it as TOML. It runs in the browser (Pyodide) and in site/build.py.
 What arrives here may come from a stranger's link, so `clean` limits everything that could make a drawing endless.
 """
 import copy
+import glob
 import json
 import math
 import os
@@ -14,12 +15,13 @@ from collections import OrderedDict
 import numpy as np
 
 from asciiflora import fonts
+from asciiflora.actors import ACTORS, describe
 from asciiflora.actors.flora import SPECIES
 from asciiflora.piece import Piece, load_plugin
 
-PLUGINS = {"cat": "cat.py", "vase": "vase.py"}                         # actor type -> the shared plugin that brings it
+PLUGINS = {}                                                           # actor type -> the shared plugin that brings it
 SIZES = {(1080, 1920), (1080, 1350), (1080, 1080), (1920, 1080)}
-LIMITS = dict(leaves=12, count=60, pairs=40, rings=12, petals=140, stamens=200, seconds=30, size=200, fps=30, zoom=6)
+LIMITS = dict(leaves=12, count=400, pairs=40, rings=12, petals=140, stamens=200, seconds=30, size=200, fps=30, zoom=6)
 
 
 def use_fonts(folder):
@@ -33,13 +35,15 @@ def use_fonts(folder):
 
 def start(font_folder, plugin_folder):
     use_fonts(font_folder)
-    for name in PLUGINS.values():                                      # once: every later piece knows cats and vases
-        load_plugin(os.path.join(plugin_folder, name))
+    for path in sorted(glob.glob(os.path.join(plugin_folder, "*.py"))):      # once: every later piece knows them all
+        known = set(ACTORS)
+        load_plugin(path)
+        PLUGINS.update({kind: os.path.basename(path) for kind in ACTORS if kind not in known})
 
 
 # ---------- a piece from a link ----------
 def _walk(v, key="", depth=0):
-    if depth > 8:
+    if depth > 12:
         raise ValueError("this link is nested too deeply")
     if isinstance(v, dict):
         if len(v) > 60:
@@ -60,6 +64,26 @@ def _walk(v, key="", depth=0):
     raise ValueError(f"{key} cannot be read")
 
 
+def _bound(x, kind):
+    """Keep the numbers of one thing, and of its events, within what this kind of thing allows. -> every type it uses, for the plugins"""
+    kinds, doc = [kind], describe(ACTORS[kind]) if kind in ACTORS else {}
+    events = x.get("then", [])
+    if not isinstance(events, list) or not all(isinstance(e, dict) for e in events):
+        raise ValueError("then must be a list of events")
+    if len(events) > 24:
+        raise ValueError("24 events for one thing are the most this page draws")
+    for box in (x, *events):
+        for k, v in box.items():
+            if isinstance(v, (int, float)) and not isinstance(v, bool):
+                lo, hi = doc.get(k, {}).get("limits") or ((.01, 20) if k == "size" else (0, 60) if k == "count" else (-math.inf, math.inf))
+                box[k] = max(lo, min(hi, v))
+    for e in events:
+        if isinstance(e.get("into"), dict):
+            kinds += _bound(e["into"], str(e["into"].get("type")))
+            doc = {k: v for k, v in doc.items() if k in describe(ACTORS["petals"])}      # later events may belong to the new thing
+    return kinds
+
+
 def clean(state):
     """A copy that is safe to draw. The engine itself checks names, types and ranges."""
     if not isinstance(state, dict):
@@ -74,19 +98,18 @@ def clean(state):
     actors = s.get("actor", [])
     if not isinstance(actors, list) or not all(isinstance(a, dict) for a in actors):
         raise ValueError("actor must be a list")
-    total = 0
+    total, kinds = 0, []
     for a in actors:
         n = max(len(a.get("places", [])), len(a.get("each", [])), 1)
         for x in (a, *a.get("each", [])):
-            if isinstance(x.get("size"), (int, float)):
-                x["size"] = max(.01, min(20, x["size"]))
+            kinds += _bound(x, str(a.get("type")))
         total += n
         if total > 24:
             raise ValueError("24 things in one piece are the most this page draws")
-    used = [PLUGINS[t] for t in dict.fromkeys(a.get("type") for a in actors) if t in PLUGINS]
+    used = [PLUGINS[t] for t in kinds if t in PLUGINS]
     p.pop("plugins", None)
     if used:
-        p["plugins"] = used
+        p["plugins"] = list(dict.fromkeys(used))
     if len(s.get("caption", [])) > 6:
         raise ValueError("6 captions are the most this page draws")
     g = s.get("glyphs", {})
@@ -204,7 +227,11 @@ def handles(state_json, t, width):
     t = p.moment(t)
     view, out = p.view(t), []
     for a, (i, j) in zip(p.actors, p.source):
-        a = p._at(a, t, {})
+        a, stage = p.stage_of(a, t)
+        change, when = a.change, t
+        if change and t > change["start"]:                            # on its way to something else: the nearer of the two
+            a, stage, when = (change["then"], stage + 1, change["end"]) if 2 * t > change["start"] + change["end"] else (a, stage, change["start"])
+        a = p._at(a, when, {})
         points = dict(at=a.at)
         if getattr(a, "tie", None):
             points["tie"] = a.tie
@@ -215,11 +242,16 @@ def handles(state_json, t, width):
             step = np.array([[x[1] - x[0], x[2] - x[0]], [y[1] - y[0], y[2] - y[0]]], float)
             back = np.linalg.inv(step) if abs(np.linalg.det(step)) > 1e-9 else np.zeros((2, 2))
             middle = at
-            if name == "at" and hasattr(a, "face"):                   # an upright blossom sits above the point that holds it
+            if name == "at" and a.kind == "flower":                   # an upright blossom sits above the point that holds it
                 face = np.asarray(a.gaze(), np.float32)
                 lift = .55 * a.size * max(0.0, math.cos(float(np.max(a.shape.get("open") or SPECIES[a.species]["open"]))))
                 middle = at + face / max(float(np.linalg.norm(face)), 1e-6) * lift
             cx, cy, _ = view.project(np.asarray([middle], np.float32))
-            out.append(dict(i=i, j=j, point=name, cx=float(cx[0] / view.w), cy=float(cy[0] / view.h), at=[float(v) for v in at], x=float(x[0]), y=float(y[0]), size=float(a.size), angle=float(a.angle),
+            bones = {}
+            if name == "at" and hasattr(a, "joints"):
+                for bone, (foot, tip, sign) in a.joints(when).items():
+                    bx, by, _ = view.project(np.asarray([foot, tip], np.float32))
+                    bones[bone] = [float(bx[0] / view.w), float(by[0] / view.h), float(bx[1] / view.w), float(by[1] / view.h), sign]
+            out.append(dict(i=i, j=j, stage=stage, bones=bones, point=name, cx=float(cx[0] / view.w), cy=float(cy[0] / view.h), at=[float(v) for v in at], x=float(x[0]), y=float(y[0]), size=float(a.size), angle=float(a.angle),
                             unit=float(np.hypot(step[0, 0], step[1, 0] * view.h / view.w)), back=back.ravel().tolist()))
     return json.dumps(out)

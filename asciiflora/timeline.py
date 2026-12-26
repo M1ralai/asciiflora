@@ -18,7 +18,8 @@ EASES = {
     "spring": lambda u: 0.0 if u <= 0 else 1.0 if u >= 1 else 1 - (1 - u) ** 2 * math.exp(-3 * u) * math.cos(5.5 * math.pi * u),
 }
 OWN = dict(time="[start, end] in seconds, or one number for a change of one second", back="true = go there and return within the time",
-           ease="soft, linear, snap or spring")
+           ease="soft, linear, snap or spring",
+           into="{ type = \"...\", ... } the actor turns into another one, letter by letter. Everything after this event belongs to the new one")
 FIXED = ("seed", "enter", "entrance", "alive")
 
 

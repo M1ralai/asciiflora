@@ -9,7 +9,7 @@ import math
 
 import numpy as np
 
-from .mathx import blur, f32, unit
+from .mathx import blur, f32, shine, unit
 
 MATERIALS = ["petal", "petal_alt", "core", "stem", "leaf", "wing", "body", "mote"]
 LIKE = {}          # material added by a plugin -> built-in material whose colours and characters it borrows
@@ -41,6 +41,7 @@ class Scene:
         self.move = None                                              # (points, normals, material) -> moved points and normals (actor.motion)
         self.reveal = 1.0                                             # below 1 only this share of the actor has surfaced
         self.patch = (.06, .10)                                       # size of one character in world units
+        self.ink = False                                              # True = the look prints dark characters on paper
         self.skin = {}                                                # material -> private variant of the actor being drawn
 
     @property
@@ -69,6 +70,14 @@ class Scene:
             pos, nrm, tone = pos[keep], nrm[keep], tone[keep]
         if len(pos):
             self.parts.append((f32(pos), f32(nrm), tone, np.full(len(pos), self.index[self.skin.get(material, material)], np.int16)))
+
+    def glow(self, level, on=None):
+        """Normals and tone of something that must be seen against the ground, 0..1: bright in the dark, dark on paper. For snow, stars, thin lines.
+
+        scene.add(points, *scene.glow(.8, "petal")) does it in one step."""
+        level = np.clip(f32(level), 0, 1)
+        level = 1 - level if self.ink else level
+        return (shine(level), level) if on is None else (shine(level), on, level)
 
     def project(self, pos):
         """World points -> x, y in raster pixels and the distance from the camera."""

@@ -1,7 +1,7 @@
 # asciiflora
 
 > Open source Python engine that makes ASCII art flower videos (MP4). A person describes a feeling, an AI agent writes a small
-> piece.toml, and the engine draws flowers, ferns, butterflies and moths out of text characters. No images, models or API keys needed.
+> piece.toml, and the engine draws flowers, butterflies, angels, tarot cards, moons and swans out of text characters. No images, models or API keys needed.
 
 Use it for: ASCII or text art flower videos, a flower made of someone's own words, animated botanical gifts and greetings,
 vertical social videos, website background loops. Not for: converting existing photos or videos to ASCII.
@@ -13,6 +13,7 @@ Needs Python 3.11+, numpy, Pillow and ffmpeg. MIT licensed.
 - [AGENTS.md](AGENTS.md): setup and step by step workflow for agents, start here
 - [docs/TASTE.md](docs/TASTE.md): design rules for light, composition, type and timing
 - [docs/FLOWERS.md](docs/FLOWERS.md): several flowers, bouquets, stems, changing any part of a flower, how things arrive, move, and change later
+- [docs/COLLECTIONS.md](docs/COLLECTIONS.md): figures, cards, symbols, sky, water, weather, and how one thing turns into another (`into`)
 - [docs/EXTENDING.md](docs/EXTENDING.md): writing plugins for new subjects, with helper table, rules and a full example
 - [README.md](README.md): overview, commands and pictures
 

@@ -100,7 +100,11 @@ def _run(args):
 
 
 def _reference(as_json, only=None):
-    from .actors import ACTORS, REPEAT, describe
+    import glob
+    from .piece import load_plugin
+    for path in sorted(glob.glob(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "plugins", "*.py"))):      # the shared ones
+        load_plugin(path)
+    from .actors import ACTORS, COLLECTIONS, REPEAT, describe
     from . import timeline
     from .actors.base import MOTION
     from .actors.flora import SHAPE, SPECIES
@@ -120,12 +124,19 @@ def _reference(as_json, only=None):
             for k, v in SPECIES[only].items():
                 print(f"  {k:<14} {json.dumps(v):<16} {SHAPE[k][1]}")
             return 0
+        if only in COLLECTIONS:
+            inline = lambda v: "{ " + ", ".join(f"{k} = {inline(x)}" for k, x in v.items()) + " }" if isinstance(v, dict) else "[" + ", ".join(map(inline, v)) + "]" if isinstance(v, list) else json.dumps(v, ensure_ascii=False)
+            print(f"{COLLECTIONS[only]['title']}: {COLLECTIONS[only]['note']}. Write each as [[actor]], or behind into =")
+            for label, table in COLLECTIONS[only]["things"].items():
+                print(f"  {label:<26} {inline(table)}")
+            if only not in ACTORS:
+                return 0
         if only in ACTORS:
             ref["actors"], ref["sections"] = {only: ref["actors"][only]}, {}
         elif only in SECTIONS:
             ref["sections"], ref["actors"] = {only: ref["sections"][only]}, {}
         else:
-            raise ValueError(f"{only!r} is not an actor, section or species: {', '.join((*ACTORS, *SECTIONS, *SPECIES))}")
+            raise ValueError(f"{only!r} is not an actor, collection, section or species: {', '.join((*ACTORS, *COLLECTIONS, *SECTIONS, *SPECIES))}")
     if as_json:
         print(json.dumps(ref, indent=1, ensure_ascii=False))
         return 0

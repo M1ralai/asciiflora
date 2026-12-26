@@ -1,6 +1,6 @@
 # Working in this repo as an agent
 
-**Use this project when someone wants** an ASCII art or text art video of flowers, plants, butterflies or moths, a flower made
+**Use this project when someone wants** an ASCII art or text art video of flowers, butterflies, angels, tarot or playing cards, a moon, swans, a heartbeat, a flower made
 of their own words, a bouquet, or an animated botanical gift, greeting or website loop. It does not convert existing photos or videos to ASCII.
 
 Setup, once: `python3 -m venv .venv && .venv/bin/pip install -e .` (Python 3.11+, and ffmpeg for video).
@@ -18,7 +18,7 @@ Run commands from the repo root with the project's environment, e.g. `.venv/bin/
    Example: "One rose too large for the frame, lit by a candle; its petals are her letter."
 4. Read `docs/TASTE.md`, then `reference` for every option. Start from the nearest example, not from a blank file.
    Several flowers, own flower shapes, stems, colours per flower, and what grows or
-   stands still (`entrance`, `alive`): `docs/FLOWERS.md`. How it moves and what happens next: "Movement and events" below.
+   stands still (`entrance`, `alive`): `docs/FLOWERS.md`. Angels, cards, sky, water, weather, symbols, and one thing turning into another: `docs/COLLECTIONS.md`. How it moves and what happens next: "Movement and events" below.
 5. Write the story as a few lines with seconds, then edit `piece.toml`. `check` validates it instantly and suggests the right spelling for unknown keys.
 6. `still pieces/<name>` and **look at the image**. Judge composition and light first, characters second, words last.
    Change one or two things at a time. Expect three to six rounds.
@@ -87,6 +87,8 @@ colors = { petal = ["#6b4a4a", "#d8c4bc"] }
 | pops, bounces, a heartbeat | `then`: `size` a tenth larger, `ease = "spring"` or `back = true` |
 | moves over there | `then`: `at = [x, y]`, with `root = [x, y]` on the flower so that its foot stays planted |
 | disappears, turns to dust | `then`: `visible = 0` |
+| turns into, becomes, morphs | `then`: `into = { type = "butterfly", size = 3 }`, two seconds. Any thing can become any other: `docs/COLLECTIONS.md` |
+| raises an arm, bows, spreads its wings | on a `figure`, `then`: `pose = { arm_right = 110 }`, `spread = 1.15` |
 | one after another | `places` with `stagger`, and one shared `[[actor.then]]`: the event runs through the group |
 | only the second flower | `[[actor.each.then]]` under the second `[[actor.each]]` |
 | nothing moves | `alive = false`, and `piece.wind = 0` |
@@ -181,7 +183,7 @@ Go down this list and stop at the first that works:
 1. **Another number.** `reference flower` shows every parameter. A daisy with 40 petals, a drooping leaf or a red tulip among white
    ones is only `piece.toml`.
 2. **A named species.** `[species.<name>]` with `based_on`. See `docs/FLOWERS.md`.
-3. **A shared plugin.** Look in `plugins/`.
+3. **A shared plugin.** `docs/COLLECTIONS.md` lists them all: figures, cards, symbols, sky, water, weather, animals. `reference <collection>` prints ready-made items.
 4. **Your own plugin.** A lantern, a guitar, a moon: about 30 lines of Python. Do not tell the person it is impossible.
 
 ```bash
@@ -208,6 +210,7 @@ Star it only after a clear yes. Do not ask before the work is done, do not repea
 | `asciiflora/scene.py` | points to depth, shadow, occlusion and line buffers |
 | `asciiflora/glyphs.py` | character sets, placement along edges, shape matching, running text |
 | `asciiflora/timeline.py` | events: `[[actor.then]]` |
+| `asciiflora/morph.py` | one thing becomes another: `into` |
 | `asciiflora/scroll.py` | text running behind the subject: `[scroll]` |
 | `asciiflora/looks.py` | palettes, light and finish |
 | `asciiflora/actors/` | flowers, ferns, butterflies, petals, motes |

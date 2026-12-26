@@ -13,7 +13,7 @@ import tomllib
 import numpy as np
 from PIL import Image, ImageDraw
 
-from . import timeline
+from . import morph, timeline
 from .actors import ACTORS, REPEAT, Stage, check_keys, describe
 from .actors.flora import SHAPE, SPECIES
 from .fonts import font
@@ -219,6 +219,8 @@ class Piece:
                 self._position(v, at)
             if doc[k].get("choices") and v not in doc[k]["choices"] and not (k == "species" and v in self.species):
                 raise PieceError(f"{at}: {v!r} is not one of {', '.join((*doc[k]['choices'], *(self.species if k == 'species' else ())))}")
+            if doc[k].get("limits") and not doc[k]["limits"][0] <= v <= doc[k]["limits"][1]:
+                raise PieceError(f"{at} must be between {doc[k]['limits'][0]} and {doc[k]['limits'][1]}, got {v!r}")
             if doc[k].get("keys"):
                 out[k] = self._keys(v, doc[k]["keys"], at)
         _colours(out.get("colors", {}), f"{where}.colors", MATERIALS)
@@ -285,6 +287,10 @@ class Piece:
     def _actor(self, kind, doc, f, group, j, where):
         skin, g = {}, self.glyphs["materials"]
         colours, chars, then = f.pop("colors"), f.pop("glyphs"), f.pop("then")
+        try:
+            then, change, later = morph.split(then, where)
+        except ValueError as e:
+            raise PieceError(str(e)) from None
         if f.get("species") in self.species:
             f["shape"] = {**self.species[f["species"]], **f.get("shape", {})}
             f["species"] = doc["species"]["default"]
@@ -315,7 +321,62 @@ class Piece:
         if events:
             a.now = lambda t: timeline.values(events, f, doc, stops, t)
             a.pose = lambda now: build(timeline.apply(f, now))
+        a.change = change and self._change(a, change, later, doc, f, group, j, where)
         return a
+
+    def _change(self, a, change, later, doc, f, group, j, where):
+        """The thing that this one becomes, and what happens to it afterwards."""
+        start, end = change["time"]
+        if change["ease"] not in timeline.EASES:
+            raise PieceError(f"{where}: ease {change['ease']!r} is not one of {', '.join(timeline.EASES)}")
+        into = dict(change["into"])
+        kind = into.pop("type")
+        where = f"{where} into {kind}"
+        if kind not in ACTORS:
+            raise PieceError(f"{where}: type is not one of {', '.join(ACTORS)}")
+        for k in ("places", "each", "stagger", "vary", "then"):
+            if k in into:
+                raise PieceError(f"{where}: {k} does not belong inside into. Later events are [[actor.then]] blocks of their own")
+        for e in later:
+            if isinstance(e, dict) and "into" in e and isinstance(e.get("time"), list) and e["time"] and e["time"][0] < end:
+                raise PieceError(f"{where}: the next change starts at {e['time'][0]:g} s, before this one has ended at {end:g} s")
+        own = describe(ACTORS[kind])
+        g = {**{k: copy.deepcopy(d) for k, (d, _) in REPEAT.items() if k in ("colors", "glyphs")}, **self._fields(into, own, where)}
+        now = a.now(start) if hasattr(a, "now") else {}
+        g.setdefault("at", list(now.get(("at",), f.get("at", doc["at"]["default"]))))
+        g.setdefault("seed", f.get("seed", 1))
+        g.setdefault("entrance", "still")
+        g.setdefault("enter", [start - 1.0, start])
+        return dict(start=start, end=end, ease=timeline.EASES[change["ease"]], then=self._actor(kind, own, {**g, "then": later}, group, j, where), seed=[self.piece["seed"], g["seed"], j])
+
+    @staticmethod
+    def stage_of(a, t):
+        """-> the thing that is on screen, or that is about to go, and how many times it has changed before."""
+        n = 0
+        while a.change and t >= a.change["end"]:
+            a, n = a.change["then"], n + 1
+        return a, n
+
+    def _show(self, scene, a, t, palette):
+        a, _ = self.stage_of(a, t)
+        change = a.change if a.change and t > a.change["start"] else None
+        if not change:
+            a = self._at(a, t, palette)
+            scene.skin = a.skin
+            return a.show(scene, t)
+        ends = [(a, change["start"]), (change["then"], change["end"])]
+        if "pairs" not in change:                          # only a shortcut: the pairs depend on the piece alone
+            drawn = []
+            for x, when in ends:
+                x, s = self._at(x, when, palette), self.view(when)
+                s.patch, s.skin = scene.patch, x.skin
+                x.show(s, when)
+                drawn.append(s)
+            change["pairs"] = morph.pair(drawn[0].parts, drawn[1].parts, *drawn, change["seed"])
+        for x, when in ends:
+            self._at(x, when, palette)                     # their colours
+        if change["pairs"]:
+            morph.travel(scene, change["pairs"], change["ease"]((t - change["start"]) / (change["end"] - change["start"])))
 
     def _at(self, a, t, palette):
         """The actor with its events applied. A changed actor is built anew, so it needs no memory of earlier frames."""
@@ -351,7 +412,9 @@ class Piece:
         go = lambda pair: lerp(pair[0], pair[1], k)
         ctr = c["center"] if not c["center_to"] else [lerp(a, b, k) for a, b in zip(c["center"], c["center_to"])]
         w, h = self.type.sub
-        return Scene(w, h, math.radians(go(c["yaw"])), math.radians(go(c["tilt"])), go(c["zoom"]), (*ctr, 0), names=self.names)
+        scene = Scene(w, h, math.radians(go(c["yaw"])), math.radians(go(c["tilt"])), go(c["zoom"]), (*ctr, 0), names=self.names)
+        scene.ink = self.look["mode"] == "ink"
+        return scene
 
     def frame(self, t, stats=None):
         t = self.moment(t)
@@ -360,9 +423,7 @@ class Piece:
         scene.patch = (self.type.cw / 2 / w * 10, self.type.ch / 2 / w * 10)
         palette = dict(self.look["materials"])
         for a in self.actors:
-            a = self._at(a, t, palette)
-            scene.skin = a.skin
-            a.show(scene, t)
+            self._show(scene, a, t, palette)
         b = scene.resolve(self.look["light"])
         density, colour = self._tone(b, palette)
 
