@@ -6,6 +6,7 @@
 import contextlib
 import functools
 import glob
+import hashlib
 import html
 import http.server
 import io
@@ -179,12 +180,32 @@ def build():
     with open(os.path.join(DIST, "assets", "data.js"), "w", encoding="utf-8") as f:
         f.write("// Written by site/build.py from the engine itself.\nexport default " + json.dumps(dict(version=__version__, presets=presets, **ref), ensure_ascii=False) + ";\n")
     pages(presets, bridge)
-    with zipfile.ZipFile(os.path.join(DIST, "engine.zip"), "w", zipfile.ZIP_DEFLATED) as z:
+    with zipfile.ZipFile(os.path.join(DIST, "assets", "engine.zip"), "w", zipfile.ZIP_DEFLATED) as z:
         for path in sorted(glob.glob(os.path.join(ROOT, "asciiflora", "**", "*.py"), recursive=True) + glob.glob(os.path.join(ROOT, "plugins", "*.py"))):
             z.write(path, os.path.relpath(path, ROOT))
         z.write(os.path.join(HERE, "bridge.py"), "bridge.py")
+    stamp()
     size = sum(os.path.getsize(p) for p in glob.glob(os.path.join(DIST, "**"), recursive=True) if os.path.isfile(p))
     print(f"site/dist: {size / 1e6:.1f} MB")
+
+
+def stamp():
+    """Put the content of the site into its addresses, so that no browser mixes a new page with files it kept from the last one."""
+    files = lambda *kinds: sorted(p for k in kinds for p in glob.glob(os.path.join(DIST, "**", "*." + k), recursive=True))
+    all_ = hashlib.sha256()
+    for path in files("html", "js", "css", "zip", "webp", "mp4", "jpg"):
+        with open(path, "rb") as f:
+            all_.update(f.read())
+    version = all_.hexdigest()[:10]
+    for path in files("html", "js"):
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+        text = re.sub(r"(?<!\.com/)\bmedia/[^\"'`\s]+\.(?:webp|mp4|jpg)\b", lambda m: f"{m[0]}?v={version}", text)       # links from other sites keep their address
+        if path.endswith(".html"):
+            text = re.sub(r"\bassets/(?=\w+\.(?:js|css))", f"assets-{version}/", text)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+    os.rename(os.path.join(DIST, "assets"), os.path.join(DIST, f"assets-{version}"))
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):

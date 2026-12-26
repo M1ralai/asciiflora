@@ -8,7 +8,7 @@ let bridge;
 
 const ready = (async () => {
   say('fetching the engine');
-  const files = Promise.all(['engine.zip', ...['DejaVuSansMono', 'DejaVuSansMono-Bold', 'InstrumentSerif-Regular', 'InstrumentSerif-Italic'].map(f => `fonts/${f}.ttf`)].map(get));
+  const files = Promise.all([new URL('./engine.zip', import.meta.url), ...['DejaVuSansMono', 'DejaVuSansMono-Bold', 'InstrumentSerif-Regular', 'InstrumentSerif-Italic'].map(f => `fonts/${f}.ttf`)].map(get));
   const py = await loadPyodide({ packages: ['numpy', 'pillow'], stdout() {} });          // fetched side by side
   say('casting type');
   const [zip, ...fonts] = await files;
