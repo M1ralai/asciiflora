@@ -123,9 +123,9 @@ input[type=checkbox] { accent-color: var(--ink); width: 15px; height: 15px; marg
 .colours input::-webkit-color-swatch { border: 0; border-radius: 1px }
 .pad { width: 92px; height: 92px; border: 1px solid var(--rule); border-radius: 50%; background: var(--sheet); position: relative; touch-action: none; cursor: crosshair }
 .pad i { position: absolute; width: 13px; height: 13px; border-radius: 50%; background: var(--ink); transform: translate(-50%, -50%) }
-.looks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px }
+.looks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin: 8px 0 }
 .looks button { border: 1px solid var(--rule); padding: 0; height: 42px; display: flex; align-items: flex-end; justify-content: center; gap: 2px; border-radius: 2px }
-.looks button i { width: 9px; height: 20px; margin-bottom: 7px; border-radius: 9px 9px 0 0 }
+.looks button i { width: 9px; height: 22px; margin-bottom: 7px; border-radius: 9px 9px 0 0 }
 .looks button[aria-pressed=true] { outline: 2px solid var(--red); outline-offset: 1px }
 .chips { display: flex; flex-wrap: wrap; gap: 5px }
 .chips button { border: 1px solid var(--rule); background: none; border-radius: 2px; min-height: 26px; padding: 0 8px }
@@ -237,6 +237,12 @@ blockquote { margin: 0; padding: 0 0 0 14px; border-left: 3px solid var(--red); 
 .prompts { max-width: 66ch; margin-bottom: 56px; font-size: 13px; line-height: 1.7; list-style: '– ' } .prompts li { padding-left: 4px; margin-bottom: 8px }
 @media (max-width: 760px) { .guide { grid-template-columns: 1fr; gap: 28px } .guide figure { max-width: 320px } }
 @media (max-width: 760px) { .hero { grid-template-columns: 1fr; gap: 28px } .hero video { max-width: 320px } }
+/* landing pages */
+.hero .motto { font: italic 25px/1.3 Serif, serif; margin-bottom: 14px }
+@media (max-width: 560px) { .home nav { flex-wrap: wrap; gap: 4px 14px } .home nav a { white-space: nowrap } .home nav .mark { flex-basis: 100% } }
+.words { display: grid; gap: 12px; max-width: 460px } .words .acts { display: flex; flex-wrap: wrap; gap: 8px } .words .b { min-height: 40px }
+.mine .face.tall { aspect-ratio: 9/16; max-width: 300px }
+
 /* accounts */
 .account { display: grid; gap: 12px; max-width: 420px } .account .line { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 }
 .ask { display: grid; gap: 4px } .ask input { border: 1px solid var(--ink); background: var(--sheet); padding: 8px 10px; border-radius: 2px; min-width: 0; font-size: 16px }

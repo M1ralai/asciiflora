@@ -22,4 +22,6 @@ The recipe then has to use the full settings ("type", "species") instead of the 
 ## For people
 
 - [Editor](https://asciiflora.com/editor/): place things on the picture, write your own words, set events on a timeline, export
+- [Digital bouquet](https://asciiflora.com/digital-bouquet/): type a sentence, get a bouquet written with it as a link
+- [Türkçe](https://asciiflora.com/tr/): kendi cümlenden çiçek yap, link ya da video olarak gönder
 - [Examples](https://asciiflora.com/): seven finished pieces, each with its whole recipe

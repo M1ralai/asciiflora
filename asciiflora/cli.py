@@ -116,7 +116,7 @@ def _reference(as_json, only=None):
     opts = lambda spec: {k: dict(default=d, help=h) for k, (d, h) in spec.items()}
     ref = dict(sections={k: opts(v) for k, v in SECTIONS.items()}, caption=opts(CAPTION), actors={k: describe(v) for k, v in ACTORS.items()},
                every_actor=opts(REPEAT), shape={k: dict(default=d, help=h, low=lo, high=hi) for k, (d, h, lo, hi) in SHAPE.items()}, species=SPECIES,
-               looks={k: dict(note=v["note"], mode=v["mode"], ground=v["ground"], materials=v["materials"], light=v["light"], finish=v["finish"])
+               looks={k: dict(note=v["note"], mode=v["mode"], ground=v["ground"], text=v["text"], materials=v["materials"], light=v["light"], finish=v["finish"])
                       for k, v in LOOKS.items()}, glyph_sets=SETS, fonts=list(ROLES), materials=MATERIALS)
     if only:
         if only in SPECIES:

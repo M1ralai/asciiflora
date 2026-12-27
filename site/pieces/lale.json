@@ -1,0 +1,71 @@
+{
+ "piece": {
+  "title": "İyi ki varsın",
+  "seconds": 13,
+  "wind": 0.3
+ },
+ "look": {
+  "name": "risograph"
+ },
+ "glyphs": {
+  "cell": [
+   8,
+   14
+  ],
+  "font": "mono-bold",
+  "materials": {
+   "petal": "text:iyi ki varsın "
+  }
+ },
+ "camera": {
+  "zoom": [
+   1.0,
+   1.05
+  ],
+  "yaw": [
+   -10,
+   8
+  ]
+ },
+ "actor": [
+  {
+   "type": "flower",
+   "species": "tulip",
+   "at": [
+    0.2,
+    2.2,
+    0
+   ],
+   "size": 2.9,
+   "face": [
+    -0.15,
+    0.9,
+    0.35
+   ],
+   "leaf_shape": "lance",
+   "leaf_size": 4,
+   "enter": [
+    0.3,
+    5
+   ],
+   "motion": {
+    "sway": 0.25,
+    "speed": 0.6
+   }
+  }
+ ],
+ "caption": [
+  {
+   "text": "sebepsiz.",
+   "at": [
+    0.08,
+    0.09
+   ],
+   "size": 60,
+   "enter": [
+    7,
+    8.2
+   ]
+  }
+ ]
+}

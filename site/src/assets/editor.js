@@ -2,6 +2,7 @@ import D from './data.js';
 import { Engine, Player, DRAFT, info, show, save, filename } from './engine.js';
 import { pack, unpack } from './share.js';
 import { api, door, drafts } from './account.js';
+import { PALETTES, build, conform, legibility, refit, surprise } from './palettes.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => {
@@ -110,6 +111,39 @@ const section = k => (S[k] ||= {});
 const option = (k, o) => S[k]?.[o] ?? D.sections[k][o].default;
 const look = () => D.looks[S.look?.name || 'nocturne'];
 const stopsOf = m => S.look?.materials?.[m] || (D.like[m] ? stopsOf(D.like[m]) : look().materials[m] || S.look?.materials?.default || look().materials.default);
+
+// ---------- palettes ----------
+const SHELVES = Object.fromEntries([...Object.entries(PALETTES).map(([k, l]) => [k, l.map(p => { let made; return { title: p.title, note: `${p.harmony} harmony`, ground: p.ground, get look() { return made ||= build(p); } }; })]),        // calculated when somebody looks at them
+  ['Originals', Object.entries(D.looks).map(([k, l]) => ({ title: k, note: l.note, ground: l.ground, look: { name: k, materials: whole(l) } }))]]);
+/** The looks of the engine leave some materials to a relative. Written out, they count as a palette too. */
+function whole(l) { const m = l.materials, wing = m.wing || m.default; return { ...copy(m), petal: m.petal || m.default, petal_alt: m.petal_alt || m.default, core: m.core || m.default, stem: m.stem || m.default, leaf: m.leaf || m.default, body: m.body || m.default, mote: m.mote || m.default, wing, wing_alt: m.wing_alt || m.petal_alt || m.default }; }
+let shelfOpen = null;
+/** The palette of the scene, once one was chosen: everything added later follows it. */
+const palette = () => S.look?.materials?.wing_alt && S.look.materials.petal ? S.look : null;
+const inScene = p => (S.look?.ground || look().ground) === p.ground && (S.look?.name || 'nocturne') === p.look.name && ['petal', 'petal_alt', 'leaf'].every(m => String(stopsOf(m)) === String(p.look.materials[m]));
+function wear(l) {
+  const { light, finish } = look().mode === D.looks[l.name].mode && S.look || {};      // light set by hand stays, unless it was meant for the other kind of ground
+  S.look = { ...copy(l), ...(light ? { light } : {}), ...(finish ? { finish } : {}) };
+  conform(S, S.look);
+  changed({ panel: true }); fit();
+}
+/** New things leave the colours they came with at the door. */
+const dress = make => palette() ? conform({ actor: [make] }, S.look).actor[0] : make;
+function palettes() {
+  const all_ = Object.entries(SHELVES), mine = all_.find(([, l]) => l.some(inScene))?.[0], open_ = shelfOpen || mine || 'Night';
+  const now_ = { ground: S.look?.ground || look().ground, text: S.look?.text || look().text, materials: Object.fromEntries(['default', 'petal', 'petal_alt', 'stem', 'leaf'].map(m => [m, stopsOf(m)])) }, read = legibility(now_), weak = read.words < 4.5 || read.flowers < 3;
+  const swatch = p => { const g = p.ground, m = p.look.materials, ink = D.looks[p.look.name].mode === 'ink', shade = k => m[k].at(ink ? Math.min(1, m[k].length - 1) : -1 - (m[k].length > 2));
+    return el('button', { title: `${p.title}: ${p.note}`, 'aria-label': p.title, 'aria-pressed': String(inScene(p)), style: `background:${g}`, onclick: () => { shelfOpen = open_; wear(p.look); } }, ['petal', 'petal_alt', 'wing', 'leaf'].map(k => el('i', { style: `background:${shade(k)}` }))); };
+  const list = SHELVES[open_], here = all_.flatMap(([, l]) => l).find(inScene);
+  return part('Palette', true,
+    el('div', { class: 'chips tabs' }, all_.map(([k]) => el('button', { 'aria-pressed': String(k === open_), onclick: () => { shelfOpen = k; inspector(); } }, k))),
+    el('div', { class: 'looks' }, list.map(swatch)),
+    el('p', { class: 'hint' }, here ? `${here.title}. ${here.note[0].toUpperCase()}${here.note.slice(1)}${here.note.endsWith('.') ? '' : '.'}` : 'Your own colours.', ' Everything in the scene follows, and so does what you add.'),
+    el('div', { class: 'chips' }, el('button', { title: 'New colours by the same rules of harmony and contrast', onclick: () => { shelfOpen = open_; wear(build(surprise())); } }, 'Surprise me')),
+    field('ground', '', el('div', { class: 'colours' }, el('input', { type: 'color', 'aria-label': 'ground', value: now_.ground, oninput: e => { section('look').ground = e.target.value; fit(); after(false); }, onchange: () => { remember(); inspector(); } }))),
+    el('p', { class: weak ? 'wrong' : 'hint', title: 'Contrast against the ground. 4.5 and more is easy to read, below 3 gets lost.' }, `Contrast: words ${read.words.toFixed(1)}, flowers ${read.flowers.toFixed(1)}${weak ? '. Hard to see.' : ''}`),
+    weak ? el('button', { class: 'b', title: 'Keeps the hues and sets their lightness anew for this ground', onclick: () => wear(refit(Object.fromEntries(Object.keys(whole(look())).map(m => [m, stopsOf(m)])), now_.ground)) }, 'Fit the colours to the ground') : null);
+}
 
 // ---------- drawing ----------
 const engine = new Engine({
@@ -504,7 +538,7 @@ function rest(s, wanted) {
   for (const [k, d] of Object.entries(kindDoc(table(s)))) {
     if (k === 'habit' || d.keys || !wanted(k, d) || USELESS[table(s).type]?.(x => get(s, x)).includes(k)) continue;
     const v = get(s, k), go = x => { set(s, k, x); changed(); }, label = words(k);
-    if (d.choices) out.push(pick(label, v, d.choices, x => { set(s, k, x); if (k === 'kind_of') set(s, 'colors', coat(x)); changed({ panel: true }); }, d.help));
+    if (d.choices) out.push(pick(label, v, d.choices, x => { set(s, k, x); if (k === 'kind_of' && !palette()) set(s, 'colors', coat(x)); changed({ panel: true }); }, d.help));
     else if (typeof d.default === 'boolean') out.push(tick(label, v, go, d.help));
     else if (typeof d.default === 'number') out.push(slider(label, v, rangeOf(table(s), k, v), (x, f) => { set(s, k, x); after(f); }, d.help));
     else if (k === 'words' && table(s).type === 'card') out.push(...lines(s));
@@ -525,8 +559,8 @@ function rest(s, wanted) {
 // ---------- events ----------
 const EVENTS = {
   flower: {
-    closes: () => ({ open: .1 }), wilts: s => ({ open: .5, face: [.4, -.5, .7], colors: { [paintOf(s)]: ['#4a4038', '#b8a898'] } }), 'loses petals': () => ({ shed: 5, ease: 'linear' }),
-    'changes colour': s => ({ colors: { [paintOf(s)]: ['#1c3f8f', '#8fb0ff'] } }), 'looks away': () => ({ face: [.8, .2, .5] }),
+    closes: () => ({ open: .1 }), wilts: s => ({ open: .5, face: [.4, -.5, .7], colors: { [paintOf(s)]: palette() ? [palette().materials.body[0], palette().materials.body.at(-1)] : ['#4a4038', '#b8a898'] } }), 'loses petals': () => ({ shed: 5, ease: 'linear' }),
+    'changes colour': s => ({ colors: { [paintOf(s)]: palette() ? [...palette().materials.petal_alt] : ['#1c3f8f', '#8fb0ff'] } }), 'looks away': () => ({ face: [.8, .2, .5] }),
   },
   butterfly: { 'starts to flap': () => ({ flap: 1 }), 'flies about': () => ({ roam: 2 }), settles: () => ({ flap: 0, roam: 0 }), 'closes its wings': () => ({ rest: 1.35, breathe: .05 }), 'opens its wings': () => ({ rest: .1, breathe: .1 }),
     'flies away': s => ({ at: [round(get(s, 'at')[0] + 3), 14, 2], flap: 1 }) },
@@ -588,7 +622,7 @@ function retime(s, n, [a, b]) {
 }
 // things that fill the frame or stand on the ground keep their own place, everything else appears where the old thing was
 const PLACED = ['fern', 'branch', 'vase', 'water', 'snow', 'rain', 'stars', 'cards'];
-const target = make => { const { enter, at, ...into } = copy(make); return at && (PLACED.includes(make.type) || make.size >= 3.2) ? { ...into, at } : into; };
+const target = make => { const { enter, at, ...into } = dress(copy(make)); return at && (PLACED.includes(make.type) || make.size >= 3.2) ? { ...into, at } : into; };
 function addChange(s, make) {
   const start = freeFrom(s);
   insert(s, { time: [start, round(start + 2, 1)], into: target(make) });
@@ -684,6 +718,7 @@ function thingPanel(s) {
       el('button', { class: 'b', onclick: () => { set(s, 'pose', undefined); changed({ panel: true }); } }, 'Back to the stance')) : null,
     part('Colour and letters', true, paint(main), (flower ? ['core', 'stem', 'leaf'] : D.paints[a.type].slice(1)).filter(m => m !== main).map(paint),
       pick('drawn with', isText ? 'text' : chars in D.glyph_sets ? chars : chars ? 'own' : '', [['', general ? 'as the scene' : `as the scene (${words(option('glyphs', 'set')).slice(0, 14)})`], ['text', 'your own words'], ...(chars && !isText && !(chars in D.glyph_sets) ? [['own', chars]] : []), ...Object.keys(D.glyph_sets)], v => type(v === '' ? undefined : v === 'text' ? 'text:your words here . ' : v)),
+      a.type === 'butterfly' && palette() && coat(get(s, 'kind_of')) ? el('button', { class: 'b', title: 'The colours this butterfly has in nature. The next palette takes them back.', onclick: () => { set(s, 'colors', coat(get(s, 'kind_of'))); changed({ panel: true }); } }, 'Colours from nature') : null,
       isText ? el('textarea', { 'aria-label': 'Your own words', maxlength: '600', oninput: e => { setIn(s, 'glyphs', main, 'text:' + (e.target.value.trim() ? e.target.value.replace(/\s*$/, ' ') : 'flower ')); after(false); }, onchange: remember }, chars.slice(5).trimEnd()) : null),
     form ? null : part('Arrives', false,
       pick('it', mode, Object.entries(HOW), v => { set(s, 'entrance', v); changed({ panel: true }); }),
@@ -733,10 +768,7 @@ function scenePanel() {
   const scroll = o('scroll', 'show'), text = o('scroll', 'text'), cell = o('glyphs', 'cell');
   return [
     top('the scene'),
-    part('Look', true, el('div', { class: 'looks' }, Object.entries(D.looks).map(([k, l]) => el('button', { title: `${k}: ${l.note}`, 'aria-label': k, 'aria-pressed': String((S.look?.name || 'nocturne') === k), style: `background:${l.ground}`, onclick: () => { S.look = { ...S.look, name: k }; delete S.look.ground; delete S.look.text; changed({ panel: true }); fit(); } },
-      ['petal', 'petal_alt', 'leaf'].map(m => el('i', { style: `background:${(l.materials[m] || l.materials.default).at(-1 - (l.mode === 'ink'))|| l.materials.default[0]}` }))))),
-      el('p', { class: 'hint' }, D.looks[S.look?.name || 'nocturne'].note),
-      field('ground', '', el('div', { class: 'colours' }, el('input', { type: 'color', 'aria-label': 'ground', value: S.look?.ground || look().ground, oninput: e => { section('look').ground = e.target.value; fit(); after(false); }, onchange: remember })))),
+    palettes(),
     part('Frame', true, pick('format', `${w}x${h}`, Object.entries(FORMATS), v => {
       const [nw, nh] = v.split('x').map(Number), k = (nh / nw) / (h / w), c = section('camera');       // keep as much of the height in view
       Object.assign(section('piece'), { width: nw, height: nh }); c.zoom = o('camera', 'zoom').map(z => round(z * k, 3));
@@ -768,6 +800,7 @@ function addCaption() {
 // ---------- adding, copying, removing ----------
 function room() { if (things().length < 24) return true; tell('24 things are the most one picture takes.', true); return false; }
 function add(make) {
+  make = dress(copy(make));
   if (!room()) return;
   const n = things().length, spot = [[1.2, 2.6], [-2.2, .4], [2.4, -1.2], [-.6, 5], [-2.8, 4], [3, 4.6]][n % 6], a = copy(make);
   if (a.type === 'flower') Object.assign(a, { at: [...spot, 0], seed: 1 + n });

@@ -1,0 +1,167 @@
+{
+ "piece": {
+  "title": "Get well soon",
+  "seconds": 13,
+  "wind": 0.3
+ },
+ "look": {
+  "name": "risograph"
+ },
+ "glyphs": {
+  "set": "engraving",
+  "cell": [
+   8,
+   14
+  ],
+  "font": "mono-bold",
+  "materials": {
+   "petal": "text:get well soon "
+  }
+ },
+ "camera": {
+  "zoom": [
+   1.0,
+   1.05
+  ],
+  "yaw": [
+   -10,
+   10
+  ]
+ },
+ "actor": [
+  {
+   "type": "flower",
+   "tie": [
+    0,
+    -4.2,
+    0
+   ],
+   "root": [
+    0,
+    -8.2,
+    0
+   ],
+   "leaf_at": [
+    0.5
+   ],
+   "leaf_size": 2.2,
+   "stem_width": 1.2,
+   "stagger": 0.6,
+   "enter": [
+    0.4,
+    3.6
+   ],
+   "motion": {
+    "sway": 0.2,
+    "breathe": 0.015,
+    "speed": 0.6
+   },
+   "each": [
+    {
+     "species": "tulip",
+     "at": [
+      -0.2,
+      0.9,
+      1
+     ],
+     "face": [
+      -0.024,
+      0.8,
+      0.6
+     ],
+     "size": 2.0,
+     "root": [
+      0.06999999999999999,
+      -8.4,
+      0
+     ]
+    },
+    {
+     "species": "tulip",
+     "at": [
+      -2.5,
+      2.4,
+      0
+     ],
+     "face": [
+      -0.3,
+      0.8,
+      0.6
+     ],
+     "size": 1.7,
+     "root": [
+      0.875,
+      -8.4,
+      0
+     ],
+     "colors": {
+      "petal": [
+       "#1f3a6e",
+       "#3f5f9c",
+       "#8fa5cf"
+      ]
+     }
+    },
+    {
+     "species": "tulip",
+     "at": [
+      2.3,
+      2.8,
+      0
+     ],
+     "face": [
+      0.27599999999999997,
+      0.8,
+      0.6
+     ],
+     "size": 1.7,
+     "root": [
+      -0.8049999999999999,
+      -8.4,
+      0
+     ]
+    },
+    {
+     "species": "tulip",
+     "at": [
+      0,
+      4.6,
+      -0.5
+     ],
+     "face": [
+      0.0,
+      0.8,
+      0.6
+     ],
+     "size": 1.5,
+     "root": [
+      0.0,
+      -8.4,
+      0
+     ],
+     "colors": {
+      "petal": [
+       "#1f3a6e",
+       "#3f5f9c",
+       "#8fa5cf"
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "caption": [
+  {
+   "text": "get well soon.",
+   "at": [
+    0.08,
+    0.09
+   ],
+   "size": 54,
+   "enter": [
+    7,
+    8.6
+   ]
+  }
+ ]
+}

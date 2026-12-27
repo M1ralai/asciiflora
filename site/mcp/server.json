@@ -1,0 +1,9 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.asciiflora/asciiflora",
+  "title": "asciiflora",
+  "description": "Animated ASCII art flowers, butterflies and cards made of your own words. Returns a link.",
+  "version": "1.0.0",
+  "websiteUrl": "https://asciiflora.com/mcp/",
+  "remotes": [{ "type": "streamable-http", "url": "https://asciiflora.com/mcp" }]
+}

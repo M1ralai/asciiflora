@@ -86,6 +86,22 @@ FAQ = {                                                              # shown on 
         ("Can I post the videos on Instagram or TikTok?", "Yes. The usual format is 1080 by 1920 at 30 frames per second, which Reels, TikTok and Shorts take as it is. Square and wide formats exist too."),
         ("Can ChatGPT or Claude make one for me?", "Yes. asciiflora has an MCP server at https://asciiflora.com/mcp. Add it to an assistant that supports MCP, describe what you want, and you get a link that plays the piece."),
     ],
+    "digital-bouquet": [
+        ("What is a digital bouquet?", "Flowers that arrive as a link or a video instead of in paper. Here every petal is written with a sentence of yours, and the flowers open when the link is opened."),
+        ("Is it free?", "Yes. No account, no watermark, no limit."),
+        ("Does the other person need an app?", "No. The link opens in the browser of any current phone or computer."),
+        ("Can I change it after sending?", "The ordinary link contains the bouquet itself, so a change needs a new link. With a free account you get a short link that always shows what you saved last."),
+        ("Does the link expire?", "No. It works for as long as asciiflora.com is online. If you want to be sure to keep it, download the video."),
+        ("Can I add music or photos?", "No. It draws flowers with text characters and has no sound. You can add music to the video in Instagram or TikTok."),
+    ],
+    "tr": [
+        ("ASCII çiçek nedir?", "Harflerden ve işaretlerden çizilen çiçek. Burada çiçekler üç boyutlu hesaplanır, açar ve rüzgârda sallanır, ama her şey yazıdan oluşur."),
+        ("Ücretli mi?", "Hayır. Üyelik, filigran ya da video sınırı yok."),
+        ("Karşıdakinin uygulama indirmesi gerekiyor mu?", "Hayır. Link telefonun tarayıcısında açılır."),
+        ("Instagram’da paylaşabilir miyim?", "Evet. Video 1080 × 1920 boyutunda iner, Reels, hikâye ve TikTok için hazırdır. Müziği orada eklersin."),
+        ("Fotoğrafımı ya da videomu ASCII’ye çevirir mi?", "Hayır. Kendi çiçeklerini, kelebeklerini, aylarını ve kartlarını çizer. Fotoğraf için bir ASCII dönüştürücü gerekir."),
+        ("Yazdıklarımı başkası görür mü?", "Yalnızca linki verdiğin kişiler. Cümlen linkin içindedir. Hesap açıp kaydedersen eser bizde saklanır, ama sen link vermedikçe gizli kalır."),
+    ],
     "mcp": [
         ("What is the MCP address of asciiflora?", "https://asciiflora.com/mcp. It uses Streamable HTTP and needs no key and no sign-in."),
         ("What does it cost?", "Nothing. Your assistant may have its own plan and limits."),
@@ -138,7 +154,7 @@ def pages(presets, bridge):
         f.write(text)
     with open(os.path.join(DIST, "sitemap.xml"), "w", encoding="utf-8") as f:
         f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-                + "".join(f"<url><loc>{SITE}{u}</loc></url>\n" for u in ["", "editor/", "mcp/", "privacy/", *(f"examples/{n}/" for n in ORDER)]) + "</urlset>\n")
+                + "".join(f"<url><loc>{SITE}{u}</loc></url>\n" for u in ["", "tr/", "digital-bouquet/", "editor/", "mcp/", "privacy/", *(f"examples/{n}/" for n in ORDER)]) + "</urlset>\n")
     with open(os.path.join(HERE, "mcp", "example.json"), encoding="utf-8") as f:                   # made by an assistant with the MCP server
         made = json.load(f)
     pixels, w, h = bridge.draw(json.dumps(made), 9, 1080)
@@ -157,6 +173,26 @@ def pages(presets, bridge):
     text = text.replace("<!-- faq -->", ask).replace("<!-- data -->", "\n".join(f'<script type="application/ld+json">{d}</script>' for d in data)).replace("{piece}", "1" + code)
     with open(page, "w", encoding="utf-8") as f:
         f.write(text)
+    codes = {}
+    for path in sorted(glob.glob(os.path.join(HERE, "pieces", "*.json"))):                          # the pieces on the landing pages
+        n = os.path.basename(path)[:-5]
+        with open(path, encoding="utf-8") as f:
+            made = json.load(f)
+        codes[n] = "1" + base64.urlsafe_b64encode(zlib.compress(json.dumps(made, ensure_ascii=False, separators=(",", ":")).encode(), 9, -15)).decode().rstrip("=")
+        pixels, w, h = bridge.draw(json.dumps(made), made["piece"]["seconds"] - 2.4, 1080)
+        poster = Image.fromarray(pixels.reshape(h, w, 4)).convert("RGB")
+        poster.resize((540, 960), Image.LANCZOS).save(os.path.join(DIST, "media", n + ".webp"), quality=84)
+        share = Image.new("RGB", (1200, 630), poster.getpixel((2, 2)))
+        share.paste(poster.resize((620, 1102), Image.LANCZOS).crop((0, 40, 620, 670)), (290, 0))
+        share.save(os.path.join(DIST, "media", n + ".jpg"), quality=86)
+    for name in ("tr", "digital-bouquet"):
+        ask, asked = questions(name)
+        page = os.path.join(DIST, name, "index.html")
+        with open(page, encoding="utf-8") as f:
+            text = f.read()
+        text = re.sub(r"\{piece:([\w-]+)\}", lambda m: codes[m[1]], text.replace("<!-- faq -->", ask).replace("<!-- data -->", f'<script type="application/ld+json">{ld({**asked, "inLanguage": "tr" if name == "tr" else "en"})}</script>'))
+        with open(page, "w", encoding="utf-8") as f:
+            f.write(text)
     wide = {"piece": {"width": 1920, "height": 1080, "seconds": 11}, "look": {"name": "risograph"}, "glyphs": {"cell": [8, 14], "font": "mono-bold", "materials": {"petal": "text:one for you, one for me, one for the table . "}},
             "camera": {"zoom": [.62, .62]}, "opening": {"mode": "none"},
             "actor": [{"type": "flower", "species": "tulip", "face": [-.2, .93, .32], "leaf_shape": "lance", "leaf_size": 4, "seed": 2, "size": 2.3, "enter": [0, 3], "places": [[.6, 1.3], [-3.4, -.2], [4.4, -1.4]]}]}

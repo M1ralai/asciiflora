@@ -1,0 +1,162 @@
+{
+ "piece": {
+  "title": "Seviyor",
+  "seconds": 13,
+  "wind": 0.3
+ },
+ "look": {
+  "name": "cyanotype"
+ },
+ "glyphs": {
+  "set": "engraving",
+  "cell": [
+   6,
+   10
+  ],
+  "font": "mono-bold",
+  "materials": {
+   "petal": "text:seviyor sevmiyor seviyor "
+  }
+ },
+ "camera": {
+  "zoom": [
+   1.0,
+   1.05
+  ],
+  "yaw": [
+   -10,
+   10
+  ]
+ },
+ "actor": [
+  {
+   "type": "flower",
+   "tie": [
+    0,
+    -4.2,
+    0
+   ],
+   "root": [
+    0,
+    -8.2,
+    0
+   ],
+   "leaf_at": [
+    0.5
+   ],
+   "leaf_size": 2.2,
+   "stem_width": 1.2,
+   "stagger": 0.6,
+   "enter": [
+    0.4,
+    4.2
+   ],
+   "motion": {
+    "sway": 0.2,
+    "breathe": 0.015,
+    "speed": 0.6
+   },
+   "each": [
+    {
+     "species": "daisy",
+     "at": [
+      0,
+      1.2,
+      1
+     ],
+     "face": [
+      0.0,
+      0.45,
+      0.85
+     ],
+     "size": 2.3,
+     "root": [
+      0.0,
+      -8.4,
+      0
+     ],
+     "then": [
+      {
+       "time": [
+        6,
+        9.4
+       ],
+       "shed": 3
+      }
+     ]
+    },
+    {
+     "species": "daisy",
+     "at": [
+      -2.5,
+      3.2,
+      0
+     ],
+     "face": [
+      -0.35000000000000003,
+      0.45,
+      0.85
+     ],
+     "size": 1.8,
+     "root": [
+      0.875,
+      -8.4,
+      0
+     ]
+    },
+    {
+     "species": "daisy",
+     "at": [
+      2.5,
+      3.6,
+      0
+     ],
+     "face": [
+      0.35000000000000003,
+      0.45,
+      0.85
+     ],
+     "size": 1.8,
+     "root": [
+      -0.875,
+      -8.4,
+      0
+     ]
+    },
+    {
+     "species": "daisy",
+     "at": [
+      0,
+      5.6,
+      -0.5
+     ],
+     "face": [
+      0.0,
+      0.45,
+      0.85
+     ],
+     "size": 1.5,
+     "root": [
+      0.0,
+      -8.4,
+      0
+     ]
+    }
+   ]
+  }
+ ],
+ "caption": [
+  {
+   "text": "seviyor.",
+   "at": [
+    0.08,
+    0.09
+   ],
+   "size": 60,
+   "enter": [
+    9.6,
+    10.6
+   ]
+  }
+ ]
+}
