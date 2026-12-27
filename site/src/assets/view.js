@@ -1,7 +1,7 @@
 // A shared piece: read it from the link, let the engine draw it again, play it.
 import D from './data.js';
 import { DRAFT, Engine, Player, info, save, show, filename } from './engine.js';
-import { unpack } from './share.js';
+import { pack, unpack } from './share.js';
 
 const $ = id => document.getElementById(id);
 const hex = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : null;
@@ -17,15 +17,20 @@ addEventListener('resize', fit);
 addEventListener('hashchange', () => location.reload());
 
 try {
-  if (location.hash.length < 2) { location.replace('../editor/'); throw new Error('No piece in this link.'); }
-  S = await unpack(location.hash);
+  const brief = /^\/p\/([^/]+)/.exec(location.pathname);
+  if (!brief && location.hash.length < 2) { location.replace('../editor/'); throw new Error('No piece in this link.'); }
+  if (brief) {
+    const r = await fetch(`/api/p/${brief[1]}`), answer = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(answer.error || 'This link cannot be opened just now. Try again in a moment.');
+    S = answer.piece;
+  } else S = await unpack(location.hash);
   const look = D.looks[S.look?.name] || D.looks.nocturne, ground = hex(S.look?.ground) || look.ground;
   const light = [1, 3, 5].reduce((n, i) => n + parseInt(ground.slice(i, i + 2), 16), 0) > 380;
   document.body.style.setProperty('--ground', ground);
   document.body.style.setProperty('--text', light ? '#1f1f21' : '#e9e6de');
   $('title').textContent = String(S.piece?.title || 'Untitled').slice(0, 60);
   document.title = `${$('title').textContent} · asciiflora`;
-  $('remix').href = '../editor/' + location.hash;
+  $('remix').href = '../editor/#' + (brief ? await pack(S) : location.hash.slice(1));
   fit();
 
   // While the engine loads: the name of the piece. Then its finished picture. Then, once enough is drawn to run without stopping, the piece.

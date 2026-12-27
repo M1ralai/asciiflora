@@ -79,7 +79,8 @@ def slug(name):
 FAQ = {                                                              # shown on the page and given to search engines in the same words
     "home": [
         ("How do I make an ASCII art flower animation?", "Open the editor, choose a flower or one of the examples, and move it where you like. Type your own sentence under “Colour and letters” and the petals are written with it. Then save an MP4 or copy a link."),
-        ("Is asciiflora free?", "Yes. There is no account, no watermark and no limit on the number of videos."),
+        ("Is asciiflora free?", "Yes. You need no account, there is no watermark and no limit on the number of videos."),
+        ("Can I save my work?", "Yes. The editor keeps your last drafts in your browser. With a free account, a name and a password without an e-mail address, you can save pieces, open them on any device and send a short link."),
         ("What can it draw?", "Ten kinds of flowers, ferns and leaves, fourteen butterflies and moths, angels, tarot and playing cards, a card with your own words, the moon and the sun, swans, boats, an hourglass, rain and snow. Any of them can turn into any other."),
         ("Can it turn a photo or video into ASCII?", "No. It draws its own things from a description. For photos you need an image to ASCII converter."),
         ("Can I post the videos on Instagram or TikTok?", "Yes. The usual format is 1080 by 1920 at 30 frames per second, which Reels, TikTok and Shorts take as it is. Square and wide formats exist too."),
@@ -137,7 +138,7 @@ def pages(presets, bridge):
         f.write(text)
     with open(os.path.join(DIST, "sitemap.xml"), "w", encoding="utf-8") as f:
         f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-                + "".join(f"<url><loc>{SITE}{u}</loc></url>\n" for u in ["", "editor/", "mcp/", *(f"examples/{n}/" for n in ORDER)]) + "</urlset>\n")
+                + "".join(f"<url><loc>{SITE}{u}</loc></url>\n" for u in ["", "editor/", "mcp/", "privacy/", *(f"examples/{n}/" for n in ORDER)]) + "</urlset>\n")
     with open(os.path.join(HERE, "mcp", "example.json"), encoding="utf-8") as f:                   # made by an assistant with the MCP server
         made = json.load(f)
     pixels, w, h = bridge.draw(json.dumps(made), 9, 1080)

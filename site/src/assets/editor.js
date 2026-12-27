@@ -1,6 +1,7 @@
 import D from './data.js';
 import { Engine, Player, DRAFT, info, show, save, filename } from './engine.js';
 import { pack, unpack } from './share.js';
+import { api, door, drafts } from './account.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => {
@@ -170,8 +171,67 @@ function remember() {
 }
 function keepLink() {
   clearTimeout(linkTimer);
-  linkTimer = setTimeout(async () => history.replaceState(null, '', '#' + await pack(S)), 300);
+  linkTimer = setTimeout(async () => {
+    const code = await pack(S);
+    history.replaceState(null, '', '#' + code);
+    if (committed !== work.clean) drafts.keep({ key: work.key, id: work.id, code, title: S.piece?.title || 'Untitled', cover: cover(), at: Math.floor(Date.now() / 1000) });
+    saved();
+  }, 300);
 }
+
+// ---------- drafts and saving ----------
+/* What this window works on: key = its draft on this device, id = the saved piece in the account, clean = how it looked when it was opened or last saved. */
+let work = { key: crypto.randomUUID(), id: null, shared: false, clean: '' };
+const dirty = () => JSON.stringify(S) !== work.clean;
+function saved() { $('save').textContent = work.id && !dirty() ? 'Saved' : 'Save'; }
+function address() {
+  const u = new URL(location.href);
+  u.search = work.id ? `?p=${work.id}` : '';
+  history.replaceState(null, '', u.href);
+}
+/** open(), and remember where it came from. */
+function begin(state, from = {}) {
+  clearTimeout(linkTimer);
+  work = { key: from.key || crypto.randomUUID(), id: from.id || null, shared: !!from.shared, clean: '' };
+  open(state);
+  work.clean = from.unsaved ? '' : JSON.stringify(S);
+  address(); saved();
+}
+/** A small picture of what is on screen now. */
+function cover() {
+  const from = $('canvas'), c = el('canvas', { width: 200, height: Math.round(200 * from.height / from.width) || 1 });
+  try { c.getContext('2d').drawImage(from, 0, 0, c.width, c.height); const url = c.toDataURL('image/jpeg', .72); return url.length < 40000 ? url : ''; } catch { return ''; }
+}
+/** Saves to the account, after a login if need be. -> true when it is saved */
+async function keep(why) {
+  const box = $('box'), state = copy(S), json = JSON.stringify(state), mine = work, sent = { piece: state, cover: cover() };
+  const put = async () => {
+    if (mine.id) try { return await api('PUT', `/pieces/${mine.id}`, sent); } catch (e) { if (e.status !== 404) throw e; }        // deleted meanwhile, or not ours: a new one
+    return api('POST', '/pieces', sent);
+  };
+  let r;
+  try { r = await put(); } catch (e) {
+    if (e.status !== 401) throw e;
+    const name = await new Promise(done => {
+      box.oncancel = () => done(null);
+      door(box, done, { why, cancel: () => done(null) });
+      if (!box.open) box.showModal();
+    });
+    box.oncancel = null; box.close();
+    if (!name) return false;
+    r = await put();
+  }
+  if (mine !== work) return true;
+  Object.assign(work, { id: r.id, shared: r.shared, clean: json });
+  if (!dirty()) drafts.drop(work.key);
+  address(); saved();
+  return true;
+}
+$('save').onclick = async () => {
+  $('save').disabled = true;
+  try { $('title').blur(); if (await keep('Your piece is kept there, and you can open it on any device.')) tell('Saved to your pieces'); } catch (e) { tell(e.message, true); }
+  $('save').disabled = false; saved();
+};
 function travel(from, to) {
   if (!from.length) return;
   to.push(committed);
@@ -801,10 +861,25 @@ $('share').onclick = async () => {
   const put = async () => { try { await navigator.clipboard.writeText(url); done.textContent = 'Copied.'; } catch { input.focus(); done.textContent = 'Press Ctrl or Cmd C to copy.'; } };
   box.replaceChildren(el('h2', {}, 'Share this piece'), el('p', {}, 'Whoever opens the link sees it drawn live, and can make their own version. Changes you make later need a new link.'),
     el('div', { class: 'line' }, input, el('button', { class: 'b main', onclick: put }, 'Copy')),
-    el('p', { class: 'hint' }, 'The whole piece, your words included, is stored in the link itself. It is not uploaded anywhere.'),
+    el('p', { class: 'line' }, el('button', { class: 'b', onclick: brief }, 'Make a short link')),
+    el('p', { class: 'hint' }, 'The whole piece, your words included, is stored in the link itself. It is not uploaded anywhere. A short link needs an account, because the piece is then stored with us.'),
     el('div', { class: 'line' }, el('a', { class: 'b', href: url, target: '_blank', rel: 'noopener' }, 'Open it'), navigator.share && matchMedia('(pointer: coarse)').matches ? el('button', { class: 'b', onclick: () => navigator.share({ url, title: S.piece?.title }).catch(() => {}) }, 'Send') : null, el('button', { class: 'b', onclick: () => box.close() }, 'Close'), done));
   box.showModal(); put();
 };
+/** The short link shows what was saved last, so it stays right when the piece changes. */
+async function brief(e) {
+  const box = $('box'), b = e.target;
+  b.disabled = true;
+  try {
+    if ((!work.id || dirty()) && !await keep('A short link points to a piece in your account.')) return;
+    if (!work.shared) { await api('POST', `/pieces/${work.id}/share`, { on: true }); work.shared = true; }
+    const url = new URL(`/p/${work.id}`, location.origin).href, done = el('span', { role: 'status' });
+    box.replaceChildren(el('h2', {}, 'Your short link'), el('p', {}, 'Whoever has it sees the piece as you saved it last. When you save changes, the link shows them too. You can take it back under My pieces.'),
+      el('div', { class: 'line' }, el('input', { readonly: true, value: url, 'aria-label': 'Short link', onfocus: x => x.target.select() }), el('button', { class: 'b main', onclick: async () => { try { await navigator.clipboard.writeText(url); done.textContent = 'Copied.'; } catch { done.textContent = 'Press Ctrl or Cmd C to copy.'; } } }, 'Copy')),
+      el('div', { class: 'line' }, el('a', { class: 'b', href: url, target: '_blank', rel: 'noopener' }, 'Open it'), el('button', { class: 'b', onclick: () => box.close() }, 'Close'), done));
+    if (!box.open) box.showModal();
+  } catch (err) { if (box.open) box.close(); tell(err.message, true); } finally { b.disabled = false; }
+}
 const menu = v => { $('menu').hidden = !v; $('download').setAttribute('aria-expanded', String(v)); };
 $('download').onclick = e => { e.stopPropagation(); menu($('menu').hidden); };
 addEventListener('click', e => { if (!$('menu').contains(e.target)) menu(false); });
@@ -849,15 +924,21 @@ addEventListener('keydown', e => {
   const d = { ArrowLeft: [-.1, 0], ArrowRight: [.1, 0], ArrowUp: [0, .1], ArrowDown: [0, -.1] }[e.key];
   if (d && sel?.i != null && !e.target.matches('input, .pad')) { e.preventDefault(); const k = e.shiftKey ? 5 : 1; set(sel, 'at', plus(get(sel, 'at'), d[0] * k, d[1] * k)); changed(); }
 });
-$('scenes').append(...D.presets.map(p => el('button', { title: p.title, 'aria-label': `Start from ${p.title}`, onclick: () => open(p.state) }, el('img', { src: `../media/${p.name}.webp`, alt: '', loading: 'lazy' }))));
+$('scenes').append(...D.presets.map(p => el('button', { title: p.title, 'aria-label': `Start from ${p.title}`, onclick: () => begin(p.state) }, el('img', { src: `../media/${p.name}.webp`, alt: '', loading: 'lazy' }))));
 $('things').append(...shelf(add, 'things'));
 
 async function arrive() {
-  const wanted = new URLSearchParams(location.search).get('scene'), preset = D.presets.find(p => p.name === wanted) || D.presets[0];
+  const query = new URLSearchParams(location.search), wanted = query.get('scene'), id = query.get('p'), preset = D.presets.find(p => p.name === wanted) || D.presets[0], left = drafts.all();
   if (location.hash.length > 1) {
-    try { return open(await unpack(location.hash)); } catch (e) { open(preset.state); return tell(e.message, true); }
+    const code = location.hash.slice(1), d = left.find(x => x.code === code);
+    try { return begin(await unpack(code), d ? { ...d, unsaved: true } : { id }); } catch (e) { begin(preset.state); return tell(e.message, true); }
   }
-  open(preset.state);
+  if (id) {
+    try { const r = await api('GET', `/pieces/${encodeURIComponent(id)}`); return begin(r.piece, r); }
+    catch (e) { begin(preset.state); return tell(e.status === 401 ? 'Log in under My pieces to open this one.' : e.message, true); }
+  }
+  if (!wanted && left.length) try { begin(await unpack(left[0].code), { ...left[0], unsaved: true }); return tell('Here is what you were working on'); } catch { drafts.drop(left[0].key); }
+  begin(preset.state);
 }
 addEventListener('hashchange', arrive);
 arrive();

@@ -1,4 +1,10 @@
-# The website on Cloudflare Pages: python site/build.py && cd site && wrangler pages deploy
+# The website on Cloudflare Pages: npm install, python site/build.py, then cd site && wrangler pages deploy
 name = "asciiflora"
 pages_build_output_dir = "dist"
 compatibility_date = "2026-12-01"
+
+# Accounts and saved pieces. Tables: wrangler d1 migrations apply DB --local (or --remote)
+[[d1_databases]]
+binding = "DB"
+database_name = "asciiflora"
+database_id = "799f3d4a-2eeb-4492-8834-ca48295476a7"
