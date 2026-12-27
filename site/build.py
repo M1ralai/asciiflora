@@ -29,6 +29,11 @@ POSTER = {"monarch": 8.6}
 CROP = {"three": .13, "monarch": .30, "vase": .35, "pressed": .16}         # which part of the poster the preview shows, 0 top .. 1 bottom
 SITE = "https://asciiflora.com/"
 DAY = "2026-12-26"                                                   # when the examples were published
+BAR = {                                                              # the menu of every page that has one: language -> home, [address, words]
+    "en": ("", [("digital-bouquet/", "Digital bouquet"), ("valentines-day/", "Valentine’s Day"), ("mcp/", "For AI assistants"), ("me/", "My pieces"), ("editor/", "Editor")]),
+    "tr": ("tr/", [("sevgililer-gunu/", "14 Şubat"), ("me/", "Parçalarım"), ("editor/", "Editör")]),
+}
+TWIN = {"valentines-day/": "sevgililer-gunu/", "sevgililer-gunu/": "valentines-day/"}                     # the same page in the other language. The rest lead to its front page
 ABOUT = {                                                            # headline, one line for search results, then the paragraphs of the page
     "three": ("Animated ASCII tulips written with your own sentence", "Three red ASCII art tulips rise from below. Every petal repeats one sentence. Watch the video, or put in your own words.",
               ["Three tulips come up one after another. From a distance they are flowers, up close every line of the petals reads: one for you, one for me, one for the table.",
@@ -132,6 +137,27 @@ def questions(name):
     """-> the questions as HTML, and as data"""
     rows = "".join(f"<dt>{html.escape(q)}</dt><dd>{html.escape(a)}</dd>" for q, a in FAQ[name])
     return f'<dl class="faq">{rows}</dl>', {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in FAQ[name]]}
+
+
+def menu(page, lang, up):
+    """The menu for the page at this address. up = the way from there to the front page: "", "../", or "/"."""
+    home, links = BAR[lang]
+    other, name = ("tr", "Türkçe") if lang == "en" else ("en", "English")
+    here = lambda to: ' aria-current="page"' if to == page else ""
+    return (f'<nav><a class="mark" href="{up + home or "./"}"{here(home)}>asciiflora</a>' + "".join(f'<a href="{up}{to}"{here(to)}>{words}</a>' for to, words in links)
+            + f'<a href="{up + TWIN.get(page, BAR[other][0]) or "./"}" hreflang="{other}" lang="{other}">{name}</a></nav>')
+
+
+def menus():
+    for path in glob.glob(os.path.join(DIST, "**", "*.html"), recursive=True):
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+        if "<!-- nav -->" not in text:
+            continue
+        page = os.path.relpath(path, DIST).replace(os.sep, "/").removesuffix("index.html")
+        up = "/" if page == "404.html" else "../" * page.count("/")                      # the page for wrong addresses is shown at any depth
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text.replace("<!-- nav -->", menu(page, re.search(r'<html lang="(\w+)"', text)[1], up)))
 
 
 def pages(presets, bridge):
@@ -330,6 +356,7 @@ def build():
         f.write("// Written by site/build.py from the engine itself.\nexport default " + json.dumps(dict(version=__version__, presets=presets, **ref), ensure_ascii=False) + ";\n")
     assistant(dict(version=__version__, **ref), extent)
     pages(presets, bridge)
+    menus()
     with zipfile.ZipFile(os.path.join(DIST, "assets", "engine.zip"), "w", zipfile.ZIP_DEFLATED) as z:
         for path in sorted(glob.glob(os.path.join(ROOT, "asciiflora", "**", "*.py"), recursive=True) + glob.glob(os.path.join(ROOT, "plugins", "*.py"))):
             z.write(path, os.path.relpath(path, ROOT))

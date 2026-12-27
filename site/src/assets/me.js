@@ -49,7 +49,7 @@ async function show() {
     return door(d, show, { first: 'login' });
   }
   const { pieces } = await api('GET', '/pieces');
-  main.replaceChildren(el('h1', { class: 'small' }, 'My pieces'),
+  main.replaceChildren(el('h1', {}, 'My pieces'),
     pieces.length ? el('ul', { class: 'mine' }, pieces.map(p => {
       const href = `../editor/?p=${p.id}`;
       return card({ ...p, href }, ago(p.updated), el('a', { href }, 'Open'), link(p), el('button', { class: 'link', onclick: () => ask('Delete this piece?', `“${p.title}” and its short link are gone for good.`, 'Delete it', async () => { await api('DELETE', `/pieces/${p.id}`); await show(); }) }, 'Delete'));

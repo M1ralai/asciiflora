@@ -19,14 +19,14 @@
 <link rel="icon" href="../media/things/daisy.webp">
 <body>
 <div class="home">
-  <nav><a class="mark" href="../">asciiflora</a><a href="../tr/">Türkçe ana sayfa</a><a href="../editor/">Editör</a><a href="../valentines-day/" hreflang="en" lang="en">English</a></nav>
+  <!-- nav -->
   <main>
     <div class="guide">
       <div>
         <h1>Sevgilin için kendi cümlenden bir çiçek</h1>
         <p class="lead">Bir cümle yaz. Link, üstünde onun adı olan bir zarfla açılır. İçinden bir çiçek büyür ve her yaprağı senin cümlenle çizilir.</p>
         <form class="words" id="words" onsubmit="this.dataset.early = event.submitter?.value || 'watch'; return false">
-          <fieldset class="kinds"><legend>Hangisi olsun?</legend><label title="Kırmızı bir güle dönüşen kalp atışı çizgisi"><input type="radio" name="kind" value="kalbim" data-piece="{piece:kalbim}" data-say="sen geldin ve" checked><img src="../media/kalbim.webp" alt="Kırmızı bir güle dönüşen kalp atışı çizgisi" width="540" height="960"><span>Kalp atışı</span></label><label title="Birbirine yaklaşan iki pembe lale"><input type="radio" name="kind" value="iki-lale" data-piece="{piece:iki-lale}" data-say="sen ve ben ve"><img src="../media/iki-lale.webp" alt="Birbirine yaklaşan iki pembe lale" width="540" height="960"><span>İki lale</span></label><label title="Önünde gül olan bir kupa kızı kartı"><input type="radio" name="kind" value="kupa-kizi" data-piece="{piece:kupa-kizi}" data-say="kupa kızım benim"><img src="../media/kupa-kizi.webp" alt="Önünde gül olan bir kupa kızı kartı" width="540" height="960"><span>Kupa kızı</span></label><label title="Suyun üstünde bir dolunay"><input type="radio" name="kind" value="ay" data-piece="{piece:ay}" data-say="iyi geceler"><img src="../media/ay.webp" alt="Suyun üstünde bir dolunay" width="540" height="960"><span>Aynı ay</span></label></fieldset>
+          <fieldset class="kinds"><legend>Hangisi olsun?</legend><label title="Kırmızı bir güle dönüşen kalp atışı çizgisi"><input type="radio" name="kind" value="kalbim" data-film="kalbim" data-piece="{piece:kalbim}" data-say="sen geldin ve" checked><video src="../clips/heartbeat-small.mp4" poster="../clips/heartbeat-small.webp" width="300" height="400" autoplay muted loop playsinline aria-hidden="true"></video><span>Kalp atışı</span></label><label title="Birbirine yaklaşan iki pembe lale"><input type="radio" name="kind" value="iki-lale" data-film="iki-lale" data-piece="{piece:iki-lale}" data-say="sen ve ben ve"><video src="../clips/two-tulips-small.mp4" poster="../clips/two-tulips-small.webp" width="300" height="400" autoplay muted loop playsinline aria-hidden="true"></video><span>İki lale</span></label><label title="Önünde gül olan bir kupa kızı kartı"><input type="radio" name="kind" value="kupa-kizi" data-film="kupa-kizi" data-piece="{piece:kupa-kizi}" data-say="kupa kızım benim"><video src="../clips/queen-small.mp4" poster="../clips/queen-small.webp" width="300" height="400" autoplay muted loop playsinline aria-hidden="true"></video><span>Kupa kızı</span></label><label title="Suyun üstünde bir dolunay"><input type="radio" name="kind" value="ay" data-film="ay" data-piece="{piece:ay}" data-say="iyi geceler"><video src="../clips/same-moon-small.mp4" poster="../clips/same-moon-small.webp" width="300" height="400" autoplay muted loop playsinline aria-hidden="true"></video><span>Aynı ay</span></label></fieldset>
           <label class="ask"><span>Cümlen</span><input id="sentence" maxlength="120" autocomplete="off" placeholder="sen geldin ve"></label>
           <label class="ask"><span>Adı, zarfın üstüne</span><input id="to" maxlength="40" autocomplete="off" placeholder="Elif"></label>
           <label class="ask"><span>Notun, en sona</span><textarea id="note" rows="2" maxlength="400" placeholder="kahven soğumadan aç"></textarea></label>
@@ -35,7 +35,7 @@
           <p class="hint">Ücretsiz, üyelik gerekmez. Yazdıkların linkin içinde taşınır, bir yere yüklenmez. Editör şimdilik İngilizce.</p>
         </form>
       </div>
-      <figure><video src="gul.mp4" poster="../media/kalbim.webp" autoplay muted loop playsinline aria-label="Hızlanan bir kalp atışı, sen geldin ve yazısından oluşan kırmızı bir güle dönüşüyor"></video></figure>
+      <figure><video id="film" src="../clips/kalbim.mp4" poster="../media/kalbim.webp" autoplay muted loop playsinline aria-label="Hızlanan bir kalp atışı, sen geldin ve yazısından oluşan kırmızı bir güle dönüşüyor"></video></figure>
     </div>
     <h2>Karşındaki ne görüyor?</h2>
     <div class="text"><p>Önce kendi adının harflerinden örülmüş bir zarf. Dokununca açılıyor, harfler dağılıyor ve çiçek başlıyor: hızlanıp güle dönüşen bir kalp atışı, birbirine biraz daha yaklaşan iki lale, arkasını dönen bir kupa kızı, ya da aynı şehirde değilseniz ay.</p><p>Çiçek bitince notun çıkıyor. WhatsApp’ta ve Instagram’da link sadece zarfı gösterir, sürpriz bozulmaz.</p></div>

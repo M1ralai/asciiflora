@@ -15,8 +15,14 @@ async function make(where) {
   try { sessionStorage.setItem('made', code); } catch { /* only the button for sending is missing then */ }
   location.href = `../${where === 'edit' ? 'editor' : doorOf(piece)}/${code}`;
 }
-for (const kind of form.querySelectorAll('[name=kind]')) kind.onchange = () => { text.placeholder = kind.dataset.say; };
-text.placeholder = form.querySelector('[name=kind]:checked')?.dataset.say || text.placeholder;       // a browser may remember the choice
+const kinds = [...form.querySelectorAll('[name=kind]')], film = document.getElementById('film');
+function choose(kind) {
+  text.placeholder = kind.dataset.say;
+  const src = `../clips/${kind.dataset.film}.mp4`;
+  if (film.getAttribute('src') === src) return;
+  film.poster = `../media/${kind.dataset.film}.webp`; film.src = src; film.setAttribute('aria-label', kind.closest('label').title);
+}
+for (const kind of kinds) { kind.onchange = () => choose(kind); if (kind.checked) choose(kind); }       // a browser may remember the choice
 form.onsubmit = e => { e.preventDefault(); make(e.submitter?.value); };
 if (form.dataset.early) make(form.dataset.early);                      // the button was pressed before this script had arrived
-if (matchMedia('(prefers-reduced-motion: reduce)').matches) for (const v of document.querySelectorAll('video')) { v.removeAttribute('autoplay'); v.pause(); v.controls = true; }
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) for (const v of document.querySelectorAll('video')) { v.removeAttribute('autoplay'); v.pause(); if (v.closest('.kinds')) v.load(); else v.controls = true; }

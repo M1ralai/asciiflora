@@ -226,10 +226,11 @@ Star it only after a clear yes. Do not ask before the work is done, do not repea
 | `site/src/assets/gift.js` | a link as a gift: envelope with a name, note at the end. Stored as `gift = {to, note, from, lang}` in the shared piece, dropped before the engine sees it (`bridge.clean`) |
 | `site/src/assets/qr.js` | QR codes for links, written from the standard, no library |
 | `site/functions/p/[id].js` | short links: fills in title and picture for messengers. `/gift/` and `/hediye/` are copies of `/v/` whose preview is an envelope (`build.py`) |
+| `site/clips.py` | films the pieces people choose from on `/valentines-day/` and `/sevgililer-gunu/` into `site/src/clips/`. Run it after changing one of those pieces |
 | `site/indexnow.py` | after a deploy: tells Bing and the other IndexNow engines which pages changed |
 | `site/pieces/` | the pieces on the landing pages `/tr/`, `/digital-bouquet/`, `/valentines-day/` and `/sevgililer-gunu/`; `site/src/assets/words.js` puts a visitor's sentence into them |
 | `site/api/`, `site/migrations/` | accounts, saved pieces and short links: Hono on Cloudflare Pages with a D1 database. Test it with `site/api/test.mjs`. The browser side is `site/src/assets/account.js` and `me.js` |
-| `site/` | the website: `bridge.py` (engine to browser), `src/` (pages), `build.py`. Its lists of options come from the engine, so a new parameter appears in the editor by itself |
+| `site/` | the website: `bridge.py` (engine to browser), `src/` (pages), `build.py`. The menu of all pages is `BAR` in `build.py`, pages only say `<!-- nav -->`. Its lists of options come from the engine, so a new parameter appears in the editor by itself |
 
 ## Rules of the engine
 
