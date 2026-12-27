@@ -380,6 +380,7 @@ def stamp():
         text = re.sub(r"(?<!\.com/)\bmedia/[^\"'`\s]+\.(?:webp|mp4|jpg)\b", lambda m: f"{m[0]}?v={version}", text)       # links from other sites keep their address
         if path.endswith(".html"):
             text = re.sub(r"\bassets/(?=\w+\.(?:js|css))", f"assets-{version}/", text)
+            text = text.rstrip() + "\n</body>\n</html>\n"                                    # Cloudflare looks for </body> to add its visit counter
         with open(path, "w", encoding="utf-8") as f:
             f.write(text)
     os.rename(os.path.join(DIST, "assets"), os.path.join(DIST, f"assets-{version}"))
