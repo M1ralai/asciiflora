@@ -2,6 +2,7 @@ import D from './data.js';
 import { Engine, Player, DRAFT, info, show, save, filename } from './engine.js';
 import { pack, unpack } from './share.js';
 import { api, door, drafts } from './account.js';
+import { MOST } from './gift.js';
 import { PALETTES, build, conform, legibility, refit, surprise } from './palettes.js';
 
 const $ = id => document.getElementById(id);
@@ -889,15 +890,25 @@ $('play').onclick = () => player.playing ? stop() : start();
 // ---------- link and files ----------
 const viewer = code => new URL(`../v/#${code}`, location.href.split('#')[0]).href;
 $('share').onclick = async () => {
-  const url = viewer(await pack(S)), box = $('box'), input = el('input', { readonly: true, value: url, 'aria-label': 'Link', onfocus: e => e.target.select() });
-  const done = el('span', { role: 'status' });
-  const put = async () => { try { await navigator.clipboard.writeText(url); done.textContent = 'Copied.'; } catch { input.focus(); done.textContent = 'Press Ctrl or Cmd C to copy.'; } };
-  box.replaceChildren(el('h2', {}, 'Share this piece'), el('p', {}, 'Whoever opens the link sees it drawn live, and can make their own version. Changes you make later need a new link.'),
+  const box = $('box'), input = el('input', { readonly: true, 'aria-label': 'Link', onfocus: e => e.target.select() }), done = el('span', { role: 'status' }), visit = el('a', { class: 'b', target: '_blank', rel: 'noopener' }, 'Open it');
+  const link = async () => { input.value = visit.href = viewer(await pack(S)); };
+  const put = async () => { await link(); try { await navigator.clipboard.writeText(input.value); done.textContent = 'Copied.'; } catch { input.focus(); done.textContent = 'Press Ctrl or Cmd C to copy.'; } };
+  const g = S.gift || { to: '', note: '', from: '', lang: /^tr/i.test(navigator.language) ? 'tr' : 'en' }, wrapped = el('div', { class: 'wrap' });
+  const write = (k, v) => { g[k] = v; S.gift = g; done.textContent = ''; link(); };
+  const line = (k, label, hint) => el('label', {}, label, el(k === 'note' ? 'textarea' : 'input', { ...(k === 'note' ? { rows: 3 } : { type: 'text' }), maxlength: MOST[k], placeholder: hint, oninput: e => write(k, e.target.value), onchange: remember }, k === 'note' ? g.note || '' : null));
+  const fields = () => {
+    const rows = [line('to', 'For', 'Nora'), line('note', 'Note', 'open before your coffee gets cold'), line('from', 'Signed', 'me')];
+    for (const [n, k] of [[0, 'to'], [2, 'from']]) rows[n].querySelector('input').value = g[k] || '';
+    wrapped.replaceChildren(el('label', { class: 'on' }, el('input', { type: 'checkbox', checked: !!S.gift, onchange: async e => { if (e.target.checked) S.gift = g; else delete S.gift; remember(); done.textContent = ''; await link(); fields(); } }), 'Wrap it as a gift'),
+      ...(S.gift ? [...rows, el('label', {}, 'Language', el('select', { onchange: e => { write('lang', e.target.value); remember(); } }, [['en', 'English'], ['tr', 'Türkçe']].map(([v, t]) => el('option', { value: v, selected: g.lang === v }, t))))] : [el('p', { class: 'hint' }, 'The link opens on an envelope with their name. Your note comes after the flower.')]));
+  };
+  fields(); await link();
+  box.replaceChildren(el('h2', {}, 'Share this piece'), el('p', {}, 'Whoever opens the link sees it drawn live, and can make their own version. Changes you make later need a new link.'), wrapped,
     el('div', { class: 'line' }, input, el('button', { class: 'b main', onclick: put }, 'Copy')),
     el('p', { class: 'line' }, el('button', { class: 'b', onclick: brief }, 'Make a short link')),
     el('p', { class: 'hint' }, 'The whole piece, your words included, is stored in the link itself. It is not uploaded anywhere. A short link needs an account, because the piece is then stored with us.'),
-    el('div', { class: 'line' }, el('a', { class: 'b', href: url, target: '_blank', rel: 'noopener' }, 'Open it'), navigator.share && matchMedia('(pointer: coarse)').matches ? el('button', { class: 'b', onclick: () => navigator.share({ url, title: S.piece?.title }).catch(() => {}) }, 'Send') : null, el('button', { class: 'b', onclick: () => box.close() }, 'Close'), done));
-  box.showModal(); put();
+    el('div', { class: 'line' }, visit, navigator.share && matchMedia('(pointer: coarse)').matches ? el('button', { class: 'b', onclick: () => navigator.share({ url: input.value }).catch(() => {}) }, 'Send') : null, el('button', { class: 'b', onclick: () => box.close() }, 'Close'), done));
+  box.showModal();
 };
 /** The short link shows what was saved last, so it stays right when the piece changes. */
 async function brief(e) {

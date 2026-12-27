@@ -8,7 +8,12 @@ async function make(e) {
   piece.glyphs.materials.petal = `text:${words} `;
   piece.piece.title = words.length > 40 ? words.slice(0, 40).replace(/\s\S*$/, '') + ' …' : words;
   if (text.value.trim()) delete piece.caption;                      // the line on the picture belonged to the old sentence
-  location.href = `../${e.submitter?.value === 'edit' ? 'editor' : 'v'}/#${await pack(piece)}`;
+  const to = document.getElementById('to').value.trim(), note = document.getElementById('note').value.trim(), from = document.getElementById('from').value.trim();
+  const lang = document.documentElement.lang;
+  if (to || note || from || lang === 'tr') piece.gift = { to, note, from, lang };
+  const code = '#' + await pack(piece);
+  try { sessionStorage.setItem('made', code); } catch { /* only the button for sending is missing then */ }
+  location.href = `../${e.submitter?.value === 'edit' ? 'editor' : 'v'}/${code}`;
 }
 form.addEventListener('submit', make);
 if (matchMedia('(prefers-reduced-motion: reduce)').matches) for (const v of document.querySelectorAll('video')) { v.removeAttribute('autoplay'); v.pause(); v.controls = true; }

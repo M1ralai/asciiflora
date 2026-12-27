@@ -88,7 +88,7 @@ def clean(state):
     """A copy that is safe to draw. The engine itself checks names, types and ranges."""
     if not isinstance(state, dict):
         raise ValueError("this link does not contain a piece")
-    s = _walk(state)
+    s = _walk({k: v for k, v in state.items() if k != "gift"})           # the envelope and the note belong to the page: site/src/assets/gift.js
     p = s.setdefault("piece", {})
     if (p.get("width", 1080), p.get("height", 1920)) not in SIZES:
         p.pop("width", None), p.pop("height", None)

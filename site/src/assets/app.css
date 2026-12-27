@@ -245,7 +245,8 @@ blockquote { margin: 0; padding: 0 0 0 14px; border-left: 3px solid var(--red); 
 
 /* accounts */
 .account { display: grid; gap: 12px; max-width: 420px } .account .line { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 }
-.ask { display: grid; gap: 4px } .ask input { border: 1px solid var(--ink); background: var(--sheet); padding: 8px 10px; border-radius: 2px; min-width: 0; font-size: 16px }
+.ask { display: grid; gap: 4px } .ask input, .ask textarea { font-family: inherit; color: inherit }
+.ask input, .ask textarea { border: 1px solid var(--ink); background: var(--sheet); padding: 8px 10px; border-radius: 2px; min-width: 0; font-size: 16px }
 .wrong { color: var(--red); margin: 0 } .wrong:empty { display: none } p.code { font-size: 17px; letter-spacing: .04em; background: var(--sheet); border: 1px solid var(--rule); padding: 12px; user-select: all; overflow-wrap: anywhere }
 .mine { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 28px 18px; margin: 0 0 56px; padding: 0; list-style: none }
 .mine .face { display: block; aspect-ratio: 4/5; background: var(--tint); overflow: hidden } .mine img { width: 100%; height: 100%; object-fit: contain; display: block }
@@ -255,3 +256,20 @@ blockquote { margin: 0; padding: 0 0 0 14px; border-left: 3px solid var(--red); 
 .home dialog h2 { margin-bottom: 8px }
 @media (max-width: 560px) { .mine { grid-template-columns: 1fr 1fr; gap: 24px 14px } .bar #redo, .bar #undo { padding: 0 4px } }
 @media (prefers-reduced-motion: no-preference) { .b, .chips button { transition: background .12s } }
+
+/* a piece as a gift: the envelope, and the note at the end */
+.gift { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border: 0; padding: 20px 0 max(20px, env(safe-area-inset-bottom)); background: var(--ground); color: var(--text); cursor: pointer; font: inherit; transition: background 1.2s }
+.gift:disabled { cursor: default; color: var(--text) } .gift:focus-visible { outline-offset: -6px }
+.gift .to { font: italic clamp(38px, 11vw, 64px)/1.1 Serif, serif; padding: 0 16px; max-width: 100%; overflow-wrap: anywhere }
+.gift .sub { font-size: 14px } .gift .hint { min-height: 22px; font-size: 13px; color: inherit; opacity: .8 }
+.gift canvas { width: min(560px, 100vw); height: min(66vh, 600px, 108vw); margin-top: -7vh; pointer-events: none; transition: none }
+.gift.leaving { background: transparent } .gift.leaving > span { opacity: 0; transition: opacity .4s }
+.view.wrapped footer, .view.wrapped .wait { visibility: hidden }
+.view .letter { border: 0; background: var(--ground); color: var(--text); box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 35%, transparent), 0 24px 60px #0008; padding: 28px 26px 22px }
+.view .letter::backdrop { background: color-mix(in srgb, var(--ground) 55%, transparent) }
+.letter .dear, .letter .words, .letter .by { font: 23px/1.35 Serif, serif; white-space: pre-wrap; overflow-wrap: anywhere } .letter .dear, .letter .by { font-style: italic } .letter .by { text-align: right }
+.letter .line { margin: 18px 0 0 }
+.wrap { border: 1px solid var(--rule); border-radius: 2px; padding: 10px 12px; margin-bottom: 14px; display: grid; gap: 8px }
+.wrap label { display: grid; grid-template-columns: 74px 1fr; align-items: center; gap: 8px } .wrap label.on { display: flex; font-weight: 700 }
+.wrap input[type=text], .wrap textarea, .wrap select { width: 100%; border: 1px solid var(--rule); background: var(--sheet); border-radius: 2px; padding: 6px 8px; font: inherit; color: inherit }
+.words .more { display: grid; gap: 12px }
