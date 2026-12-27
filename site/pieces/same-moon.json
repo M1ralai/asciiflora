@@ -1,0 +1,95 @@
+{
+ "piece": {
+  "title": "Same moon",
+  "seconds": 13,
+  "wind": 0.3
+ },
+ "look": {
+  "name": "nocturne"
+ },
+ "glyphs": {
+  "set": "engraving",
+  "cell": [
+   8,
+   14
+  ],
+  "font": "mono-bold",
+  "materials": {
+   "petal": "text:good night "
+  }
+ },
+ "camera": {
+  "zoom": [
+   1,
+   1.05
+  ],
+  "yaw": [
+   -8,
+   8
+  ]
+ },
+ "actor": [
+  {
+   "type": "stars",
+   "at": [
+    0,
+    5.2,
+    -3
+   ],
+   "size": 0.45,
+   "count": 32,
+   "spread": [
+    5,
+    4
+   ],
+   "enter": [
+    0,
+    2
+   ]
+  },
+  {
+   "type": "moon",
+   "at": [
+    0.3,
+    2.2,
+    0
+   ],
+   "size": 2.7,
+   "craters": 0.25,
+   "enter": [
+    0.4,
+    4.5
+   ]
+  },
+  {
+   "type": "water",
+   "at": [
+    0,
+    -3.6,
+    0
+   ],
+   "size": 1,
+   "waves": 0.05,
+   "drops": 0.4,
+   "enter": [
+    0.5,
+    3
+   ],
+   "glitter": 0.9
+  }
+ ],
+ "caption": [
+  {
+   "text": "it is the same moon there.",
+   "at": [
+    0.08,
+    0.09
+   ],
+   "size": 54,
+   "enter": [
+    6,
+    7.6
+   ]
+  }
+ ]
+}

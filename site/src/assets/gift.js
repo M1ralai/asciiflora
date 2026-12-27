@@ -7,6 +7,8 @@ export function gift(piece) {
   const g = piece?.gift, r = g && typeof g === 'object' ? { to: cut(g.to, MOST.to).replace(/\s+/g, ' '), note: cut(g.note, MOST.note), from: cut(g.from, MOST.from).replace(/\s+/g, ' '), lang: g.lang === 'tr' ? 'tr' : 'en' } : null;
   return r && (r.to || r.note || r.from) ? r : null;
 }
+/** Which page a link leads to. All three are the same page, but a messenger previews a gift as an envelope, in its language. */
+export const doorOf = piece => { const g = gift(piece); return g ? g.lang === 'tr' ? 'hediye' : 'gift' : 'v'; };
 export const SAYS = {
   en: { waits: 'Something for you', open: 'Tap to open', grows: 'It is still growing', soon: n => `It is still growing, about ${n} s`, read: 'Read the note', again: 'Watch again', name: n => n ? `Something for ${n}` : 'Something for you' },
   tr: { waits: 'Sana bir şey var', open: 'Açmak için dokun', grows: 'Hâlâ büyüyor', soon: n => `Hâlâ büyüyor, ${n} saniye kadar`, read: 'Notu oku', again: 'Yeniden izle', name: n => n ? `${n}, sana bir şey var` : 'Sana bir şey var' },
@@ -15,7 +17,7 @@ export const SAYS = {
 const ease = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t), H = .64, TIP = .40;                    // the envelope is 1 wide and H tall, its flap comes down to TIP
 const CELL = [6.4, 9.5];
 /** The envelope on a canvas. f: flap 0..1, g: letter 0..1, d: letters scatter 0..1 */
-function draw(canvas, { words, note, paper, seal, text }, f, g, d) {
+export function draw(canvas, { words, note, paper, seal, text }, f, g, d) {
   const dpr = Math.min(2, devicePixelRatio || 1), W = canvas.clientWidth, T = canvas.clientHeight, c = canvas.getContext('2d');
   if (canvas.width !== Math.round(W * dpr)) { canvas.width = Math.round(W * dpr); canvas.height = Math.round(T * dpr); }
   c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, T); c.textBaseline = 'top';

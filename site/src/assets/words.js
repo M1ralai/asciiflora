@@ -1,10 +1,10 @@
 // Landing pages: a sentence typed by the visitor goes into the petals of the piece on the page, and the result opens as a link.
+import { doorOf } from './gift.js';
 import { pack, unpack } from './share.js';
 
 const form = document.getElementById('words'), text = document.getElementById('sentence');
-async function make(e) {
-  e.preventDefault();
-  const words = text.value.trim().replace(/\s+/g, ' ') || text.placeholder, piece = await unpack(form.dataset.piece);
+async function make(where) {
+  const words = text.value.trim().replace(/\s+/g, ' ') || text.placeholder, piece = await unpack((form.querySelector('[name=kind]:checked') || form).dataset.piece);
   piece.glyphs.materials.petal = `text:${words} `;
   piece.piece.title = words.length > 40 ? words.slice(0, 40).replace(/\s\S*$/, '') + ' …' : words;
   if (text.value.trim()) delete piece.caption;                      // the line on the picture belonged to the old sentence
@@ -13,7 +13,10 @@ async function make(e) {
   if (to || note || from || lang === 'tr') piece.gift = { to, note, from, lang };
   const code = '#' + await pack(piece);
   try { sessionStorage.setItem('made', code); } catch { /* only the button for sending is missing then */ }
-  location.href = `../${e.submitter?.value === 'edit' ? 'editor' : 'v'}/${code}`;
+  location.href = `../${where === 'edit' ? 'editor' : doorOf(piece)}/${code}`;
 }
-form.addEventListener('submit', make);
+for (const kind of form.querySelectorAll('[name=kind]')) kind.onchange = () => { text.placeholder = kind.dataset.say; };
+text.placeholder = form.querySelector('[name=kind]:checked')?.dataset.say || text.placeholder;       // a browser may remember the choice
+form.onsubmit = e => { e.preventDefault(); make(e.submitter?.value); };
+if (form.dataset.early) make(form.dataset.early);                      // the button was pressed before this script had arrived
 if (matchMedia('(prefers-reduced-motion: reduce)').matches) for (const v of document.querySelectorAll('video')) { v.removeAttribute('autoplay'); v.pause(); v.controls = true; }

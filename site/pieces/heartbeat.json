@@ -1,0 +1,140 @@
+{
+ "piece": {
+  "title": "Then you walked in",
+  "seconds": 13,
+  "wind": 0.3
+ },
+ "look": {
+  "name": "nocturne",
+  "ground": "#1b0509",
+  "text": "#cebcbc",
+  "materials": {
+   "default": [
+    "#70444f",
+    "#d69595",
+    "#fed5cb"
+   ],
+   "petal": [
+    "#b3255a",
+    "#ff7f83",
+    "#ffccc0"
+   ],
+   "petal_alt": [
+    "#0071b0",
+    "#00bef6",
+    "#b7f1ff"
+   ],
+   "core": [
+    "#00635a",
+    "#00c899",
+    "#aafdc5"
+   ],
+   "stem": [
+    "#4f5928",
+    "#a69c75"
+   ],
+   "leaf": [
+    "#454f1e",
+    "#988e67"
+   ],
+   "wing": [
+    "#006543",
+    "#00af3c",
+    "#a5d87b"
+   ],
+   "wing_alt": [
+    "#742378",
+    "#d350ab",
+    "#f194b7"
+   ],
+   "body": [
+    "#624249",
+    "#a38881"
+   ],
+   "mote": [
+    "#007e72",
+    "#95dbab"
+   ]
+  }
+ },
+ "glyphs": {
+  "set": "engraving",
+  "cell": [
+   6,
+   10
+  ],
+  "font": "mono-bold",
+  "materials": {
+   "petal": "text:you walked in and "
+  }
+ },
+ "camera": {
+  "zoom": [
+   1,
+   1.05
+  ],
+  "yaw": [
+   -8,
+   8
+  ]
+ },
+ "actor": [
+  {
+   "type": "heartbeat",
+   "at": [
+    0,
+    1,
+    0
+   ],
+   "size": 2.4,
+   "rate": 64,
+   "quicken": [
+    2.5,
+    4.6,
+    130
+   ],
+   "enter": [
+    0,
+    1.2
+   ],
+   "then": [
+    {
+     "time": [
+      4.8,
+      6.8
+     ],
+     "into": {
+      "type": "flower",
+      "species": "rose",
+      "size": 3.5,
+      "face": [
+       -0.2,
+       0.5,
+       0.85
+      ],
+      "root": [
+       0,
+       -9,
+       0
+      ],
+      "leaf_size": 3
+     }
+    }
+   ]
+  }
+ ],
+ "caption": [
+  {
+   "text": "then you walked in.",
+   "at": [
+    0.08,
+    0.09
+   ],
+   "size": 58,
+   "enter": [
+    8,
+    9.4
+   ]
+  }
+ ]
+}

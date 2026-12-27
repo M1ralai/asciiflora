@@ -102,6 +102,20 @@ FAQ = {                                                              # shown on 
         ("Fotoğrafımı ya da videomu ASCII’ye çevirir mi?", "Hayır. Kendi çiçeklerini, kelebeklerini, aylarını ve kartlarını çizer. Fotoğraf için bir ASCII dönüştürücü gerekir."),
         ("Yazdıklarımı başkası görür mü?", "Yalnızca linki verdiğin kişiler. Cümlen linkin içindedir. Hesap açıp kaydedersen eser bizde saklanır, ama sen link vermedikçe gizli kalır."),
     ],
+    "valentines-day": [
+        ("Is it free?", "Yes. No account, no watermark, no limit."),
+        ("Does the other person need an app?", "No. The link opens in the browser of any current phone or computer. The flower is drawn there, which takes a moment the first time."),
+        ("Can I make it now and send it on the 14th?", "Yes. Keep the link and send it when you like. It does not expire, and nobody sees it before you send it."),
+        ("Can I print it?", "Yes. The page with the finished flower has a QR button. The code opens the envelope, so it works on a card or next to real flowers."),
+        ("Can other people read my note?", "Everyone who has the link can. The words are inside the link and are not uploaded to us. Only a short link, made with an account, stores the piece on our server."),
+    ],
+    "sevgililer-gunu": [
+        ("Ücretli mi?", "Hayır. Üyelik, filigran ya da sınır yok."),
+        ("Sevgilimin uygulama indirmesi gerekiyor mu?", "Hayır. Link telefonun tarayıcısında açılır. Çiçek orada çizildiği için ilk açılış biraz sürebilir."),
+        ("Şimdi yapıp 14 Şubat’ta gönderebilir miyim?", "Evet. Linki sakla, istediğin zaman gönder. Süresi dolmaz, sen göndermeden kimse görmez."),
+        ("Yazdırabilir miyim?", "Evet. Çiçeğin açıldığı sayfada QR düğmesi var. Kod zarfı açar, karta ya da gerçek çiçeğin yanına koyabilirsin."),
+        ("Notumu başkası okuyabilir mi?", "Linki bilen herkes okuyabilir. Yazdıkların linkin içindedir, bize yüklenmez. Yalnızca hesapla yapılan kısa linkte eser bizim sunucuda saklanır."),
+    ],
     "mcp": [
         ("What is the MCP address of asciiflora?", "https://asciiflora.com/mcp. It uses Streamable HTTP and needs no key and no sign-in."),
         ("What does it cost?", "Nothing. Your assistant may have its own plan and limits."),
@@ -154,7 +168,7 @@ def pages(presets, bridge):
         f.write(text)
     with open(os.path.join(DIST, "sitemap.xml"), "w", encoding="utf-8") as f:
         f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-                + "".join(f"<url><loc>{SITE}{u}</loc></url>\n" for u in ["", "tr/", "digital-bouquet/", "editor/", "mcp/", "privacy/", *(f"examples/{n}/" for n in ORDER)]) + "</urlset>\n")
+                + "".join(f"<url><loc>{SITE}{u}</loc></url>\n" for u in ["", "tr/", "digital-bouquet/", "valentines-day/", "sevgililer-gunu/", "editor/", "mcp/", "privacy/", *(f"examples/{n}/" for n in ORDER)]) + "</urlset>\n")
     with open(os.path.join(HERE, "mcp", "example.json"), encoding="utf-8") as f:                   # made by an assistant with the MCP server
         made = json.load(f)
     pixels, w, h = bridge.draw(json.dumps(made), 9, 1080)
@@ -185,14 +199,21 @@ def pages(presets, bridge):
         share = Image.new("RGB", (1200, 630), poster.getpixel((2, 2)))
         share.paste(poster.resize((620, 1102), Image.LANCZOS).crop((0, 40, 620, 670)), (290, 0))
         share.save(os.path.join(DIST, "media", n + ".jpg"), quality=86)
-    for name in ("tr", "digital-bouquet"):
+    for name in ("tr", "digital-bouquet", "valentines-day", "sevgililer-gunu"):
         ask, asked = questions(name)
         page = os.path.join(DIST, name, "index.html")
         with open(page, encoding="utf-8") as f:
             text = f.read()
-        text = re.sub(r"\{piece:([\w-]+)\}", lambda m: codes[m[1]], text.replace("<!-- faq -->", ask).replace("<!-- data -->", f'<script type="application/ld+json">{ld({**asked, "inLanguage": "tr" if name == "tr" else "en"})}</script>'))
+        text = re.sub(r"\{piece:([\w-]+)\}", lambda m: codes[m[1]], text.replace("<!-- faq -->", ask).replace("<!-- data -->", f'<script type="application/ld+json">{ld({**asked, "inLanguage": "tr" if name in ("tr", "sevgililer-gunu") else "en"})}</script>'))
         with open(page, "w", encoding="utf-8") as f:
             f.write(text)
+    with open(os.path.join(DIST, "v", "index.html"), encoding="utf-8") as f:                         # the same page as an envelope, for the preview in messengers
+        text = f.read()
+    for name, lang, title, line in (("gift", "en", "Something for you", "Tap to open."), ("hediye", "tr", "Sana bir şey var", "Açmak için dokun.")):
+        page = text.replace("Someone made you a flower out of letters", title).replace("Open it to watch it grow.", line).replace("media/card.jpg", "envelope.jpg").replace('<html lang="en">', f'<html lang="{lang}">').replace("<title>asciiflora</title>", f"<title>{title} · asciiflora</title>")
+        os.makedirs(os.path.join(DIST, name))
+        with open(os.path.join(DIST, name, "index.html"), "w", encoding="utf-8") as f:
+            f.write(page)
     wide = {"piece": {"width": 1920, "height": 1080, "seconds": 11}, "look": {"name": "risograph"}, "glyphs": {"cell": [8, 14], "font": "mono-bold", "materials": {"petal": "text:one for you, one for me, one for the table . "}},
             "camera": {"zoom": [.62, .62]}, "opening": {"mode": "none"},
             "actor": [{"type": "flower", "species": "tulip", "face": [-.2, .93, .32], "leaf_shape": "lance", "leaf_size": 4, "seed": 2, "size": 2.3, "enter": [0, 3], "places": [[.6, 1.3], [-3.4, -.2], [4.4, -1.4]]}]}

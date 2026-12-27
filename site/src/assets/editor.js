@@ -2,7 +2,8 @@ import D from './data.js';
 import { Engine, Player, DRAFT, info, show, save, filename } from './engine.js';
 import { pack, unpack } from './share.js';
 import { api, door, drafts } from './account.js';
-import { MOST } from './gift.js';
+import { MOST, SAYS, doorOf, gift } from './gift.js';
+import { showQR } from './qr.js';
 import { PALETTES, build, conform, legibility, refit, surprise } from './palettes.js';
 
 const $ = id => document.getElementById(id);
@@ -233,13 +234,13 @@ function begin(state, from = {}) {
   address(); saved();
 }
 /** A small picture of what is on screen now. */
-function cover() {
-  const from = $('canvas'), c = el('canvas', { width: 200, height: Math.round(200 * from.height / from.width) || 1 });
-  try { c.getContext('2d').drawImage(from, 0, 0, c.width, c.height); const url = c.toDataURL('image/jpeg', .72); return url.length < 40000 ? url : ''; } catch { return ''; }
+function cover(width = 200) {
+  const from = $('canvas'), c = el('canvas', { width, height: Math.round(width * from.height / from.width) || 1 });
+  try { c.getContext('2d').drawImage(from, 0, 0, c.width, c.height); const url = c.toDataURL('image/jpeg', .7); return url.length < 40000 ? url : width > 200 ? cover(width - 40) : ''; } catch { return ''; }
 }
 /** Saves to the account, after a login if need be. -> true when it is saved */
 async function keep(why) {
-  const box = $('box'), state = copy(S), json = JSON.stringify(state), mine = work, sent = { piece: state, cover: cover() };
+  const box = $('box'), state = copy(S), json = JSON.stringify(state), mine = work, sent = { piece: state, cover: cover(360) };              // messengers want at least 300 across
   const put = async () => {
     if (mine.id) try { return await api('PUT', `/pieces/${mine.id}`, sent); } catch (e) { if (e.status !== 404) throw e; }        // deleted meanwhile, or not ours: a new one
     return api('POST', '/pieces', sent);
@@ -888,7 +889,8 @@ function stop() { if (!player.playing) return; player.pause(); now = round(playe
 $('play').onclick = () => player.playing ? stop() : start();
 
 // ---------- link and files ----------
-const viewer = code => new URL(`../v/#${code}`, location.href.split('#')[0]).href;
+const asCode = url => { const g = gift(S); showQR($('box'), url, { line: g ? SAYS[g.lang].name(g.to) : '', file: filename(S) }); };
+const viewer = code => new URL(`../${doorOf(S)}/#${code}`, location.href.split('#')[0]).href;
 $('share').onclick = async () => {
   const box = $('box'), input = el('input', { readonly: true, 'aria-label': 'Link', onfocus: e => e.target.select() }), done = el('span', { role: 'status' }), visit = el('a', { class: 'b', target: '_blank', rel: 'noopener' }, 'Open it');
   const link = async () => { input.value = visit.href = viewer(await pack(S)); };
@@ -900,12 +902,12 @@ $('share').onclick = async () => {
     const rows = [line('to', 'For', 'Nora'), line('note', 'Note', 'open before your coffee gets cold'), line('from', 'Signed', 'me')];
     for (const [n, k] of [[0, 'to'], [2, 'from']]) rows[n].querySelector('input').value = g[k] || '';
     wrapped.replaceChildren(el('label', { class: 'on' }, el('input', { type: 'checkbox', checked: !!S.gift, onchange: async e => { if (e.target.checked) S.gift = g; else delete S.gift; remember(); done.textContent = ''; await link(); fields(); } }), 'Wrap it as a gift'),
-      ...(S.gift ? [...rows, el('label', {}, 'Language', el('select', { onchange: e => { write('lang', e.target.value); remember(); } }, [['en', 'English'], ['tr', 'Türkçe']].map(([v, t]) => el('option', { value: v, selected: g.lang === v }, t))))] : [el('p', { class: 'hint' }, 'The link opens on an envelope with their name. Your note comes after the flower.')]));
+      ...(S.gift ? [...rows, el('label', {}, 'Language', el('select', { onchange: e => { write('lang', e.target.value); remember(); } }, [['en', 'English'], ['tr', 'Türkçe']].map(([v, t]) => el('option', { value: v, selected: g.lang === v }, t))))] : [el('p', { class: 'hint' }, 'The link opens on an envelope with their name. Your note comes after the flower. In a messenger the link shows only an envelope, and a short link also their name.')]));
   };
   fields(); await link();
   box.replaceChildren(el('h2', {}, 'Share this piece'), el('p', {}, 'Whoever opens the link sees it drawn live, and can make their own version. Changes you make later need a new link.'), wrapped,
     el('div', { class: 'line' }, input, el('button', { class: 'b main', onclick: put }, 'Copy')),
-    el('p', { class: 'line' }, el('button', { class: 'b', onclick: brief }, 'Make a short link')),
+    el('p', { class: 'line' }, el('button', { class: 'b', onclick: brief }, 'Make a short link'), el('button', { class: 'b', onclick: () => asCode(input.value) }, 'QR code')),
     el('p', { class: 'hint' }, 'The whole piece, your words included, is stored in the link itself. It is not uploaded anywhere. A short link needs an account, because the piece is then stored with us.'),
     el('div', { class: 'line' }, visit, navigator.share && matchMedia('(pointer: coarse)').matches ? el('button', { class: 'b', onclick: () => navigator.share({ url: input.value }).catch(() => {}) }, 'Send') : null, el('button', { class: 'b', onclick: () => box.close() }, 'Close'), done));
   box.showModal();
@@ -920,7 +922,7 @@ async function brief(e) {
     const url = new URL(`/p/${work.id}`, location.origin).href, done = el('span', { role: 'status' });
     box.replaceChildren(el('h2', {}, 'Your short link'), el('p', {}, 'Whoever has it sees the piece as you saved it last. When you save changes, the link shows them too. You can take it back under My pieces.'),
       el('div', { class: 'line' }, el('input', { readonly: true, value: url, 'aria-label': 'Short link', onfocus: x => x.target.select() }), el('button', { class: 'b main', onclick: async () => { try { await navigator.clipboard.writeText(url); done.textContent = 'Copied.'; } catch { done.textContent = 'Press Ctrl or Cmd C to copy.'; } } }, 'Copy')),
-      el('div', { class: 'line' }, el('a', { class: 'b', href: url, target: '_blank', rel: 'noopener' }, 'Open it'), el('button', { class: 'b', onclick: () => box.close() }, 'Close'), done));
+      el('div', { class: 'line' }, el('a', { class: 'b', href: url, target: '_blank', rel: 'noopener' }, 'Open it'), el('button', { class: 'b', onclick: () => asCode(url) }, 'QR code'), el('button', { class: 'b', onclick: () => box.close() }, 'Close'), done));
     if (!box.open) box.showModal();
   } catch (err) { if (box.open) box.close(); tell(err.message, true); } finally { b.disabled = false; }
 }

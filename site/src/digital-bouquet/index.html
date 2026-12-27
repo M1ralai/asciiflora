@@ -16,13 +16,13 @@
 <link rel="icon" href="../media/things/daisy.webp">
 <body>
 <div class="home">
-  <nav><a class="mark" href="../">asciiflora</a><a href="../">All flowers</a><a href="../editor/">Editor</a></nav>
+  <nav><a class="mark" href="../">asciiflora</a><a href="../">All flowers</a><a href="../editor/">Editor</a><a href="../valentines-day/">Valentine’s Day</a></nav>
   <main>
     <div class="guide">
       <div>
         <h1>A digital bouquet made of your own words</h1>
         <p class="lead">Write one sentence. Every petal is set in it, and the flowers open one after another when your link is opened. Look closely and it can be read.</p>
-        <form class="words" id="words" data-piece="{piece:bouquet}">
+        <form class="words" id="words" onsubmit="this.dataset.early = event.submitter?.value || 'watch'; return false" data-piece="{piece:bouquet}">
           <label class="ask"><span>Your sentence</span><input id="sentence" maxlength="120" autocomplete="off" placeholder="for you, on an ordinary tuesday"></label>
           <label class="ask"><span>For (optional, it then comes in an envelope with this name)</span><input id="to" maxlength="40" autocomplete="off" placeholder="Nora"></label>
           <label class="ask"><span>A note inside</span><textarea id="note" rows="2" maxlength="400" placeholder="open before your coffee gets cold"></textarea></label>

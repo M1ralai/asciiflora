@@ -1,0 +1,169 @@
+{
+ "piece": {
+  "title": "Kupa kızı",
+  "seconds": 13,
+  "wind": 0.3
+ },
+ "look": {
+  "name": "herbarium",
+  "ground": "#f5efe7",
+  "text": "#362926",
+  "materials": {
+   "default": [
+    "#5f2c31",
+    "#854f45",
+    "#a06d55"
+   ],
+   "petal": [
+    "#99002e",
+    "#c71c00",
+    "#d85b00"
+   ],
+   "petal_alt": [
+    "#00516b",
+    "#007182",
+    "#009296"
+   ],
+   "core": [
+    "#004d39",
+    "#00753b",
+    "#419319"
+   ],
+   "stem": [
+    "#3a4400",
+    "#796823"
+   ],
+   "leaf": [
+    "#3d4800",
+    "#81702c"
+   ],
+   "wing": [
+    "#4f0010",
+    "#821700",
+    "#984200"
+   ],
+   "wing_alt": [
+    "#1b40af",
+    "#0066c5",
+    "#008bcd"
+   ],
+   "body": [
+    "#5e393b",
+    "#8d6958"
+   ],
+   "mote": [
+    "#005a43",
+    "#3b801c"
+   ]
+  }
+ },
+ "glyphs": {
+  "set": "engraving",
+  "cell": [
+   6,
+   10
+  ],
+  "font": "mono-bold",
+  "materials": {
+   "petal": "text:kupa kızım benim "
+  }
+ },
+ "camera": {
+  "zoom": [
+   1,
+   1.05
+  ],
+  "yaw": [
+   -8,
+   8
+  ]
+ },
+ "actor": [
+  {
+   "type": "card",
+   "colors": {
+    "print": [
+     "#00516b",
+     "#007182",
+     "#009296"
+    ],
+    "print_alt": [
+     "#99002e",
+     "#c71c00",
+     "#d85b00"
+    ]
+   },
+   "deck": "playing",
+   "face": "queen of hearts",
+   "night": false,
+   "at": [
+    0,
+    2,
+    -1.5
+   ],
+   "size": 5.2,
+   "flipped": 1,
+   "enter": [
+    0,
+    2.2
+   ],
+   "motion": {
+    "float": 0.12,
+    "speed": 0.5
+   },
+   "then": [
+    {
+     "time": [
+      3,
+      4.4
+     ],
+     "flipped": 0,
+     "ease": "soft"
+    }
+   ]
+  },
+  {
+   "type": "flower",
+   "species": "rose",
+   "at": [
+    1.9,
+    -3.2,
+    1.8
+   ],
+   "size": 1.9,
+   "face": [
+    0.2,
+    0.5,
+    0.85
+   ],
+   "root": [
+    -3,
+    -9.4,
+    1
+   ],
+   "leaves": 2,
+   "leaf_size": 2,
+   "enter": [
+    4.6,
+    7.6
+   ],
+   "motion": {
+    "sway": 0.12
+   }
+  }
+ ],
+ "caption": [
+  {
+   "text": "seni buldum.",
+   "at": [
+    0.08,
+    0.06
+   ],
+   "size": 54,
+   "enter": [
+    8,
+    9.4
+   ]
+  }
+ ]
+}

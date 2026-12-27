@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Valentine’s Day flower made of your own words, free · asciiflora</title>
+<meta name="description" content="Write one sentence and send it as a flower. The link opens on an envelope with their name, a heartbeat turns into a rose, and your note comes last. Free, no account.">
+<link rel="canonical" href="https://asciiflora.com/valentines-day/">
+<link rel="alternate" hreflang="en" href="https://asciiflora.com/valentines-day/">
+<link rel="alternate" hreflang="tr" href="https://asciiflora.com/sevgililer-gunu/">
+<link rel="alternate" hreflang="x-default" href="https://asciiflora.com/valentines-day/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://asciiflora.com/valentines-day/">
+<meta property="og:title" content="A valentine made of your own words">
+<meta property="og:description" content="Write one sentence and send it as a flower. The link opens on an envelope with their name, a heartbeat turns into a rose, and your note comes last. Free, no account.">
+<meta property="og:image" content="https://asciiflora.com/media/heartbeat.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<!-- data -->
+<link rel="stylesheet" href="../assets/app.css">
+<link rel="icon" href="../media/things/daisy.webp">
+<body>
+<div class="home">
+  <nav><a class="mark" href="../">asciiflora</a><a href="../">All flowers</a><a href="../digital-bouquet/">Digital bouquet</a><a href="../editor/">Editor</a><a href="../sevgililer-gunu/" hreflang="tr" lang="tr">Türkçe</a></nav>
+  <main>
+    <div class="guide">
+      <div>
+        <h1>A valentine made of your own words</h1>
+        <p class="lead">Write one sentence. The link opens on an envelope with their name. Inside, a flower grows, and every petal is set in your sentence.</p>
+        <form class="words" id="words" onsubmit="this.dataset.early = event.submitter?.value || 'watch'; return false">
+          <fieldset class="kinds"><legend>Which one?</legend><label title="A heartbeat line that becomes a red rose"><input type="radio" name="kind" value="heartbeat" data-piece="{piece:heartbeat}" data-say="you walked in and" checked><img src="../media/heartbeat.webp" alt="A heartbeat line that becomes a red rose" width="540" height="960"><span>A heartbeat</span></label><label title="Two pink tulips leaning towards each other"><input type="radio" name="kind" value="two-tulips" data-piece="{piece:two-tulips}" data-say="you and me and"><img src="../media/two-tulips.webp" alt="Two pink tulips leaning towards each other" width="540" height="960"><span>Two tulips</span></label><label title="A queen of hearts playing card with a rose in front"><input type="radio" name="kind" value="queen" data-piece="{piece:queen}" data-say="for my queen of hearts"><img src="../media/queen.webp" alt="A queen of hearts playing card with a rose in front" width="540" height="960"><span>Queen of hearts</span></label><label title="A full moon above water"><input type="radio" name="kind" value="same-moon" data-piece="{piece:same-moon}" data-say="good night"><img src="../media/same-moon.webp" alt="A full moon above water" width="540" height="960"><span>The same moon</span></label></fieldset>
+          <label class="ask"><span>Your sentence</span><input id="sentence" maxlength="120" autocomplete="off" placeholder="you walked in and"></label>
+          <label class="ask"><span>Their name, for the envelope</span><input id="to" maxlength="40" autocomplete="off" placeholder="Nora"></label>
+          <label class="ask"><span>A note, for the end</span><textarea id="note" rows="2" maxlength="400" placeholder="open before your coffee gets cold"></textarea></label>
+          <label class="ask"><span>Signed</span><input id="from" maxlength="40" autocomplete="off" placeholder="me"></label>
+          <div class="acts"><button class="b main" value="watch">Make the valentine</button><button class="b" value="edit">Change it in the editor</button></div>
+          <p class="hint">Free and without an account. Your words travel in the link itself and are not uploaded.</p>
+        </form>
+      </div>
+      <figure><video src="rose.mp4" poster="../media/heartbeat.webp" autoplay muted loop playsinline aria-label="A heartbeat line quickens and turns into a red rose drawn with the words: you walked in and"></video></figure>
+    </div>
+    <h2>What they see</h2>
+    <div class="text"><p>First an envelope woven from their name. A tap opens it, the letters scatter, and the flower begins: a heartbeat that quickens until it is a rose, two tulips that lean a little closer, a queen of hearts who turns round, or the moon, for when you are not in the same city.</p><p>When it has finished, your note appears. In WhatsApp or Instagram the link shows only the envelope, so nothing is given away.</p></div>
+    <h2>Ways to give it</h2>
+    <div class="text"><p><b>As a link.</b> Press “Make the valentine”, look at it, then press “Send it”. It opens in the browser of any current phone.</p><p><b>On a card.</b> Press “QR” on the same page and print the code. Put it next to real flowers or on the breakfast table.</p><p><b>As a video.</b> “Download video” gives you an upright MP4 that fits a story.</p></div>
+    <h2>What to write</h2>
+    <div class="text"><p>Short works best, because the sentence repeats over the petals. A date, the name only you use, the first message you sent.</p><p>“You walked in and” is only half a sentence. The flower is the other half.</p></div>
+    <h2>Questions</h2>
+    <!-- faq -->
+  </main>
+</div>
+<script type="module" src="../assets/words.js"></script>

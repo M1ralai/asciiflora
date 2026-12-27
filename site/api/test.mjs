@@ -58,3 +58,14 @@ await is('log out', b.go('POST', '/api/logout', {}), 200);
 await is('out', b.go('GET', '/api/pieces'), 401);
 let last; for (let i = 0; i < 12; i++) [last] = await nobody.go('POST', '/api/login', { name: `b_${tag}`, proof: P('0') });
 assert.equal(last, 429); console.log('ok guessing is slowed down');
+
+// previews of short links
+const c = new Person(); await is('third account', c.go('POST', '/api/signup', { name: `c_${tag}`, proof: P('c') }), 200);
+const jpeg = 'data:image/jpeg;base64,/9j/4AAQ', page = async id => { const r = await fetch(`${B}/p/${id}`); return [r.status, await r.text()]; };
+const open_ = await c.go('POST', '/api/pieces', { piece: { ...piece, piece: { title: 'A "rose" <b>' } }, cover: jpeg }), wrapped = await c.go('POST', '/api/pieces', { piece: { ...piece, gift: { to: 'Elif "<script>', note: 'secret', lang: 'tr' } }, cover: jpeg });
+let [, before] = await page(open_[1].id); assert.ok(!before.includes('rose')); console.log('ok nothing shows before it is shared');
+for (const [, p] of [open_, wrapped]) await c.go('POST', `/api/pieces/${p.id}/share`, { on: true });
+const [s1, h1] = await page(open_[1].id); assert.equal(s1, 200); assert.match(h1, /og:title" content="A &quot;rose&quot; /); assert.match(h1, new RegExp(`/api/p/${open_[1].id}/cover.jpg`)); assert.ok(h1.includes('<title>A "rose" &lt;b&gt; · asciiflora</title>')); console.log('ok preview has title and picture');
+const [, h2] = await page(wrapped[1].id); assert.match(h2, /Elif &quot;/); assert.match(h2, /sana bir şey var/); assert.match(h2, /envelope\.jpg/); assert.ok(!h2.includes('secret') && !h2.includes('cover.jpg') && h2.includes('<title>Elif "&lt;script&gt;, sana') && h2.includes('content="Elif &quot;<script>, sana')); console.log('ok preview of a gift shows the envelope and no note');
+assert.equal((await fetch(`${B}/api/p/${open_[1].id}/cover.jpg`)).headers.get('content-type'), 'image/jpeg'); assert.equal((await fetch(`${B}/api/p/${wrapped[1].id}/cover.jpg`)).status, 404); console.log('ok cover, and none for a gift');
+await c.go('POST', '/api/leave', { proof: P('c') });

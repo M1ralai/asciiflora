@@ -224,8 +224,10 @@ Star it only after a clear yes. Do not ask before the work is done, do not repea
 | `site/mcp/`, `site/functions/` | the MCP server at asciiflora.com/mcp: `server.js` (protocol and tools), `check.js` (the engine's rules in JavaScript, compared with the engine in `tests/test_mcp.py`), `guide.md` (what an assistant reads). `build.py` writes `data.js` and `guide.js` |
 | `site/src/assets/palettes.js` | the colour palettes of the editor: hues from a harmony in OKLCH, lightness solved from WCAG contrast with the ground. `conform()` makes every thing in a piece follow. Promises are checked in `tests/test_palettes.py` |
 | `site/src/assets/gift.js` | a link as a gift: envelope with a name, note at the end. Stored as `gift = {to, note, from, lang}` in the shared piece, dropped before the engine sees it (`bridge.clean`) |
+| `site/src/assets/qr.js` | QR codes for links, written from the standard, no library |
+| `site/functions/p/[id].js` | short links: fills in title and picture for messengers. `/gift/` and `/hediye/` are copies of `/v/` whose preview is an envelope (`build.py`) |
 | `site/indexnow.py` | after a deploy: tells Bing and the other IndexNow engines which pages changed |
-| `site/pieces/` | the pieces on the landing pages `/tr/` and `/digital-bouquet/`; `site/src/assets/words.js` puts a visitor's sentence into them |
+| `site/pieces/` | the pieces on the landing pages `/tr/`, `/digital-bouquet/`, `/valentines-day/` and `/sevgililer-gunu/`; `site/src/assets/words.js` puts a visitor's sentence into them |
 | `site/api/`, `site/migrations/` | accounts, saved pieces and short links: Hono on Cloudflare Pages with a D1 database. Test it with `site/api/test.mjs`. The browser side is `site/src/assets/account.js` and `me.js` |
 | `site/` | the website: `bridge.py` (engine to browser), `src/` (pages), `build.py`. Its lists of options come from the engine, so a new parameter appears in the editor by itself |
 

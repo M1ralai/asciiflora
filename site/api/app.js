@@ -173,6 +173,16 @@ app.delete('/pieces/:id', async c => {
 
 /** A piece behind a short link, for everyone. -> recipe as JSON text, or null */
 export const shared = async (db, id) => /^[a-z0-9]{10}$/.test(id) ? (await db.prepare('SELECT data FROM pieces WHERE id = ? AND shared = 1').bind(id).first())?.data ?? null : null;
+/** What a messenger may show of it. -> { title, cover, piece } or null */
+export const preview = async (db, id) => {
+  const p = /^[a-z0-9]{10}$/.test(id) && await db.prepare('SELECT title, cover, data FROM pieces WHERE id = ? AND shared = 1').bind(id).first();
+  return p ? { title: p.title, cover: p.cover, piece: JSON.parse(p.data) } : null;
+};
+app.get('/p/:id/cover.jpg', async c => {
+  const p = await preview(c.env.DB, c.req.param('id'));
+  if (!p?.cover || p.piece.gift) refuse(404, 'There is no picture.');                    // the flower in a gift stays a surprise
+  return c.body(Uint8Array.from(atob(p.cover.split(',')[1]), x => x.charCodeAt(0)), 200, { 'content-type': 'image/jpeg', 'x-content-type-options': 'nosniff', 'cache-control': 'no-cache' });
+});
 app.get('/p/:id', async c => {
   const data = await shared(c.env.DB, c.req.param('id'));
   return data ? c.body(`{"piece":${data}}`, 200, { 'content-type': 'application/json' }) : refuse(404, 'This link does not lead to a piece any more. Whoever made it has taken it back.');

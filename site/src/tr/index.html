@@ -19,13 +19,13 @@
 <link rel="icon" href="../media/things/daisy.webp">
 <body>
 <div class="home">
-  <nav><a class="mark" href="../">asciiflora</a><a href="../" hreflang="en" lang="en">English</a><a href="../editor/">Editör</a></nav>
+  <nav><a class="mark" href="../">asciiflora</a><a href="../" hreflang="en" lang="en">English</a><a href="../editor/">Editör</a><a href="../sevgililer-gunu/">14 Şubat</a></nav>
   <main>
     <div class="guide">
       <div>
         <h1>Kendi cümlenden bir çiçek yap</h1>
         <p class="lead">Bir cümle yaz. Çiçeğin her yaprağı o cümleyle çizilir ve link açılınca yavaş yavaş açar. Yakından bakan okuyabilir.</p>
-        <form class="words" id="words" data-piece="{piece:lale}">
+        <form class="words" id="words" onsubmit="this.dataset.early = event.submitter?.value || 'watch'; return false" data-piece="{piece:lale}">
           <label class="ask"><span>Cümlen</span><input id="sentence" maxlength="120" autocomplete="off" placeholder="iyi ki varsın"></label>
           <label class="ask"><span>Kime (istersen, adıyla bir zarf içinde gelir)</span><input id="to" maxlength="40" autocomplete="off" placeholder="Elif"></label>
           <label class="ask"><span>Zarfın içindeki not</span><textarea id="note" rows="2" maxlength="400" placeholder="kahven soğumadan aç"></textarea></label>
@@ -39,7 +39,7 @@
     <h2>Hazır başlangıçlar</h2>
     <ul class="mine"><li><a class="face tall" href="../v/#{piece:ay}"><img src="../media/ay.webp" alt="Suyun üstünde iyi geceler yazısından oluşan bir dolunay" loading="lazy" width="540" height="960"></a><h3>Aynı ay</h3><p class="hint">Uzaktaki birine. Ay, “iyi geceler” yazısından oluşuyor.</p><div class="acts"><a href="../v/#{piece:ay}">İzle</a><a href="../editor/#{piece:ay}">Kendine göre değiştir</a></div></li><li><a class="face tall" href="../v/#{piece:papatya}"><img src="../media/papatya.webp" alt="Mavi zeminde seviyor sevmiyor yazılarından oluşan papatyalar" loading="lazy" width="540" height="960"></a><h3>Seviyor</h3><p class="hint">Papatyalar açıyor, üç yaprak düşüyor, cevap belli.</p><div class="acts"><a href="../v/#{piece:papatya}">İzle</a><a href="../editor/#{piece:papatya}">Kendine göre değiştir</a></div></li><li><a class="face tall" href="../v/#{piece:roses}"><img src="../media/roses.webp" alt="Koyu zeminde yazıdan oluşan altı kırmızı gül" loading="lazy" width="540" height="960"></a><h3>Altı gül</h3><p class="hint">Yıl dönümü için. Yapraklardaki yazıyı kendi cümlenle değiştir.</p><div class="acts"><a href="../v/#{piece:roses}">İzle</a><a href="../editor/#{piece:roses}">Kendine göre değiştir</a></div></li></ul>
     <h2>Nasıl gönderilir?</h2>
-    <div class="text"><p>“Çiçeği yap” düğmesine bas. Açılan sayfa hediyenin kendisi: önce sen bak, sonra “Gönder” ile WhatsApp’tan ya da Instagram’dan yolla. Bir isim yazdıysan link önce o isme bir zarf gösterir, dokununca açılır, çiçek bitince notun çıkar. Çiçek karşıdakinin telefonunda çizilir, ilk açılışta biraz bekletebilir.</p><p>Video göndermek istersen aynı sayfada “Download video” düğmesine bas. Dikey bir MP4 iner, hikâyede de paylaşılır.</p><p>Başka çiçek, renk, kelebek ya da altına bir söz eklemek için <a href="../editor/">editörü</a> aç. Tarif etmeyi seviyorsan ChatGPT ya da Claude da <a href="../mcp/">senin için yapabilir</a>.</p></div>
+    <div class="text"><p>“Çiçeği yap” düğmesine bas. Açılan sayfa hediyenin kendisi: önce sen bak, sonra “Gönder” ile WhatsApp’tan ya da Instagram’dan yolla. Bir isim yazdıysan link önce o isme bir zarf gösterir, dokununca açılır, çiçek bitince notun çıkar. Çiçek karşıdakinin telefonunda çizilir, ilk açılışta biraz bekletebilir.</p><p>Video göndermek istersen aynı sayfada “Videoyu indir” düğmesine bas. Dikey bir MP4 iner, hikâyede de paylaşılır.</p><p>Başka çiçek, renk, kelebek ya da altına bir söz eklemek için <a href="../editor/">editörü</a> aç. Tarif etmeyi seviyorsan ChatGPT ya da Claude da <a href="../mcp/">senin için yapabilir</a>.</p></div>
     <h2>Ne yazmalı?</h2>
     <div class="text"><p>Kısa cümle daha iyi durur, çünkü yapraklarda tekrar eder: bir isim, tanıştığınız gün, ona ilk söylediğin söz, bir şiirin yarım dizesi. Ç, ğ, ı, ö, ş ve ü sorunsuz çıkar.</p><p>En güzelleri çiçekten söz etmeyenler oluyor. “Şemsiyen bende kaldı”, “seni seviyorum”dan daha çok şey anlatabilir.</p></div>
     <h2>Sık sorulanlar</h2>

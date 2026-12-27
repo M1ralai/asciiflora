@@ -1,6 +1,7 @@
 // A shared piece: read it from the link, let the engine draw it again, play it.
 import D from './data.js';
 import { DRAFT, Engine, Player, info, save, show, filename } from './engine.js';
+import { showQR } from './qr.js';
 import { pack, unpack } from './share.js';
 import { SAYS, envelope, gift, letter } from './gift.js';
 
@@ -39,7 +40,7 @@ try {
   document.title = `${present ? SAYS[present.lang].name(present.to) : $('title').textContent} · asciiflora`;
   const mine = !brief && sessionStorage.getItem('made') === location.hash;                  // whoever just made it goes on to send it
   $('remix').href = '../editor/#' + (mine ? location.hash.slice(1) : await pack(S));         // the note stays between the two of them
-  if (mine) { $('remix').textContent = 'Change'; $('remix').classList.remove('main'); $('send').hidden = false; }
+  if (mine) { $('remix').textContent = 'Change'; $('remix').classList.remove('main'); $('send').hidden = $('qr').hidden = false; }
   document.documentElement.lang = lang;
   for (const id of ['remix', 'send', 'play', 'get', 'step']) $(id).textContent = say($(id).textContent);
   if (present) {
@@ -118,6 +119,7 @@ try {
     v ? (on ? v.pause() : v.play()) : on ? player.pause() : player.play();
     $('play').textContent = say(on ? 'Play' : 'Pause');
   };
+  $('qr').onclick = () => { const box = document.createElement('dialog'); document.body.append(box); box.onclose = () => box.remove(); showQR(box, location.href, { line: present ? SAYS[lang].name(present.to) : '', lang, file: filename(S) }); };
   $('send').onclick = async () => {
     if (navigator.share && matchMedia('(pointer: coarse)').matches) return navigator.share({ url: location.href }).catch(() => {});
     try { await navigator.clipboard.writeText(location.href); $('send').textContent = say('Link copied'); } catch { $('note').textContent = 'Copy the address of this page and send it.'; $('note').hidden = false; }
