@@ -1,50 +1,36 @@
-// One copy of the engine. It runs the same Python as the command line, compiled to WebAssembly by Pyodide.
-import { loadPyodide } from 'https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.mjs';
+// One copy of the engine, on its own thread. The engine is written in Python; site/js/compile.py turns it into the files in ./engine/.
+import { addFont, fileOf, hasFont } from './engine/font.js';
+import { load, prepare, roles_, toml } from './engine/piece.js';
 
-const base = new URL('../', import.meta.url);
-const get = async name => { const r = await fetch(new URL(name, base)); if (!r.ok) throw new Error(`${name} is missing (${r.status})`); return r.arrayBuffer(); };
-const say = step => postMessage({ step });
-let bridge;
+const base = new URL('../', import.meta.url), here = import.meta.url, coming = new Map(), sources = {};
+const get = async url => { const r = await fetch(url); if (!r.ok) throw new Error(`${url.pathname.split('/').pop()} is missing (${r.status})`); return r; };
+const once = (k, f) => { if (!coming.has(k)) coming.set(k, f().catch(e => { coming.delete(k); throw e; })); return coming.get(k); };
+const type = role => { const name = fileOf(role); return hasFont(name) ? null : once(name, async () => addFont(name, await (await get(new URL(`fonts/${name}.ttf`, base))).arrayBuffer())); };
 
-const ready = (async () => {
-  say('fetching the engine');
-  const files = Promise.all([new URL('./engine.zip', import.meta.url), ...['DejaVuSansMono', 'DejaVuSansMono-Bold', 'InstrumentSerif-Regular', 'InstrumentSerif-Italic'].map(f => `fonts/${f}.ttf`)].map(get));
-  const py = await loadPyodide({ packages: ['numpy', 'pillow'], stdout() {} });          // fetched side by side
-  say('casting type');
-  const [zip, ...fonts] = await files;
-  py.unpackArchive(zip, 'zip', { extractDir: '/engine' });
-  py.FS.mkdirTree('/engine/fonts');
-  ['DejaVuSansMono', 'DejaVuSansMono-Bold', 'InstrumentSerif-Regular', 'InstrumentSerif-Italic'].forEach((f, i) => py.FS.writeFile(`/engine/fonts/${f}.ttf`, new Uint8Array(fonts[i])));
-  py.runPython("import sys; sys.path.insert(0, '/engine')");
-  bridge = py.pyimport('bridge');
-  bridge.start('/engine/fonts', '/engine/plugins');
-  postMessage({ ready: true });
-})();
-ready.catch(e => postMessage({ broken: plain(e) }));
-
-function plain(e) {                                            // the last line of a Python traceback is the sentence for people
-  const lines = String(e.message || e).trim().split('\n');
-  return lines[lines.length - 1].replace(/^[\w.]*(Error|Exception): /, '');
+let last = '';
+/** Whatever a piece needs beyond the basics: fonts, figures, cards, the text that runs behind it. */
+async function ready(json) {
+  if (json === last) return;
+  const s = JSON.parse(json);
+  await Promise.all([prepare(s), ...roles_(s).map(type), s.scroll?.show && (s.scroll.text ?? 'engine') === 'engine' && once('text', async () => { sources.engine = await (await get(new URL('./engine/engine.txt', here))).text(); })]);
+  last = json;
 }
 
-function picture({ state, t, width }) {
-  const r = bridge.draw(state, t, width), pixels = r.get(0), view = pixels.getBuffer('u8clamped');
-  const out = { rgba: view.data.slice(), w: r.get(1), h: r.get(2) };
-  view.release(); pixels.destroy(); r.destroy();
-  return out;
-}
+const plain = e => String(e?.message || e);
+postMessage({ step: 'casting type' });
+type('mono').then(() => postMessage({ ready: true }), e => postMessage({ broken: plain(e) }));
 
 onmessage = async ({ data: job }) => {
   try {
-    await ready;
-    if (job.kind === 'toml') return postMessage({ id: job.id, toml: bridge.toml(job.state) });
-    const p = picture(job), extra = job.handles ? { handles: JSON.parse(bridge.handles(job.state, job.t, job.width)) } : {};
+    if (job.kind === 'toml') return postMessage({ id: job.id, toml: toml(JSON.parse(job.state)) });
+    await ready(job.state);
+    const p = load(job.state, job.width, sources), rgba = p.frame(job.t), w = p.W, h = p.H, extra = job.handles ? { handles: p.handles(job.t) } : {};
     if (job.kind === 'small') {                                // compressed: a whole video of these fits in memory
-      const c = new OffscreenCanvas(p.w, p.h);
-      c.getContext('2d').putImageData(new ImageData(p.rgba, p.w, p.h), 0, 0);
-      return postMessage({ id: job.id, blob: await c.convertToBlob({ type: 'image/webp', quality: .86 }), w: p.w, h: p.h, ...extra });
+      const c = new OffscreenCanvas(w, h);
+      c.getContext('2d').putImageData(new ImageData(rgba, w, h), 0, 0);
+      return postMessage({ id: job.id, blob: await c.convertToBlob({ type: 'image/webp', quality: .86 }), w, h, ...extra });
     }
-    postMessage({ id: job.id, ...p, ...extra }, [p.rgba.buffer]);
+    postMessage({ id: job.id, rgba, w, h, ...extra }, [rgba.buffer]);
   } catch (e) {
     postMessage({ id: job.id, error: plain(e) });
   }

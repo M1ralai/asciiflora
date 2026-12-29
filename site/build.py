@@ -17,7 +17,6 @@ import re
 import shutil
 import sys
 import tomllib
-import zipfile
 import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -175,7 +174,7 @@ def pages(presets, bridge):
     for p in presets:
         n, (headline, summary, body) = p["name"], ABOUT[p["name"]]
         url = f"{SITE}examples/{n}/"
-        data = ld({"@type": "VideoObject", "name": headline, "description": summary, "uploadDate": DAY, "duration": f"PT{int(p['state']['piece']['seconds'])}S",
+        data = ld({"@type": "VideoObject", "name": headline, "description": summary, "uploadDate": DAY + "T12:00:00+03:00", "duration": f"PT{int(p['state']['piece']['seconds'])}S",
                    "thumbnailUrl": f"{SITE}media/{n}.jpg", "contentUrl": f"{SITE}media/{n}.mp4"})
         values = dict(name=n, url=url, site=SITE, headline=html.escape(headline), summary=html.escape(summary), data=data, body="".join(f"<p>{html.escape(x)}</p>" for x in body),
                       recipe=html.escape(bridge.toml(json.dumps(p["state"]))), others=wall("../../", [x for x in ORDER if x != n]))
@@ -357,10 +356,9 @@ def build():
     assistant(dict(version=__version__, **ref), extent)
     pages(presets, bridge)
     menus()
-    with zipfile.ZipFile(os.path.join(DIST, "assets", "engine.zip"), "w", zipfile.ZIP_DEFLATED) as z:
-        for path in sorted(glob.glob(os.path.join(ROOT, "asciiflora", "**", "*.py"), recursive=True) + glob.glob(os.path.join(ROOT, "plugins", "*.py"))):
-            z.write(path, os.path.relpath(path, ROOT))
-        z.write(os.path.join(HERE, "bridge.py"), "bridge.py")
+    sys.path.insert(0, os.path.join(HERE, "js"))
+    import compile as compiler
+    compiler.build(os.path.join(DIST, "assets", "engine"))                                          # the engine as JavaScript: the website runs no Python
     stamp()
     size = sum(os.path.getsize(p) for p in glob.glob(os.path.join(DIST, "**"), recursive=True) if os.path.isfile(p))
     print(f"site/dist: {size / 1e6:.1f} MB")

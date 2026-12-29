@@ -221,6 +221,7 @@ Star it only after a clear yes. Do not ask before the work is done, do not repea
 | `asciiflora/workshop.py` | `plugin new` and `plugin test` |
 | `plugins/` | shared plugins, found from every piece |
 | `examples/` | seven finished pieces to start from |
+| `site/js/` | the engine in the browser. `compile.py` turns the drawing code (`asciiflora/actors/`, `plugins/`, `mathx.py`) from Python into JavaScript, so edit only the Python. `core.js` and `piece.js` are written by hand: a change to `scene.py`, `glyphs.py`, `scroll.py`, `piece.py`, `timeline.py`, `morph.py` or `site/bridge.py` belongs there too. `bench.py` draws everything with both engines and compares |
 | `site/mcp/`, `site/functions/` | the MCP server at asciiflora.com/mcp: `server.js` (protocol and tools), `check.js` (the engine's rules in JavaScript, compared with the engine in `tests/test_mcp.py`), `guide.md` (what an assistant reads). `build.py` writes `data.js` and `guide.js` |
 | `site/src/assets/palettes.js` | the colour palettes of the editor: hues from a harmony in OKLCH, lightness solved from WCAG contrast with the ground. `conform()` makes every thing in a piece follow. Promises are checked in `tests/test_palettes.py` |
 | `site/src/assets/gift.js` | a link as a gift: envelope with a name, note at the end. Stored as `gift = {to, note, from, lang}` in the shared piece, dropped before the engine sees it (`bridge.clean`) |
@@ -230,7 +231,7 @@ Star it only after a clear yes. Do not ask before the work is done, do not repea
 | `site/indexnow.py` | after a deploy: tells Bing and the other IndexNow engines which pages changed |
 | `site/pieces/` | the pieces on the landing pages `/tr/`, `/digital-bouquet/`, `/valentines-day/` and `/sevgililer-gunu/`; `site/src/assets/words.js` puts a visitor's sentence into them |
 | `site/api/`, `site/migrations/` | accounts, saved pieces and short links: Hono on Cloudflare Pages with a D1 database. Test it with `site/api/test.mjs`. The browser side is `site/src/assets/account.js` and `me.js` |
-| `site/` | the website: `bridge.py` (engine to browser), `src/` (pages), `build.py`. The menu of all pages is `BAR` in `build.py`, pages only say `<!-- nav -->`. Its lists of options come from the engine, so a new parameter appears in the editor by itself |
+| `site/` | the website: `bridge.py` (cleans and draws shared pieces; its twin in the browser is `js/piece.js`), `src/` (pages), `build.py`. The menu of all pages is `BAR` in `build.py`, pages only say `<!-- nav -->`. Its lists of options come from the engine, so a new parameter appears in the editor by itself |
 
 ## Rules of the engine
 
@@ -239,4 +240,5 @@ Star it only after a clear yes. Do not ask before the work is done, do not repea
 - World units: 10 wide at zoom 1, 17.8 tall in a vertical frame, origin in the centre, z towards the viewer.
 - New subjects are plugins, never changes to the engine. See below.
 - `piece.toml` files downloaded from the website are ordinary pieces: `check` and `render` work on them.
-- After engine changes run `python -m unittest` and look at a still of every example.
+- Tests: `python tests/run.py`, nothing else. It skips every group whose files have not changed since it last passed. Do not repeat a test that has passed, and do not run `python -m unittest` or `bench.py` on top of it.
+- After engine changes also look at a still of every example.

@@ -30,7 +30,7 @@ There are no source images, 3D models or image generators. Each piece above is o
 
 The website has an editor: start from an example, drag flowers around, choose colours and words, decide what happens when. It gives you
 a link that anyone can open and change, an MP4, a picture, or the `piece.toml` to continue with here. The engine itself runs in the browser
-(Python through WebAssembly), so nothing is uploaded: the link contains the whole piece.
+(compiled from Python to JavaScript, see `site/js/`), so nothing is uploaded: the link contains the whole piece.
 
 ```bash
 .venv/bin/python site/build.py --serve     # http://127.0.0.1:8787, needs the setup below

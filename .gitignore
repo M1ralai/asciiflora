@@ -14,3 +14,5 @@ site/dist/
 node_modules/
 site/mcp/data.js
 site/mcp/guide.js
+site/js/bench/
+tests/.passed.json
