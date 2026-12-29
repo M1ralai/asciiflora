@@ -12,22 +12,47 @@ const box = (name, ...parts) => { const body = join(parts); return join([u32(bod
 const full = (name, flags, ...parts) => box(name, u32(flags), ...parts);
 const MATRIX = u32(0x10000, 0, 0, 0, 0x10000, 0, 0, 0, 0x40000000);
 
-function mux(chunks, avcC, w, h, fps, ranged) {
+/** sound: { chunks, about (the decoder's settings), rate, lead (samples the encoder puts in front) } or nothing */
+function mux(chunks, avcC, w, h, fps, ranged, sound) {
   const n = chunks.length, scale = fps * 1000, length = n * 1000;
   const keys = chunks.flatMap((c, i) => c.key ? [i + 1] : []);
   const entry = box('avc1', new Uint8Array(6), u16(1), new Uint8Array(16), u16(w, h), u32(0x480000, 0x480000, 0), u16(1), new Uint8Array(32), u16(24, 0xffff),
     box('avcC', avcC), box('colr', text('nclx'), u16(1, 1, 1), new Uint8Array([ranged ? 128 : 0])));
+  // picture and sound take turns, a second each, so that players need not jump about in the file
+  const turns = [], pile = (list, size) => { for (let i = 0; i < list.length; i += size) (turns[i / size] ||= []).push([list, list.slice(i, i + size)]); };
+  pile(chunks, sound ? fps : n || 1); if (sound) pile(sound.chunks, Math.round(sound.rate / 1024));
+  const order = turns.flat(), at = new Map([[chunks, []], [sound?.chunks, []]]), runs = new Map([[chunks, []], [sound?.chunks, []]]); let size = 0;
+  for (const [list, part] of order) { at.get(list).push(size); runs.get(list).push(part.length); for (const c of part) size += c.data.length; }
+  const table = (list, offset) => [full('stsc', 0, u32(runs.get(list).length, ...runs.get(list).flatMap((k, i) => [i + 1, k, 1]))), full('stsz', 0, u32(0, list.length, ...list.map(c => c.data.length))), full('stco', 0, u32(at.get(list).length, ...at.get(list).map(x => x + offset)))];
+  const dinf = box('dinf', full('dref', 0, u32(1), full('url ', 1))), tell = (tag, ...parts) => { const b = join(parts); return join([new Uint8Array([tag, b.length]), b]); };
+  const heard = offset => box('trak', full('tkhd', 3, u32(0, 0, 2, 0, length, 0, 0), u16(0, 0, 0x100, 0), MATRIX, u32(0, 0)),
+    box('edts', full('elst', 0, u32(1, length, sound.lead, 0x10000))),
+    box('mdia', full('mdhd', 0, u32(0, 0, sound.rate, sound.chunks.length * 1024), u16(0x55c4, 0)), full('hdlr', 0, u32(0), text('soun'), new Uint8Array(12), text('sound\0')),
+      box('minf', full('smhd', 0, u16(0, 0)), dinf, box('stbl', full('stsd', 0, u32(1), box('mp4a', new Uint8Array(6), u16(1), new Uint8Array(8), u16(2, 16, 0, 0), u32(sound.rate * 65536),
+        full('esds', 0, tell(3, u16(2), new Uint8Array(1), tell(4, new Uint8Array([0x40, 0x15, 0, 0, 0]), u32(192000, 160000), tell(5, sound.about)), tell(6, new Uint8Array([2])))))),
+        full('stts', 0, u32(1, sound.chunks.length, 1024)), ...table(sound.chunks, offset)))));
   const moov = offset => box('moov',
-    full('mvhd', 0, u32(0, 0, scale, length, 0x10000), u16(0x100, 0), u32(0, 0), MATRIX, new Uint8Array(24), u32(2)),
+    full('mvhd', 0, u32(0, 0, scale, length, 0x10000), u16(0x100, 0), u32(0, 0), MATRIX, new Uint8Array(24), u32(3)),
     box('trak', full('tkhd', 3, u32(0, 0, 1, 0, length, 0, 0), u16(0, 0, 0, 0), MATRIX, u32(w * 65536, h * 65536)),
       box('mdia', full('mdhd', 0, u32(0, 0, scale, length), u16(0x55c4, 0)), full('hdlr', 0, u32(0), text('vide'), new Uint8Array(12), text('video\0')),
-        box('minf', full('vmhd', 1, new Uint8Array(8)), box('dinf', full('dref', 0, u32(1), full('url ', 1))),
-          box('stbl', full('stsd', 0, u32(1), entry), full('stts', 0, u32(1, n, 1000)), full('stss', 0, u32(keys.length, ...keys)),
-            full('stsc', 0, u32(1, 1, n, 1)), full('stsz', 0, u32(0, n, ...chunks.map(c => c.data.length))), full('stco', 0, u32(1, offset)))))));
-  const ftyp = box('ftyp', text('isom'), u32(512), text('isomiso2avc1mp41')), size = chunks.reduce((s, c) => s + c.data.length, 0);
-  const head = moov(ftyp.length + moov(0).length + 8);
-  return new Blob([ftyp, head, u32(size + 8), text('mdat'), ...chunks.map(c => c.data)], { type: 'video/mp4' });
+        box('minf', full('vmhd', 1, new Uint8Array(8)), dinf,
+          box('stbl', full('stsd', 0, u32(1), entry), full('stts', 0, u32(1, n, 1000)), full('stss', 0, u32(keys.length, ...keys)), ...table(chunks, offset))))), ...sound ? [heard(offset)] : []);
+  const ftyp = box('ftyp', text('isom'), u32(512), text('isomiso2avc1mp41')), head = moov(ftyp.length + moov(0).length + 8);
+  return new Blob([ftyp, head, u32(size + 8), text('mdat'), ...order.flatMap(([, part]) => part.map(c => c.data))], { type: 'video/mp4' });
 }
+
+const AAC = { codec: 'mp4a.40.2', sampleRate: 48000, numberOfChannels: 2, bitrate: 160000 };
+export const canSound = async () => { try { return typeof AudioEncoder !== 'undefined' && (await AudioEncoder.isConfigSupported(AAC)).supported; } catch { return false; } };
+/** Two channels of samples at 48000 a second -> AAC */
+async function speak(channels) {
+  const chunks = [], n = channels[0].length; let about, failed;
+  const enc = new AudioEncoder({ output(c, meta) { const d = meta?.decoderConfig?.description; if (d) about = new Uint8Array(d.buffer ? d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength) : d.slice(0)); const data = new Uint8Array(c.byteLength); c.copyTo(data); chunks.push({ data }); }, error(e) { failed = e; } });
+  enc.configure(AAC);
+  for (let i = 0; i < n; i += 4800) { const k = Math.min(4800, n - i), d = new Float32Array(2 * k); d.set(channels[0].subarray(i, i + k)); d.set(channels[1].subarray(i, i + k), k); const a = new AudioData({ format: 'f32-planar', sampleRate: 48000, numberOfFrames: k, numberOfChannels: 2, timestamp: Math.round(i / 48000 * 1e6), data: d }); enc.encode(a); a.close(); }
+  await enc.flush(); enc.close(); if (failed) throw failed;
+  return { chunks, about: about || new Uint8Array([0x11, 0x90]), rate: 48000, lead: Math.max(0, chunks.length * 1024 - n) > 1024 ? LEAD : 0 };
+}
+const LEAD = 2112;
 
 export async function canEncode(w, h) {
   if (typeof VideoEncoder === 'undefined') return null;
@@ -39,7 +64,7 @@ export async function canEncode(w, h) {
 }
 
 /** next(k) -> {rgba, w, h} for drawing k. Every drawing stays for 30 / cadence frames. */
-export async function record({ w, h, seconds, cadence, next, progress, signal }) {
+export async function record({ w, h, seconds, cadence, next, progress, signal, sound }) {
   const config = await canEncode(w, h);
   if (!config) throw new Error('This browser cannot write video. A recent Chrome, Edge or Safari can.');
   const chunks = [], fps = 30, total = Math.round(seconds * fps);
@@ -74,7 +99,7 @@ export async function record({ w, h, seconds, cadence, next, progress, signal })
   }
   if (failed) throw failed;
   if (chunks.some((c, i) => i && c.at <= chunks[i - 1].at)) throw new Error('The browser delivered the video out of order.');
-  return mux(chunks, avcC, w, h, fps, ranged);
+  return mux(chunks, avcC, w, h, fps, ranged, sound && await speak(sound));
 }
 
 /** RGBA to BT.709 video range. Done here because browsers disagree on the range they pick, and players on how they read it. */

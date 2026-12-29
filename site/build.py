@@ -126,7 +126,7 @@ FAQ = {                                                              # shown on 
         ("How long may the video be?", "Up to 60 seconds of it at a time. Choose where it starts and how long it runs."),
         ("Can it write the picture with my own words?", "Yes. Choose “your own words” under Letters. The sentence runs through the picture line by line; large letters are easier to read."),
         ("Can I keep the original colours?", "Yes, tick “keep the colours of the film”. With a palette, everything in the film moves to a few colours that were calculated to go together."),
-        ("Does it keep the sound?", "No, the MP4 is silent. Add music or the original sound in Instagram, TikTok or your video app."),
+        ("Does it keep the sound?", "Yes, if your browser can write sound: current Chrome, Edge and Safari can. Otherwise the MP4 is silent and the page says so. Untick “keep the sound” to leave it out."),
         ("Which files can it open?", "Whatever your browser plays: MP4 and MOV from phones nearly always, WebM mostly. Photos as JPEG, PNG or WebP."),
         ("What size is the result?", "1080 pixels on the short side: 1080 by 1920 for a video held upright, which fits Reels, TikTok and Shorts."),
     ],

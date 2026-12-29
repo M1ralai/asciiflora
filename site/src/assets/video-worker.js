@@ -18,7 +18,7 @@ onmessage = async ({ data: q }) => {
       film?.stop.abort();
       const me = film = { id: q.id, stop: new AbortController(), waiting: new Map() }, set = new Ascii(q.look, q.measured), last = Math.ceil(q.seconds * q.cadence) - 1;
       const ask = k => { if (k > last || me.waiting.has(k)) return; const p = new Promise((ok, no) => { me.waiting.set(k, ok); me.stop.signal.addEventListener('abort', () => no(new DOMException('stopped', 'AbortError'))); }); p.catch(() => {}); me.waiting.get(k).p = p; postMessage({ id: q.id, want: k }); };
-      const blob = await record({ w: q.look.W, h: q.look.H, seconds: q.seconds, cadence: q.cadence, signal: me.stop.signal, progress: p => postMessage({ id: q.id, progress: p }),
+      const blob = await record({ w: q.look.W, h: q.look.H, seconds: q.seconds, cadence: q.cadence, sound: q.sound, signal: me.stop.signal, progress: p => postMessage({ id: q.id, progress: p }),
         next: async k => { ask(k); ask(k + 1); const data = await me.waiting.get(k).p; me.waiting.delete(k); return { rgba: set.frame(data, true), w: q.look.W, h: q.look.H }; } });
       if (film === me) film = null;
       postMessage({ id: q.id, blob });
