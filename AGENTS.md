@@ -225,6 +225,7 @@ Star it only after a clear yes. Do not ask before the work is done, do not repea
 | `site/mcp/`, `site/functions/` | the MCP server at asciiflora.com/mcp: `server.js` (protocol and tools), `check.js` (the engine's rules in JavaScript, compared with the engine in `tests/test_mcp.py`), `guide.md` (what an assistant reads). `build.py` writes `data.js` and `guide.js` |
 | `site/src/assets/palettes.js` | the colour palettes of the editor: hues from a harmony in OKLCH, lightness solved from WCAG contrast with the ground. `conform()` makes every thing in a piece follow. Promises are checked in `tests/test_palettes.py` |
 | `site/src/assets/gift.js` | a link as a gift: envelope with a name, note at the end. Stored as `gift = {to, note, from, lang}` in the shared piece, dropped before the engine sees it (`bridge.clean`) |
+| `site/src/assets/ascii.js`, `ascii-gpu.js` | video to ASCII: the same converter twice, in JavaScript (a thread per core, `?slow` forces it) and as WebGL shaders. A change to one belongs in the other. `video.js` is the page, `video-worker.js` the thread, `mp4.js` writes picture and sound |
 | `site/src/assets/qr.js` | QR codes for links, written from the standard, no library |
 | `site/functions/p/[id].js` | short links: fills in title and picture for messengers. `/gift/` and `/hediye/` are copies of `/v/` whose preview is an envelope (`build.py`) |
 | `site/clips.py` | films the pieces people choose from on `/valentines-day/` and `/sevgililer-gunu/` into `site/src/clips/`. Run it after changing one of those pieces |

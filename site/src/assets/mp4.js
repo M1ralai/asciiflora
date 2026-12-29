@@ -63,7 +63,7 @@ export async function canEncode(w, h) {
   return null;
 }
 
-/** next(k) -> {rgba, w, h} for drawing k. Every drawing stays for 30 / cadence frames. */
+/** next(k) -> {rgba, w, h} or {yuv} for drawing k. Every drawing stays for 30 / cadence frames. */
 export async function record({ w, h, seconds, cadence, next, progress, signal, sound }) {
   const config = await canEncode(w, h);
   if (!config) throw new Error('This browser cannot write video. A recent Chrome, Edge or Safari can.');
@@ -86,7 +86,7 @@ export async function record({ w, h, seconds, cadence, next, progress, signal, s
       if (signal?.aborted) throw new DOMException('stopped', 'AbortError');
       const k = Math.floor(i / fps * cadence + 1e-6);
       if (k !== have) { picture = await next(k); have = k; }
-      const frame = new VideoFrame(yuv(picture.rgba, w, h), { format: 'I420', colorSpace: { primaries: 'bt709', transfer: 'bt709', matrix: 'bt709', fullRange: false }, codedWidth: w, codedHeight: h, timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps) });
+      const frame = new VideoFrame(picture.yuv || yuv(picture.rgba, w, h), { format: 'I420', colorSpace: { primaries: 'bt709', transfer: 'bt709', matrix: 'bt709', fullRange: false }, codedWidth: w, codedHeight: h, timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps) });
       encoder.encode(frame, { keyFrame: i % 60 === 0 });
       frame.close();
       while (encoder.encodeQueueSize > 6 && !failed) await new Promise(r => setTimeout(r, 5));

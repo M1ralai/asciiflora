@@ -29,14 +29,15 @@ export class Ascii {
     this.type = new Typesetter(o.W, o.H, o.cell, { default: o.set }, { structure: .9, edge: 'type', folds: false, mix: .42, variation: .04, font: o.font }, 3);
     [this.w, this.h] = this.type.sub; this.main = o.look.main.map(rgb); this.other = (o.look.other || o.look.main).map(rgb); this.paper = rgb(o.look.ground);
     // the middle tone of the film goes to the middle of the scale, but only part of the way: a night scene should stay one
-    this.gamma = clamp(Math.log(.5) / Math.log(this.m.middle), .55, 1.8) ** .6 * 2 ** -o.bright; this.before = null;
+    this.gamma = clamp(Math.log(.5) / Math.log(this.m.middle), .55, 1.8) ** .6 * 2 ** -o.bright;
   }
-  /** rgba of w x h pixels -> RGBA of W x H. film: true smooths a little over time, so that characters do not flicker. */
-  frame(d, film = false) {
-    const { w, h, o, m, main, other, paper } = this, n = w * h, v = new Float32Array(n), density = new Float32Array(n), colour = new Float32Array(3 * n), cover = new Float32Array(n), dense = o.look.dark !== o.swap;
-    for (let i = 0; i < n; i++) v[i] = clamp((gray(d, 4 * i) * (1 - .5 * o.own) + Math.max(d[4 * i], d[4 * i + 1], d[4 * i + 2]) / 510 * o.own - m.lo) / (m.hi - m.lo), 0, 1) ** this.gamma;
-    if (film && this.before) for (let i = 0; i < n; i++) v[i] += (this.before[i] - v[i]) * Math.max(0, .45 - 3 * Math.abs(this.before[i] - v[i]));
-    this.before = film ? v.slice() : null;
+  /** How light every spot is, between the darkest and the brightest tone of the film. */
+  tone(d) { const { o, m } = this, v = new Float32Array(this.w * this.h); for (let i = 0; i < v.length; i++) v[i] = clamp((gray(d, 4 * i) * (1 - .5 * o.own) + Math.max(d[4 * i], d[4 * i + 1], d[4 * i + 2]) / 510 * o.own - m.lo) / (m.hi - m.lo), 0, 1) ** this.gamma; return v; }
+  /** rgba of w x h pixels -> RGBA of W x H. last: the picture before it; a little of its light stays, so that characters do not flicker. Nothing is
+      remembered, so many threads can share one film. */
+  frame(d, last = null) {
+    const { w, h, o, m, main, other, paper } = this, n = w * h, v = this.tone(d), density = new Float32Array(n), colour = new Float32Array(3 * n), cover = new Float32Array(n), dense = o.look.dark !== o.swap;
+    if (last) { const b = this.tone(last); for (let i = 0; i < n; i++) v[i] += (b[i] - v[i]) * Math.max(0, .45 - 3 * Math.abs(b[i] - v[i])); }
     const wide = blur(v, h, w, 1, Math.round(w / 22)), near = blur(v, h, w, 1, 2);
     for (let i = 0; i < n; i++) { const x = clamp(v[i] + o.detail * ((v[i] - wide[i]) * .55 + (v[i] - near[i]) * 1.1), 0, 1); v[i] = x; density[i] = dense ? x : 1 - x; }
     const calm = blur(density, h, w, 1, 1), scale = 1 / (1 - o.empty * .8);

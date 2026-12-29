@@ -4,26 +4,40 @@ import { canEncode, canSound } from './mp4.js';
 import facts from './engine/facts.js';
 
 const $ = id => document.getElementById(id), el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const k in props) k in e ? e[k] = props[k] : e.setAttribute(k, props[k]); e.append(...kids); return e; };
-const worker = new Worker(new URL('./video-worker.js', import.meta.url), { type: 'module' }), answers = new Map(); let ids = 0;
-worker.onerror = () => tell('This browser could not start the converter. A recent Chrome, Edge, Firefox or Safari can.', true);
-worker.onmessage = async ({ data }) => {
-  const a = answers.get(data.id); if (!a) return;
-  if ('want' in data) { const f = await picture(data.want).catch(e => { answers.delete(data.id); worker.postMessage({ kind: 'stop' }); a.no(e); }); if (answers.has(data.id) && f) worker.postMessage({ kind: 'frame', id: data.id, k: data.want, data: f }, [f.buffer]); return; }
-  if ('progress' in data) return a.progress(data.progress);
-  answers.delete(data.id); data.error ? a.no(new Error(data.error)) : a.ok(data);
-};
-const ask = (job, moved = [], progress) => { const id = ++ids, p = new Promise((ok, no) => answers.set(id, { ok, no, progress })); worker.postMessage({ ...job, id }, moved); return p; };
+const answers = new Map(), slowly = /[?&]slow/.test(location.search); let ids = 0, know; const card = new Promise(ok => { know = ok; });   // ?slow: as if there were no graphics card
+function hire(first) {
+  const w = new Worker(new URL('./video-worker.js', import.meta.url), { type: 'module', name: slowly || !first ? 'slow' : 'first' });
+  w.onerror = () => tell('This browser could not start the converter. A recent Chrome, Edge, Firefox or Safari can.', true);
+  w.onmessage = ({ data }) => {
+    if ('card' in data) return first && know(data.card);
+    const a = answers.get(data.id); if (!a) return;
+    if ('want' in data) return void a.want(data.want).then(d => answers.has(data.id) && w.postMessage({ kind: 'frame', id: data.id, k: data.want, data: d }, [d.close ? d : d.buffer]), e => { answers.delete(data.id); w.postMessage({ kind: 'stop' }); a.no(e); });
+    if ('progress' in data) return a.progress(data.progress);
+    answers.delete(data.id); data.error ? a.no(new Error(data.error)) : a.ok(data);
+  };
+  return w;
+}
+const worker = hire(true), ask = (job, moved = [], more = {}, w = worker) => { const id = ++ids, p = new Promise((ok, no) => answers.set(id, { ok, no, ...more })); w.postMessage({ ...job, id }, moved); return p; };
+/** Without a graphics card: a thread for every core of the machine, picture n goes to thread n. */
+let crew = null; const cores = () => Math.max(1, Math.min(navigator.hardwareConcurrency || 2, (navigator.deviceMemory || 8) < 4 ? 3 : 16));
 
 const S = { shelf: null, look: null, own: 0, set: 'engraving', words: '', size: 1, detail: .8, bright: 0, empty: .14, swap: false, shape: 'film', from: 0, long: 15, cadence: 15, sound: true };
 const CELLS = [[6, 10], [8, 12], [10, 16], [14, 22]], SHAPES = { 'tall 9:16': [1080, 1920], 'portrait 4:5': [1080, 1350], 'square 1:1': [1080, 1080], 'wide 16:9': [1920, 1080] };
 let file = null, video = null, pictures = [], measured = null, shown = 0, blob = null, filming = 0, round = 0, busy = null, wanted = false, silent = null;
 
 const tell = (text, bad) => { $('say').textContent = text; $('say').className = bad ? 'wrong' : 'hint'; };
-const size = () => { const [w, h] = [video?.videoWidth || pictures[0].width, video?.videoHeight || pictures[0].height]; if (S.shape !== 'film') return SHAPES[S.shape]; const k = Math.min(1080 / Math.min(w, h), 1920 / Math.max(w, h)), even = v => 2 * Math.round(v * k / 2); return [even(w), even(h)]; };
+const size = () => { const [w, h] = [video?.videoWidth || pictures[0].width, video?.videoHeight || pictures[0].height]; if (S.shape !== 'film') return SHAPES[S.shape]; const k = Math.min(1080 / Math.min(w, h), 1920 / Math.max(w, h)), even = v => 4 * Math.round(v * k / 4); return [even(w), even(h)]; };
 /** The picture at half size, filled to the edges, as the converter wants it. */
 function pixels(source, w0, h0) {
   const [W, H] = size(), [cw, ch] = CELLS[S.size], w = Math.ceil(W / cw) * cw / 2, h = Math.ceil(H / ch) * ch / 2, k = Math.max(w / w0, h / h0), c = pixels.c ||= document.createElement('canvas'); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
   const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(source, (w - w0 * k) / 2, (h - h0 * k) / 2, w0 * k, h0 * k); return { data: g.getImageData(0, 0, w, h).data, w, h };
+}
+/** The picture the film shows now, for the graphics card or as numbers. */
+let onCard = false;
+function grab() {
+  if (!onCard) return pixels(video, video.videoWidth, video.videoHeight).data;
+  const [W, H] = size(), [cw, ch] = CELLS[S.size], w = Math.ceil(W / cw) * cw / 2, h = Math.ceil(H / ch) * ch / 2, c = grab.c && grab.c.width === w && grab.c.height === h ? grab.c : grab.c = new OffscreenCanvas(w, h), a = video.videoWidth, b = video.videoHeight, k = Math.max(w / a, h / b);
+  c.getContext('2d').drawImage(video, (w - a * k) / 2, (h - b * k) / 2, a * k, b * k); return c.transferToImageBitmap();
 }
 const seek = t => new Promise((ok, no) => { if (Math.abs(video.currentTime - t) < 1e-4 && video.readyState >= 2) return ok(); const done = () => { clearTimeout(end); video.removeEventListener('seeked', done); ok(); }, end = setTimeout(() => { video.removeEventListener('seeked', done); no(new Error('This film cannot be read picture by picture.')); }, 6000); video.addEventListener('seeked', done); video.currentTime = t; });
 let line = Promise.resolve();                                                            // one jump at a time
@@ -33,19 +47,19 @@ let slow = 0, reel = null;                                                      
 class Reel {
   constructor() { this.next = 0; this.kept = new Map(); this.waiting = new Map(); this.total = Math.ceil(seconds() * S.cadence); this.on = true; this.go(); }
   async go() {
-    await line; await seek(S.from); if (!this.on) return; video.playbackRate = slow > 250 ? 1 : 2;
+    await line; await seek(S.from); if (!this.on) return; video.playbackRate = slow > 250 ? 1 : S.cadence > 20 ? 1.5 : onCard ? 3 : 2;
     const see = (_, { mediaTime }) => { if (!this.on) return; this.take(Math.floor((mediaTime - S.from) * S.cadence + .01)); if (this.next < this.total) video.requestVideoFrameCallback(see); else video.pause(); };
     video.requestVideoFrameCallback(see); video.onended = () => this.on && this.take(this.total - 1); await video.play().catch(() => {});
   }
   take(k) {
-    if (this.next > k) return; const { data } = pixels(video, video.videoWidth, video.videoHeight);
-    for (; this.next <= Math.min(k, this.total - 1); this.next++) { const w = this.waiting.get(this.next), d = data.slice(); if (w) { this.waiting.delete(this.next); w(d); } else this.kept.set(this.next, d); }
+    if (this.next > k) return;
+    for (; this.next <= Math.min(k, this.total - 1); this.next++) { const w = this.waiting.get(this.next), d = grab(); if (w) { this.waiting.delete(this.next); w(d); } else this.kept.set(this.next, d); }
     if (this.kept.size > 10) video.pause();
   }
   get(k) { const d = this.kept.get(k); if (d) this.kept.delete(k); if (this.kept.size < 4 && video.paused && !video.ended && this.next < this.total) video.play().catch(() => {}); return d || new Promise(ok => this.waiting.set(k, ok)); }
   stop() { this.on = false; video?.pause(); if (video) { video.onended = null; video.playbackRate = 1; } }
 }
-let missed = 0, before = null, play = true;
+let missed = 0, play = true;
 const soon = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(no, ms, new Error('late')))]);
 /** Picture k of the film. It never waits for ever: when playing stands still (a tab in the background, a phone saving power) it jumps, and when a jump fails the last picture stays. */
 async function picture(k) {
@@ -53,8 +67,8 @@ async function picture(k) {
   if (play && slow > 70 && video.requestVideoFrameCallback) try { d = await soon((reel ||= new Reel()).get(k), 3000); } catch { if (mine === round) { play = false; reel?.stop(); reel = null; } }
   if (mine !== round) return new Promise(() => {});                                      // nobody waits for it any more
   $('bar').dataset.way = play && slow > 70 ? 'plays' : 'jumps';
-  if (!d) try { d = await jump(S.from + (k + .5) / S.cadence, () => pixels(video, video.videoWidth, video.videoHeight).data); missed = 0; } catch (e) { if (++missed > 12 || !before) throw e; d = before.slice(); }
-  before = d.slice(); return d;
+  if (!d) try { d = await jump(S.from + (k + .5) / S.cadence, grab); missed = 0; } catch (e) { if (++missed > 12) throw e; d = grab(); }
+  return d;
 }
 
 const options = () => { const [W, H] = size(); return { W, H, cell: CELLS[S.size], set: S.set === 'own' ? `text:${S.words.trim() || 'your words'} ` : S.set, detail: S.detail, bright: S.bright, empty: S.empty, swap: S.swap, own: S.own, look: S.look }; };
@@ -79,9 +93,15 @@ const stop = () => { clearTimeout(busy); reel?.stop(); reel = null; if (filming)
 const seconds = () => Math.max(.5, Math.min(S.long, video.duration - S.from));
 /** The whole film, in the background. */
 async function make() {
+  onCard = await card;
   const mine = round, [W, H] = size(); if (!await canEncode(W, H)) { $('save').disabled = true; return tell('This browser can show the pictures but cannot write a video. A recent Chrome, Edge or Safari can.', true); }
   if (mine !== round) return; label(0); const s = await heard(); if (mine !== round) return; silent = s?.why || (s ? '' : null);
-  try { const p = ask({ kind: 'film', look: options(), measured, seconds: seconds(), cadence: S.cadence, sound: s?.channels }, (s?.channels || []).map(c => c.buffer), v => { if (mine === round) label(v); }); filming = ids; const r = await p; if (mine !== round) return; filming = 0; reel?.stop(); reel = null; blob = r.blob; } catch (e) { filming = 0; if (mine === round) { label(); tell(e.message, true); } return; }
+  const look = options(), raw = new Map(), threads = onCard ? 0 : cores(); if (threads) crew ||= Array.from({ length: threads }, () => hire(false));
+  const want = onCard ? picture : async k => {                                           // each thread gets its own picture and the one before it, nothing else
+    const d = picture(k); raw.set(k, d); raw.delete(k - 3 * threads); const [data, last] = await Promise.all([d, raw.get(k - 1)]);
+    return (await ask({ kind: 'still', look, measured, data, last }, [], {}, crew[k % threads])).rgba;
+  };
+  try { const p = ask({ kind: 'film', look, measured, seconds: seconds(), cadence: S.cadence, ahead: onCard ? 3 : 2 * threads, sound: s?.channels }, (s?.channels || []).map(c => c.buffer), { want, progress: v => { if (mine === round) label(v); } }); filming = ids; const r = await p; if (mine !== round) return; filming = 0; reel?.stop(); reel = null; blob = r.blob; } catch (e) { filming = 0; if (mine === round) { label(); tell(e.message, true); } return; }
   const v = $('result'); URL.revokeObjectURL(v.src); v.src = URL.createObjectURL(blob); v.hidden = false; $('canvas').hidden = true; v.play().catch(() => {}); for (const b of $('strip').children) b.setAttribute('aria-pressed', false);
   $('send').hidden = !navigator.canShare?.({ files: [result()] }); label(); if (wanted) download();
 }
