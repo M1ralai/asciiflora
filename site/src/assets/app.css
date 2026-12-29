@@ -279,3 +279,15 @@ blockquote { margin: 0; padding: 0 0 0 14px; border-left: 3px solid var(--red); 
 .kinds label { position: relative; cursor: pointer; display: grid; gap: 3px; align-content: start; font-size: 11px; line-height: 1.3 } .kinds input { position: absolute; opacity: 0 }
 .kinds video { width: 100%; height: auto; aspect-ratio: 3 / 4; object-fit: cover; object-position: 50% 30%; border: 1px solid var(--rule); border-radius: 2px } .kinds :checked + video { outline: 2px solid var(--red); outline-offset: 2px } .kinds :focus-visible + video { outline: 3px solid var(--ink); outline-offset: 2px }
 @media (max-width: 360px) { .bar { gap: 2px; padding: 0 4px } .bar .b { padding: 0 6px } .bar .mark { padding: 10px 4px } }
+
+/* video to ASCII */
+.studio { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 36px; align-items: start; margin-bottom: 64px }
+.studio .view-of { position: sticky; top: 14px; display: grid; gap: 10px; min-width: 0 }
+.drop { display: grid; place-content: center; justify-items: center; gap: 6px; text-align: center; min-height: 340px; border: 1px dashed var(--ink); border-radius: 3px; background: var(--sheet); cursor: pointer; padding: 20px; position: relative } .drop:hover { background: var(--tint) }
+.drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100% } .drop b { font-size: 16px } .drop:focus-within { outline: 2px solid var(--red); outline-offset: 2px }
+.studio.on .drop { min-height: 0; padding: 9px 12px; gap: 0 } .studio.on .drop span { display: none } .studio.on .drop b { font-size: 12px }
+.shown { display: none; justify-content: center } .studio.on .shown { display: flex } .shown canvas, .shown video { display: block; max-width: 100%; max-height: min(62dvh, 900px); width: auto; height: auto }
+.strip { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px } .strip:empty { display: none } .strip button { border: 1px solid var(--rule); padding: 0; background: none; border-radius: 2px; overflow: hidden } .strip canvas { width: 100%; display: block; max-height: 130px; object-fit: cover } .strip [aria-pressed=true] { outline: 2px solid var(--red); outline-offset: 1px }
+.studio progress { margin: 0 } .studio .acts { display: flex; flex-wrap: wrap; gap: 8px } .studio .acts .b { min-height: 42px; padding: 0 18px } .studio #say:empty, .studio #state:empty { display: none }
+.settings { display: grid; gap: 22px } .settings h2 { font-size: 13px; margin-bottom: 8px } .settings section > div { display: grid; gap: 9px } .settings .looks { margin: 0; grid-template-columns: repeat(5, 1fr) } .settings output { text-align: right; font-size: 11px }
+@media (max-width: 860px) { .studio { grid-template-columns: minmax(0, 1fr); gap: 22px } .studio .view-of { position: static } .drop { min-height: 230px } .shown canvas, .shown video { max-height: 58dvh } .settings .looks { grid-template-columns: repeat(6, 1fr) } }

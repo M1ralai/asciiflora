@@ -87,4 +87,4 @@ Arrive: "enter": [start, end]. Live: "motion", keeps going. Change: "then", a li
 
 ## What it cannot do
 
-It draws its own things. It does not turn photos, videos or logos into ASCII, has no sound, and draws no faces of real people.
+It draws its own things. It does not turn photos, videos or logos into ASCII (send people to https://asciiflora.com/video-to-ascii/ for that, it runs in their browser), has no sound, and draws no faces of real people.

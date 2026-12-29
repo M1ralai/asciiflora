@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Video to ASCII, in colours that go together, free · asciiflora</title>
+<meta name="description" content="Turn a video or photo into ASCII art made of characters or your own words. Choose a palette, see six pictures at once, download an MP4. Nothing is uploaded.">
+<link rel="canonical" href="https://asciiflora.com/video-to-ascii/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://asciiflora.com/video-to-ascii/">
+<meta property="og:title" content="Video to ASCII, written with your own words">
+<meta property="og:description" content="Turn a video or photo into ASCII art made of characters or your own words. Choose a palette, see six pictures at once, download an MP4. Nothing is uploaded.">
+<meta property="og:image" content="https://asciiflora.com/media/card.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<!-- data -->
+<link rel="stylesheet" href="../assets/app.css">
+<link rel="icon" href="../media/things/daisy.webp">
+<body>
+<div class="home">
+  <!-- nav -->
+  <main>
+    <h1>Video to ASCII, written with your own words</h1>
+    <div class="studio" id="studio">
+      <div class="view-of">
+        <label class="drop"><input type="file" id="file" accept="video/*,image/*"><b>Choose a video or a photo</b><span>or drop it here. It stays on your device.</span></label>
+        <div class="shown"><canvas id="canvas" width="16" height="9"></canvas><video id="result" loop muted playsinline controls hidden></video></div>
+        <div class="strip" id="strip"></div>
+        <p id="say" class="hint" role="status"></p>
+        <p id="state" class="hint"></p>
+        <progress id="bar" max="1" value="0" hidden></progress>
+        <div class="acts"><button class="b main" id="save" disabled>Download video</button><button class="b" id="send" hidden>Send it</button></div>
+      </div>
+      <div class="settings">
+        <section><h2>Colours</h2><div id="palettes"></div></section>
+        <section><h2>Letters</h2><div id="letters"></div></section>
+        <section><h2>Light</h2><div id="tones"></div></section>
+        <section><h2>Frame</h2><div id="frame"></div></section>
+      </div>
+    </div>
+    <h2>How it works</h2>
+    <div class="text"><p>Choose a film from your phone or computer. Six pictures from it appear first, already set in type, so you can see at once whether it works. Change the colours, the letters or the light, and all six follow. Meanwhile the whole film is made in the background, ready when you are.</p><p>The light is measured in your film, not guessed: the darkest and the brightest parts are found first, plain backgrounds are left calm, and small differences in a face or a petal are brought out. Characters are chosen by their shape, so an edge that leans is drawn with a character that leans.</p></div>
+    <h2>What works well</h2>
+    <div class="text"><p>One thing that moves, close to the camera, on a calm background: a face, a hand, a pet, a flower in the wind. Strong light from one side helps. A wide view with many small things turns into noise.</p><p>With your own words the picture becomes a letter: choose “your own words”, write a short sentence and make the letters large. To draw a flower out of words without a film, use the <a href="../editor/">editor</a>.</p></div>
+    <h2>Questions</h2>
+    <!-- faq -->
+  </main>
+</div>
+<script type="module" src="../assets/video.js"></script>

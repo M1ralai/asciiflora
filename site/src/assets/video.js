@@ -1,0 +1,135 @@
+// Video to ASCII: six pictures first, to see whether it works, and the whole film behind them while you look.
+import { PALETTES, build, surprise } from './palettes.js';
+import { canEncode } from './mp4.js';
+import facts from './engine/facts.js';
+
+const $ = id => document.getElementById(id), el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const k in props) k in e ? e[k] = props[k] : e.setAttribute(k, props[k]); e.append(...kids); return e; };
+const worker = new Worker(new URL('./video-worker.js', import.meta.url), { type: 'module' }), answers = new Map(); let ids = 0;
+worker.onerror = () => tell('This browser could not start the converter. A recent Chrome, Edge, Firefox or Safari can.', true);
+worker.onmessage = async ({ data }) => {
+  const a = answers.get(data.id); if (!a) return;
+  if ('want' in data) { const f = await picture(data.want).catch(() => null); if (answers.has(data.id) && f) worker.postMessage({ kind: 'frame', id: data.id, k: data.want, data: f }, [f.buffer]); return; }
+  if ('progress' in data) return a.progress(data.progress);
+  answers.delete(data.id); data.error ? a.no(new Error(data.error)) : a.ok(data);
+};
+const ask = (job, moved = [], progress) => { const id = ++ids, p = new Promise((ok, no) => answers.set(id, { ok, no, progress })); worker.postMessage({ ...job, id }, moved); return p; };
+
+const S = { shelf: null, look: null, own: 0, set: 'engraving', words: '', size: 1, detail: .8, bright: 0, empty: .14, swap: false, shape: 'film', from: 0, long: 15, cadence: 15 };
+const CELLS = [[6, 10], [8, 12], [10, 16], [14, 22]], SHAPES = { 'tall 9:16': [1080, 1920], 'portrait 4:5': [1080, 1350], 'square 1:1': [1080, 1080], 'wide 16:9': [1920, 1080] };
+let file = null, video = null, pictures = [], measured = null, shown = 0, blob = null, filming = 0, round = 0, busy = null, wanted = false;
+
+const tell = (text, bad) => { $('say').textContent = text; $('say').className = bad ? 'wrong' : 'hint'; };
+const size = () => { const [w, h] = [video?.videoWidth || pictures[0].width, video?.videoHeight || pictures[0].height]; if (S.shape !== 'film') return SHAPES[S.shape]; const k = Math.min(1080 / Math.min(w, h), 1920 / Math.max(w, h)), even = v => 2 * Math.round(v * k / 2); return [even(w), even(h)]; };
+/** The picture at half size, filled to the edges, as the converter wants it. */
+function pixels(source, w0, h0) {
+  const [W, H] = size(), [cw, ch] = CELLS[S.size], w = Math.ceil(W / cw) * cw / 2, h = Math.ceil(H / ch) * ch / 2, k = Math.max(w / w0, h / h0), c = pixels.c ||= document.createElement('canvas'); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(source, (w - w0 * k) / 2, (h - h0 * k) / 2, w0 * k, h0 * k); return { data: g.getImageData(0, 0, w, h).data, w, h };
+}
+const seek = t => new Promise((ok, no) => { if (Math.abs(video.currentTime - t) < 1e-4 && video.readyState >= 2) return ok(); const end = setTimeout(() => no(new Error('This film cannot be read picture by picture.')), 15000); video.addEventListener('seeked', () => { clearTimeout(end); ok(); }, { once: true }); video.currentTime = t; });
+let line = Promise.resolve();                                                            // one jump at a time
+const jump = (t, then) => { const p = line.then(async () => { await seek(Math.min(Math.max(t, 0), Math.max(video.duration - .04, 0))); return then(); }); line = p.catch(() => {}); return p; };
+let slow = 0, reel = null;                                                              // how long one jump takes, in ms
+/** Heavy films (4K from a phone) jump slowly but play well: let them run and catch the pictures as they pass. */
+class Reel {
+  constructor() { this.next = 0; this.kept = new Map(); this.waiting = new Map(); this.total = Math.ceil(seconds() * S.cadence); this.on = true; this.go(); }
+  async go() {
+    await line; await seek(S.from); if (!this.on) return; video.playbackRate = slow > 250 ? 1 : 2;
+    const see = (_, { mediaTime }) => { if (!this.on) return; this.take(Math.floor((mediaTime - S.from) * S.cadence + .01)); if (this.next < this.total) video.requestVideoFrameCallback(see); else video.pause(); };
+    video.requestVideoFrameCallback(see); video.onended = () => this.on && this.take(this.total - 1); await video.play().catch(() => {});
+  }
+  take(k) {
+    if (this.next > k) return; const { data } = pixels(video, video.videoWidth, video.videoHeight);
+    for (; this.next <= Math.min(k, this.total - 1); this.next++) { const w = this.waiting.get(this.next), d = data.slice(); if (w) { this.waiting.delete(this.next); w(d); } else this.kept.set(this.next, d); }
+    if (this.kept.size > 10) video.pause();
+  }
+  get(k) { const d = this.kept.get(k); if (d) this.kept.delete(k); if (this.kept.size < 4 && video.paused && !video.ended && this.next < this.total) video.play().catch(() => {}); return d || new Promise(ok => this.waiting.set(k, ok)); }
+  stop() { this.on = false; video?.pause(); if (video) { video.onended = null; video.playbackRate = 1; } }
+}
+const picture = async k => slow > 70 && video.requestVideoFrameCallback ? (reel ||= new Reel()).get(k) : jump(S.from + (k + .5) / S.cadence, () => pixels(video, video.videoWidth, video.videoHeight).data);
+
+const options = () => { const [W, H] = size(); return { W, H, cell: CELLS[S.size], set: S.set === 'own' ? `text:${S.words.trim() || 'your words'} ` : S.set, detail: S.detail, bright: S.bright, empty: S.empty, swap: S.swap, own: S.own, look: S.look }; };
+const show = (rgba, W, H) => { const c = $('canvas'); c.width = W; c.height = H; c.getContext('2d').putImageData(new ImageData(rgba, W, H), 0, 0); };
+
+/** New settings: the chosen picture at once, then the other five, then the film. */
+async function draw({ again = false } = {}) {
+  if (!pictures.length) return;
+  const mine = ++round; stop(); $('result').hidden = true; $('result').removeAttribute('src'); $('canvas').hidden = false; blob = null; $('send').hidden = true; label();
+  try {
+    if (again || !measured) { const f = pictures.map(p => pixels(p, p.width, p.height)); measured = (await ask({ kind: 'measure', frames: f.map(x => x.data), w: f[0].w, h: f[0].h })).measured; if (mine !== round) return; if (!S.look) { S.shelf = measured.bright ? 'Paper' : 'Night'; use(PALETTES[S.shelf][measured.bright ? 1 : 9]); palettes(); } }
+    const o = options(), order = [shown, ...pictures.keys()].filter((k, i, a) => a.indexOf(k) === i);
+    for (const k of order) {
+      const p = pictures[k], { data } = pixels(p, p.width, p.height), { rgba } = await ask({ kind: 'still', look: o, measured, data }, [data.buffer]); if (mine !== round) return;
+      p.done = rgba; if (k === shown) { show(rgba, o.W, o.H); tell(''); }
+      if (pictures.length > 1) { const t = $('strip').children[k].firstChild, small = await createImageBitmap(new ImageData(rgba, o.W, o.H)); t.width = 180; t.height = Math.round(180 * o.H / o.W); t.getContext('2d').drawImage(small, 0, 0, t.width, t.height); small.close(); if (mine !== round) return; }
+    }
+    if (video) { clearTimeout(busy); busy = setTimeout(make, wanted ? 0 : 900); } else label();
+  } catch (e) { if (mine === round) tell(e.message, true); }
+}
+const stop = () => { clearTimeout(busy); reel?.stop(); reel = null; if (filming) { answers.delete(filming); worker.postMessage({ kind: 'stop' }); filming = 0; } };
+const seconds = () => Math.max(.5, Math.min(S.long, video.duration - S.from));
+/** The whole film, in the background. */
+async function make() {
+  const mine = round, [W, H] = size(); if (!await canEncode(W, H)) { $('save').disabled = true; return tell('This browser can show the pictures but cannot write a video. A recent Chrome, Edge or Safari can.', true); }
+  if (mine !== round) return; label(0);
+  try { const p = ask({ kind: 'film', look: options(), measured, seconds: seconds(), cadence: S.cadence }, [], v => { if (mine === round) label(v); }); filming = ids; const r = await p; if (mine !== round) return; filming = 0; reel?.stop(); reel = null; blob = r.blob; } catch (e) { filming = 0; if (mine === round) { label(); tell(e.message, true); } return; }
+  const v = $('result'); URL.revokeObjectURL(v.src); v.src = URL.createObjectURL(blob); v.hidden = false; $('canvas').hidden = true; v.play().catch(() => {}); for (const b of $('strip').children) b.setAttribute('aria-pressed', false);
+  $('send').hidden = !navigator.canShare?.({ files: [result()] }); label(); if (wanted) download();
+}
+const name = () => (file.name.replace(/\.\w+$/, '') || 'film') + '-ascii', result = () => new File([blob], name() + '.mp4', { type: 'video/mp4' });
+function label(p) {
+  const b = $('save'), still = !!file && !video && pictures.length === 1; b.disabled = !pictures.length; $('bar').hidden = p === undefined; if (p !== undefined) $('bar').value = p;
+  b.textContent = still ? 'Download picture' : blob ? `Download video, ${(blob.size / 1e6).toFixed(1)} MB` : wanted ? `Coming, ${Math.round((p || 0) * 100)} %` : 'Download video';
+  $('state').textContent = still || !pictures.length ? '' : blob ? 'The whole film is ready.' : p === undefined ? 'These six pictures come first. The film follows as soon as you leave the settings alone.' : `Making the whole film in the background, ${Math.round(p * 100)} %. You can go on changing things.`;
+}
+function download() {
+  wanted = false; const keep = (b, n) => { const a = el('a', { href: URL.createObjectURL(b), download: n }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
+  if (!video) { const c = $('canvas'); return c.toBlob(b => keep(b, name() + '.png')); }
+  if (blob) keep(blob, name() + '.mp4'); else { wanted = true; label($('bar').hidden ? undefined : $('bar').value); }
+}
+
+async function capture() {
+  const n = 6, long = seconds(), mine = ++round; stop(); tell('looking at the film'); const got = [], begun = performance.now();
+  for (let i = 0; i < n; i++) { got.push(await jump(S.from + long * (i + .5) / n, async () => { const k = Math.min(1, 1100 / Math.max(video.videoWidth, video.videoHeight)); const c = document.createElement('canvas'); c.width = Math.round(video.videoWidth * k); c.height = Math.round(video.videoHeight * k); c.getContext('2d').drawImage(video, 0, 0, c.width, c.height); return c; })); if (mine !== round) return; }
+  slow = (performance.now() - begun) / n; pictures = got; shown = Math.min(shown, n - 1); strip(); await draw({ again: true });
+}
+const strip = () => { $('strip').replaceChildren(...pictures.length > 1 ? pictures.map((_, i) => el('button', { type: 'button', 'aria-label': `picture ${i + 1} of ${pictures.length}`, 'aria-pressed': i === shown, onclick: () => { shown = i; $('result').hidden = true; $('result').pause(); $('canvas').hidden = false; [...$('strip').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i)); const [W, H] = size(); if (pictures[i].done) show(pictures[i].done, W, H); } }, el('canvas', { width: 180, height: 100 }))) : []); };
+
+async function open(f) {
+  if (!f) return; stop(); round++; file = f; measured = null; pictures = []; blob = null; shown = 0; wanted = false; S.from = 0; $('studio').classList.add('on'); tell('opening it');
+  try {
+    if (video) URL.revokeObjectURL(video.src); video = null;
+    if (/^image\//.test(f.type) || /\.(heic|png|jpe?g|webp|gif)$/i.test(f.name)) { const b = await createImageBitmap(f, { imageOrientation: 'from-image' }).catch(() => { throw new Error('This browser cannot open this kind of picture. Try a JPEG or PNG.'); }); pictures = [b]; strip(); times(); return await draw({ again: true }); }
+    const v = document.createElement('video'); Object.assign(v, { muted: true, playsInline: true, preload: 'auto', src: URL.createObjectURL(f) });
+    await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = () => no(new Error('This browser cannot open this film. MP4 and MOV from a phone usually work.')); setTimeout(() => no(new Error('This film takes too long to open. Try a shorter one.')), 30000); v.load(); });
+    if (!Number.isFinite(v.duration)) { v.currentTime = 1e6; await new Promise(r => v.addEventListener('durationchange', r, { once: true })); v.currentTime = 0; }
+    await v.play().then(() => v.pause()).catch(() => {}); video = v; S.long = Math.min(15, v.duration); times(); await capture();
+  } catch (e) { tell(e.message, true); label(); }
+}
+
+// ---------- settings ----------
+const later = (f, ms = 160) => { let t; return () => { clearTimeout(t); t = setTimeout(f, ms); }; }, redraw = later(() => draw()), recapture = later(() => capture(), 350);
+const range = (words, key, [min, max, step], after = redraw, read = v => v) => { const o = el('output', {}, read(S[key])), i = el('input', { type: 'range', min, max, step, value: S[key], 'aria-label': words, oninput: () => { S[key] = +i.value; o.textContent = read(S[key]); after(); } }); return el('div', { className: 'f' }, el('span', {}, words), i, o); };
+const choose = (words, key, list, after = redraw) => { const i = el('select', { 'aria-label': words, onchange: () => { S[key] = isNaN(i.value) || i.value === '' ? i.value : +i.value; after(); } }, ...list.map(([v, t]) => el('option', { value: v, selected: v === S[key] }, t))); return el('div', { className: 'f wide' }, el('span', {}, words), i); };
+const use = p => { if (p.look) { S.look = p.look; S.title = p.title; return; } const b = build(p), dark = facts.looks[b.name].mode === 'light'; S.title = p.title; S.look = { ground: p.ground, dark, main: b.materials.petal, other: b.materials.petal_alt }; };
+const SHELVES = { ...PALETTES, Originals: Object.entries(facts.looks).map(([k, l]) => ({ title: k, look: { ground: l.ground, dark: l.mode === 'light', main: l.materials.petal || l.materials.default, other: l.materials.petal_alt || l.materials.petal || l.materials.default } })) };
+function palettes() {
+  const list = SHELVES[S.shelf] || SHELVES.Night, swatch = p => { const l = p.look || (() => { const b = build(p); return { ground: p.ground, main: b.materials.petal, other: b.materials.petal_alt }; })(), b = el('button', { type: 'button', title: p.title, 'aria-label': p.title, 'aria-pressed': p.title === S.title, onclick: () => { use(p); palettes(); draw(); } }, ...[...l.main.slice(-3), l.other.at(-1)].map(c => { const i = el('i'); i.style.background = c; return i; })); b.style.background = l.ground; return b; };
+  $('palettes').replaceChildren(el('div', { className: 'chips' }, ...Object.keys(SHELVES).map(k => el('button', { type: 'button', 'aria-pressed': k === S.shelf, onclick: () => { S.shelf = k; palettes(); } }, k)), el('button', { type: 'button', onclick: () => { const p = surprise(); use({ ...p, title: 'a surprise' }); palettes(); draw(); } }, 'Surprise me')), el('div', { className: 'looks' }, ...list.map(swatch)),
+    el('label', { className: 'pair' }, el('input', { type: 'checkbox', checked: !!S.own, onchange: e => { S.own = +e.target.checked; draw(); } }), 'keep the colours of the film'));
+}
+function letters() {
+  $('letters').replaceChildren(choose('drawn with', 'set', [['engraving', 'all kinds of characters'], ['own', 'your own words'], ['letters', 'letters'], ['numerals', 'numbers'], ['code', 'code'], ['strokes', 'thin strokes'], ['classic', 'classic ASCII'], ['blocks', 'blocks'], ['braille', 'braille dots']], () => { letters(); draw(); }),
+    ...S.set === 'own' ? [el('textarea', { rows: 2, maxLength: 200, placeholder: 'for you and only you', 'aria-label': 'Your own words', value: S.words, oninput: e => { S.words = e.target.value.replace(/\s+/g, ' '); redraw(); } })] : [],
+    range('letter size', 'size', [0, 3, 1], redraw, v => ['small', 'fine', 'large', 'huge'][v]));
+}
+function tones() { $('tones').replaceChildren(range('detail', 'detail', [0, 1.6, .1]), range('brightness', 'bright', [-1, 1, .1]), range('empty ground', 'empty', [0, .5, .02], redraw, v => Math.round(v * 200) + ' %'), el('label', { className: 'pair' }, el('input', { type: 'checkbox', checked: S.swap, onchange: e => { S.swap = e.target.checked; draw(); } }), 'swap light and dark')); }
+function times() {
+  $('frame').replaceChildren(choose('format', 'shape', [['film', 'as it was filmed'], ...Object.keys(SHAPES).map(k => [k, k])], () => draw({ again: true })), ...video ? [range('starts at', 'from', [0, Math.max(0, Math.floor((video.duration - .5) * 10) / 10), .1], recapture, v => v.toFixed(1) + ' s'), range('length', 'long', [Math.min(1, video.duration), Math.min(60, video.duration), .5], recapture, v => v.toFixed(1) + ' s'), choose('movement', 'cadence', [[15, 'like drawn by hand'], [30, 'as smooth as filmed']], () => draw())] : []);
+}
+S.shelf = 'Night'; palettes(); letters(); tones(); times(); label();
+
+$('file').onchange = e => { open(e.target.files[0]); e.target.value = ''; };
+for (const t of ['dragover', 'drop']) addEventListener(t, e => { e.preventDefault(); if (t === 'drop') open(e.dataTransfer.files[0]); });
+addEventListener('paste', e => { const f = e.clipboardData?.files[0]; if (f) open(f); });
+$('save').onclick = download;
+$('send').onclick = () => navigator.share({ files: [result()] }).catch(() => {});

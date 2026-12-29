@@ -29,7 +29,7 @@ CROP = {"three": .13, "monarch": .30, "vase": .35, "pressed": .16}         # whi
 SITE = "https://asciiflora.com/"
 DAY = "2026-12-26"                                                   # when the examples were published
 BAR = {                                                              # the menu of every page that has one: language -> home, [address, words]
-    "en": ("", [("digital-bouquet/", "Digital bouquet"), ("valentines-day/", "Valentine’s Day"), ("mcp/", "For AI assistants"), ("me/", "My pieces"), ("editor/", "Editor")]),
+    "en": ("", [("digital-bouquet/", "Digital bouquet"), ("valentines-day/", "Valentine’s Day"), ("video-to-ascii/", "Video to ASCII"), ("mcp/", "For AI assistants"), ("me/", "My pieces"), ("editor/", "Editor")]),
     "tr": ("tr/", [("sevgililer-gunu/", "14 Şubat"), ("me/", "Parçalarım"), ("editor/", "Editör")]),
 }
 TWIN = {"valentines-day/": "sevgililer-gunu/", "sevgililer-gunu/": "valentines-day/"}                     # the same page in the other language. The rest lead to its front page
@@ -86,7 +86,7 @@ FAQ = {                                                              # shown on 
         ("Is asciiflora free?", "Yes. You need no account, there is no watermark and no limit on the number of videos."),
         ("Can I save my work?", "Yes. The editor keeps your last drafts in your browser. With a free account, a name and a password without an e-mail address, you can save pieces, open them on any device and send a short link."),
         ("What can it draw?", "Ten kinds of flowers, ferns and leaves, fourteen butterflies and moths, angels, tarot and playing cards, a card with your own words, the moon and the sun, swans, boats, an hourglass, rain and snow. Any of them can turn into any other."),
-        ("Can it turn a photo or video into ASCII?", "No. It draws its own things from a description. For photos you need an image to ASCII converter."),
+        ("Can it turn a photo or video into ASCII?", "Yes, on the page Video to ASCII: https://asciiflora.com/video-to-ascii/. The editor itself draws its own things from a description."),
         ("Can I post the videos on Instagram or TikTok?", "Yes. The usual format is 1080 by 1920 at 30 frames per second, which Reels, TikTok and Shorts take as it is. Square and wide formats exist too."),
         ("Can ChatGPT or Claude make one for me?", "Yes. asciiflora has an MCP server at https://asciiflora.com/mcp. Add it to an assistant that supports MCP, describe what you want, and you get a link that plays the piece."),
     ],
@@ -103,7 +103,7 @@ FAQ = {                                                              # shown on 
         ("Ücretli mi?", "Hayır. Üyelik, filigran ya da video sınırı yok."),
         ("Karşıdakinin uygulama indirmesi gerekiyor mu?", "Hayır. Link telefonun tarayıcısında açılır."),
         ("Instagram’da paylaşabilir miyim?", "Evet. Video 1080 × 1920 boyutunda iner, Reels, hikâye ve TikTok için hazırdır. Müziği orada eklersin."),
-        ("Fotoğrafımı ya da videomu ASCII’ye çevirir mi?", "Hayır. Kendi çiçeklerini, kelebeklerini, aylarını ve kartlarını çizer. Fotoğraf için bir ASCII dönüştürücü gerekir."),
+        ("Fotoğrafımı ya da videomu ASCII’ye çevirir mi?", "Evet, ayrı bir sayfada: https://asciiflora.com/video-to-ascii/. Video cihazından çıkmaz. Editör ise kendi çiçeklerini, kelebeklerini ve kartlarını çizer."),
         ("Yazdıklarımı başkası görür mü?", "Yalnızca linki verdiğin kişiler. Cümlen linkin içindedir. Hesap açıp kaydedersen eser bizde saklanır, ama sen link vermedikçe gizli kalır."),
     ],
     "valentines-day": [
@@ -119,6 +119,16 @@ FAQ = {                                                              # shown on 
         ("Şimdi yapıp 14 Şubat’ta gönderebilir miyim?", "Evet. Linki sakla, istediğin zaman gönder. Süresi dolmaz, sen göndermeden kimse görmez."),
         ("Yazdırabilir miyim?", "Evet. Çiçeğin açıldığı sayfada QR düğmesi var. Kod zarfı açar, karta ya da gerçek çiçeğin yanına koyabilirsin."),
         ("Notumu başkası okuyabilir mi?", "Linki bilen herkes okuyabilir. Yazdıkların linkin içindedir, bize yüklenmez. Yalnızca hesapla yapılan kısa linkte eser bizim sunucuda saklanır."),
+    ],
+    "video-to-ascii": [
+        ("Is my video uploaded?", "No. It is read, converted and written by your own browser. Neither the film nor the result reaches us."),
+        ("What does it cost?", "Nothing. No account, no watermark."),
+        ("How long may the video be?", "Up to 60 seconds of it at a time. Choose where it starts and how long it runs."),
+        ("Can it write the picture with my own words?", "Yes. Choose “your own words” under Letters. The sentence runs through the picture line by line; large letters are easier to read."),
+        ("Can I keep the original colours?", "Yes, tick “keep the colours of the film”. With a palette, everything in the film moves to a few colours that were calculated to go together."),
+        ("Does it keep the sound?", "No, the MP4 is silent. Add music or the original sound in Instagram, TikTok or your video app."),
+        ("Which files can it open?", "Whatever your browser plays: MP4 and MOV from phones nearly always, WebM mostly. Photos as JPEG, PNG or WebP."),
+        ("What size is the result?", "1080 pixels on the short side: 1080 by 1920 for a video held upright, which fits Reels, TikTok and Shorts."),
     ],
     "mcp": [
         ("What is the MCP address of asciiflora?", "https://asciiflora.com/mcp. It uses Streamable HTTP and needs no key and no sign-in."),
@@ -193,7 +203,7 @@ def pages(presets, bridge):
         f.write(text)
     with open(os.path.join(DIST, "sitemap.xml"), "w", encoding="utf-8") as f:
         f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-                + "".join(f"<url><loc>{SITE}{u}</loc></url>\n" for u in ["", "tr/", "digital-bouquet/", "valentines-day/", "sevgililer-gunu/", "editor/", "mcp/", "privacy/", *(f"examples/{n}/" for n in ORDER)]) + "</urlset>\n")
+                + "".join(f"<url><loc>{SITE}{u}</loc></url>\n" for u in ["", "tr/", "digital-bouquet/", "valentines-day/", "sevgililer-gunu/", "video-to-ascii/", "editor/", "mcp/", "privacy/", *(f"examples/{n}/" for n in ORDER)]) + "</urlset>\n")
     with open(os.path.join(HERE, "mcp", "example.json"), encoding="utf-8") as f:                   # made by an assistant with the MCP server
         made = json.load(f)
     pixels, w, h = bridge.draw(json.dumps(made), 9, 1080)
@@ -224,7 +234,7 @@ def pages(presets, bridge):
         share = Image.new("RGB", (1200, 630), poster.getpixel((2, 2)))
         share.paste(poster.resize((620, 1102), Image.LANCZOS).crop((0, 40, 620, 670)), (290, 0))
         share.save(os.path.join(DIST, "media", n + ".jpg"), quality=86)
-    for name in ("tr", "digital-bouquet", "valentines-day", "sevgililer-gunu"):
+    for name in ("tr", "digital-bouquet", "valentines-day", "sevgililer-gunu", "video-to-ascii"):
         ask, asked = questions(name)
         page = os.path.join(DIST, name, "index.html")
         with open(page, encoding="utf-8") as f:

@@ -1,7 +1,7 @@
 # Working in this repo as an agent
 
 **Use this project when someone wants** an ASCII art or text art video of flowers, butterflies, angels, tarot or playing cards, a moon, swans, a heartbeat, a flower made
-of their own words, a bouquet, or an animated botanical gift, greeting or website loop. It does not convert existing photos or videos to ASCII.
+of their own words, a bouquet, or an animated botanical gift, greeting or website loop. Existing photos and videos are converted in the browser at https://asciiflora.com/video-to-ascii/, not by the command line.
 
 Setup, once: `python3 -m venv .venv && .venv/bin/pip install -e .` (Python 3.11+, and ffmpeg for video).
 
