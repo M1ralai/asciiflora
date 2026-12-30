@@ -87,12 +87,12 @@ class YinYang(Solid):
         belongs = light ^ eye                                                # an eye travels with the half it lies in
         for half, on in ((-1, belongs), (1, ~belongs)):
             keep = on & (d < 1)
-            p = np.stack([x + half * self.apart / max(self.size, .01) / 2, y, z], -1)[keep]
-            tone = np.where(light, .95, .12)[keep]
-            tone = np.where((edge[keep] < .022) & (tone < .5), .55, tone)     # a thin rim keeps the dark half visible
-            for m, part in (("petal", light[keep] | (not self.accent)), ("petal_alt", ~light[keep] & self.accent)):
+            p = np.stack([x + half * self.apart / max(self.size, .01) / 2, y, z], -1)
+            tone = np.where(light, .95, .12)
+            tone = np.where((edge < .022) & (tone < .5), .55, tone)     # a thin rim keeps the dark half visible
+            for m, part in (("petal", keep & (light | (not self.accent))), ("petal_alt", keep & ~light & self.accent)):
                 level = tone if m == "petal" else tone + .35
-                self.put(scene, t, p @ r, unit(self.painted(t, level) + .25 * np.stack([x, y, 0 * x], -1)[keep]), m, level, part)
+                self.put(scene, t, p @ r, unit(self.painted(t, level) + .25 * np.stack([x, y, 0 * x], -1)), m, level, part)
 
 
 @actor("hourglass")

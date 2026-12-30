@@ -1,4 +1,5 @@
-// A few workers that share the drawing. The first one starts at once, the others when there is a lot to do.
+// A few workers that share the drawing. The first one starts at once, the others when there is a lot to do. Each draws with the graphics card if there is one
+// (js/raster.js), otherwise with a processor core of its own. ?slow in the address leaves the card out.
 import { record } from './mp4.js';
 
 export const DRAFT = 540;
@@ -13,10 +14,11 @@ export class Engine {
   }
 
   hire() {
-    const w = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
+    const w = new Worker(new URL('./worker.js', import.meta.url), { type: 'module', name: /[?&]slow\b/.test(location.search) ? 'slow' : '' });
     const me = { w, job: null, ready: false };
     const first = !this.workers.length;
     w.onmessage = ({ data }) => {
+      if ('card' in data && !data.id) { this.card = data.card; if (data.card) this.most = Math.min(this.most, 2); }      // two keep a card busy, more only wait for each other
       if (data.step) { if (first) this.step(data.step); return; }
       if (data.ready) { me.ready = true; if (first) this.step(null); return this.next(); }
       if (data.broken) return this.lose(me, first, data.broken);
@@ -61,7 +63,7 @@ export class Engine {
   async video(state, info, { progress, signal } = {}) {
     this.more();
     const json = JSON.stringify(state), total = Math.ceil(info.seconds * info.cadence), jobs = new Map();
-    const ask = k => { if (k < total && !jobs.has(k)) { const p = this.run({ kind: 'full', state: json, t: (k + .01) / info.cadence, width: 1080 }, { signal }); p.catch(() => {}); jobs.set(k, p); } };
+    const ask = k => { if (k < total && !jobs.has(k)) { const p = this.run({ kind: 'full', state: json, t: (k + .01) / info.cadence, width: 1080, film: true }, { signal }); p.catch(() => {}); jobs.set(k, p); } };
     return record({
       w: info.w, h: info.h, seconds: info.seconds, cadence: info.cadence, progress, signal,
       next: async k => {

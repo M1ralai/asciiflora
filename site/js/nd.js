@@ -2,7 +2,11 @@
 // Kinds: f4, f8, i8 (whole numbers, 32 bit here), b1. A plain number never changes the kind of an array, as in numpy 2.
 import { Generator } from './random.js';
 
-const BOX = { f4: Float32Array, f8: Float64Array, i8: Int32Array, b1: Uint8Array };
+/** While a recorder is set, it may take an operation over: it gives back an array that is worked out later, or null (trace.js). -> the one before */
+let card = null;
+export const record = r => { const before = card; card = r; return before; };
+
+export const BOX = { f4: Float32Array, f8: Float64Array, i8: Int32Array, b1: Uint8Array };
 const size_ = s => { let n = 1; for (const x of s) n *= x; return n; };
 
 export class NA {
@@ -25,6 +29,7 @@ export class NA {
   tolist() { return this.ndim === 1 ? Array.from(this.data) : [...this].map(r => r.tolist()); }
   round(n = 0) { const k = 10 ** n; return map(this, v => even(v * k) / k); }
   tobytes() { let a = 2166136261, b = 5381; for (const v of new Uint8Array(this.data.buffer, this.data.byteOffset, this.data.byteLength)) { a = Math.imul(a ^ v, 16777619); b = Math.imul(b, 33) + v | 0; } return `${this.shape}:${a}:${b}`; }
+  put(idx, v) { put(this, idx, v); }
   sum(axis, keepdims) { return reduce(this, 'sum', axis, keepdims); }
   mean(axis, keepdims) { return reduce(this, 'mean', axis, keepdims); }
   max(axis, keepdims) { return reduce(this, 'max', axis, keepdims); }
@@ -36,8 +41,8 @@ const sig = (f, ...names) => { f.$sig = { names }; return f; };
 for (const n of ['sum', 'mean', 'max', 'min']) sig(NA.prototype[n], 'axis', 'keepdims');
 
 export const kindOf = k => ({ f4: 'f4', f8: 'f8', i8: 'i8', b1: 'b1', int: 'i8', float: 'f8', bool: 'b1' })[typeof k === 'function' ? k.$kind : k] || 'f8';
-export const make = (shape, kind, fill = 0) => { const d = new BOX[kind](size_(shape)); if (fill) d.fill(fill); return new NA(d, shape, kind); };
-const cast = (a, kind) => { if (kind !== 'i8' && kind !== 'b1') return new NA(new BOX[kind](a.data), a.shape, kind); const d = new BOX[kind](a.data.length), s = a.data; if (kind === 'b1') for (let i = 0; i < d.length; i++) d[i] = s[i] ? 1 : 0; else for (let i = 0; i < d.length; i++) d[i] = s[i]; return new NA(d, a.shape, kind); };
+export const make = (shape, kind, fill = 0) => { const late = card?.fill(shape, kind, fill); if (late) return late; const d = new BOX[kind](size_(shape)); if (fill) d.fill(fill); return new NA(d, shape, kind); };
+const cast = (a, kind) => { const late = card?.cast(a, kind); if (late) return late; if (kind !== 'i8' && kind !== 'b1') return new NA(new BOX[kind](a.data), a.shape, kind); const d = new BOX[kind](a.data.length), s = a.data; if (kind === 'b1') for (let i = 0; i < d.length; i++) d[i] = s[i] ? 1 : 0; else for (let i = 0; i < d.length; i++) d[i] = s[i]; return new NA(d, a.shape, kind); };
 const even = v => { const f = Math.floor(v), d = v - f; return d < .5 ? f : d > .5 ? f + 1 : f % 2 ? f + 1 : f; };          // Python rounds halves to the even side
 
 /** Anything -> array. Lists of numbers, of lists, of arrays. */
@@ -97,6 +102,8 @@ function resultKind(op, a, b) {
 }
 export function binary(op, a, b, into) {
   if (into) into.picks = null;
+  if (card) { const late = card.binary(op, a, b, into, resultKind); if (late) return late; }
+  if (into?.data.held) into.data = into.data.slice();
   if (!(a instanceof NA)) { if (Array.isArray(a)) a = arr(a); else if (typeof a !== 'boolean') a = +a; }
   if (!(b instanceof NA)) { if (Array.isArray(b)) b = arr(b); else if (typeof b !== 'boolean') b = +b; }
   if (!(a instanceof NA) && !(b instanceof NA)) return SCALAR[op](a, b);
@@ -116,17 +123,18 @@ export function binary(op, a, b, into) {
 export function unary(op, a) {
   if (Array.isArray(a)) a = arr(a);
   if (!(a instanceof NA)) return ONE[op].f(+a);
-  const kind = op === 'abs' || op === 'neg' || op === 'sign' ? a.kind : a.kind === 'f4' ? 'f4' : 'f8', o = new BOX[kind](a.data.length);
+  const kind = op === 'abs' || op === 'neg' || op === 'sign' ? a.kind : a.kind === 'f4' ? 'f4' : 'f8', late = card?.unary(op, a, kind); if (late) return late; const o = new BOX[kind](a.data.length);
   ONE[op].v(o, a.data);
   return new NA(o, a.shape, kind);
 }
 export const map = (a, f, kind) => { const o = new BOX[kind || a.kind](a.data.length), s = a.data; for (let i = 0; i < o.length; i++) o[i] = f(s[i]); return new NA(o, a.shape, kind || a.kind); };
-export const invert = a => a instanceof NA ? map(a, a.kind === 'b1' ? v => v ? 0 : 1 : v => ~v) : ~a;
+export const invert = a => a instanceof NA ? card?.invert(a) || map(a, a.kind === 'b1' ? v => v ? 0 : 1 : v => ~v) : ~a;
 
 // ---------- shape ----------
 export function broadcast(a, s) {
   a = arr(a); if (typeof s === 'number') s = [s];
   if (same(a.shape, s)) return a;
+  const late = card?.broadcast(a, s); if (late) return late;
   shapes(a.shape, s);
   const o = new BOX[a.kind](size_(s)), d = a.data;
   if (d.length === 1) return new NA(o.fill(d[0]), s, a.kind);
@@ -151,6 +159,7 @@ const cut = (s, ax) => [size_(s.slice(0, ax)), s[ax], size_(s.slice(ax + 1))];
 
 export function reduce(a, how, axis, keep) {
   a = arr(a);
+  const late = card?.reduce(a, how, axis, keep); if (late) return late;
   const mean = how === 'mean', isInt = a.kind === 'i8' || a.kind === 'b1';
   if (axis === undefined || axis === null) {
     const d = a.data; let v;
@@ -222,6 +231,7 @@ function walk(dims, base, visit) {
   if (dims.every(d => d.n)) go(0, base);
 }
 export function take(a, ...idx) {
+  const late = card?.take(a, idx); if (late) return late;
   const { base, dims, shape } = plan(a, idx), d = a.data;
   if (!dims.length) return a.kind === 'b1' ? !!d[base] : d[base];
   const o = new BOX[a.kind](size_(shape));
@@ -233,7 +243,7 @@ export function take(a, ...idx) {
   return new NA(o, shape, a.kind);
 }
 export function put(a, idx, v) {
-  a.picks = null;
+  a.picks = null; if (card?.put(a, idx, v)) return; if (a.data.held) a.data = a.data.slice();
   const { base, dims, shape } = plan(a, idx), d = a.data;
   if (v instanceof NA || Array.isArray(v)) v = broadcast(arr(v), shape).data; else v = +v;
   const one = typeof v === 'number';
@@ -243,8 +253,9 @@ export function put(a, idx, v) {
 // ---------- functions ----------
 export function matmul(a, b) {
   a = arr(a); b = arr(b);
-  const kind = join(a.kind, b.kind), one = a.ndim === 1, col = b.ndim === 1, x = a.data, y = b.data;
+  const kind = join(a.kind, b.kind), one = a.ndim === 1, col = b.ndim === 1;
   if (b.ndim > 2) throw new Error('matmul: the right side must be a table');
+  const late = card?.matmul(a, b, kind); if (late) return late; const x = a.data, y = b.data;
   const n = a.shape[a.ndim - 1], c = col ? 1 : b.shape[1], r = x.length / n;
   if (b.shape[0] !== n) throw new Error(`matmul: (${a.shape}) @ (${b.shape})`);
   const o = new BOX[kind](r * c);
@@ -259,7 +270,8 @@ export function clip(a, lo, hi) {
   if (isNum(a)) return Math.min(Math.max(a, lo ?? -Infinity), hi ?? Infinity);
   a = arr(a);
   if (lo instanceof NA || hi instanceof NA) { if (lo !== null) a = binary('max', a, lo); return hi === null ? a : binary('min', a, hi); }
-  const kind = a.kind === 'i8' && !(Number.isInteger(lo ?? 0) && Number.isInteger(hi ?? 0)) ? 'f8' : a.kind, o = new BOX[kind](a.data.length), s = a.data; lo ??= -Infinity; hi ??= Infinity;
+  const kind = a.kind === 'i8' && !(Number.isInteger(lo ?? 0) && Number.isInteger(hi ?? 0)) ? 'f8' : a.kind, late = card?.clip(a, lo, hi, kind); if (late) return late;
+  const o = new BOX[kind](a.data.length), s = a.data; lo ??= -Infinity; hi ??= Infinity;
   if (kind === 'f4') { lo = Math.fround(lo); hi = Math.fround(hi); }
   for (let i = 0; i < o.length; i++) { const v = s[i]; o[i] = v < lo ? lo : v > hi ? hi : v; }
   return new NA(o, a.shape, kind);
@@ -270,7 +282,7 @@ export function where(c, a, b) {
   const na = a instanceof NA || Array.isArray(a), nb = b instanceof NA || Array.isArray(b);
   if (na) a = arr(a); if (nb) b = arr(b);
   const kind = na && nb ? join(a.kind, b.kind) : na ? resultKind('max', a, typeof b === 'boolean' ? b : +b) : nb ? resultKind('max', typeof a === 'boolean' ? a : +a, b) : typeof a === 'boolean' && typeof b === 'boolean' ? 'b1' : Number.isInteger(+a) && Number.isInteger(+b) ? 'i8' : 'f8';
-  const s = shapes(c.shape, na ? a.shape : [], nb ? b.shape : []);
+  const s = shapes(c.shape, na ? a.shape : [], nb ? b.shape : []), late = card?.where(c, a, b, kind); if (late) return late;
   c = broadcast(c, s).data; const x = na ? broadcast(a, s).data : +a, y = nb ? broadcast(b, s).data : +b, o = new BOX[kind](c.length);
   for (let i = 0; i < o.length; i++) o[i] = c[i] ? na ? x[i] : x : nb ? y[i] : y;
   return s.length ? new NA(o, s, kind) : o[0];
@@ -278,7 +290,7 @@ export function where(c, a, b) {
 export function stack(list, axis = 0) {
   list = [...list].map(x => arr(x));
   const n = list[0].ndim + 1; axis = axisOf(axis, n);
-  const s = list[0].shape, kind = list.reduce((k, x) => join(k, x.kind), list[0].kind), m = list.length, q = size_(s.slice(axis)), p = size_(s.slice(0, axis)), o = new BOX[kind](p * m * q);
+  const s = list[0].shape, kind = list.reduce((k, x) => join(k, x.kind), list[0].kind), m = list.length, late = card?.stack(list, axis, [...s.slice(0, axis), m, ...s.slice(axis)], kind); if (late) return late; const q = size_(s.slice(axis)), p = size_(s.slice(0, axis)), o = new BOX[kind](p * m * q);
   list.forEach((x, k) => { if (!same(x.shape, s)) throw new Error(`stack: (${x.shape}) beside (${s})`); const d = x.data; if (q === 1) for (let i = 0, j = k; i < p; i++, j += m) o[j] = d[i]; else for (let i = 0; i < p; i++) o.set(d.subarray(i * q, (i + 1) * q), (i * m + k) * q); });
   return new NA(o, [...s.slice(0, axis), m, ...s.slice(axis)], kind);
 }
@@ -286,20 +298,20 @@ export function concatenate(list, axis = 0) {
   list = [...list].map(x => arr(x)); axis = axisOf(axis, list[0].ndim);
   const kind = list.reduce((k, x) => join(k, x.kind), list[0].kind), s = list[0].shape.slice(), p = size_(s.slice(0, axis)), q = size_(s.slice(axis + 1));
   s[axis] = list.reduce((n, x) => n + x.shape[axis], 0);
-  const o = new BOX[kind](size_(s)), line = s[axis] * q; let from = 0;
+  const late = card?.concatenate(list, axis, s, kind); if (late) return late; const o = new BOX[kind](size_(s)), line = s[axis] * q; let from = 0;
   for (const x of list) { const w = x.shape[axis] * q; for (let i = 0; i < p; i++) o.set(x.data.subarray(i * w, (i + 1) * w), i * line + from); from += w; }
   return new NA(o, s, kind);
 }
 export function cross(a, b) {
   a = arr(a); b = arr(b);
-  const s = shapes(a.shape, b.shape), kind = join(a.kind, b.kind), x = broadcast(a, s).data, y = broadcast(b, s).data, o = new BOX[kind](x.length);
+  const s = shapes(a.shape, b.shape), kind = join(a.kind, b.kind), late = card?.cross(a, b, s, kind); if (late) return late; const x = broadcast(a, s).data, y = broadcast(b, s).data, o = new BOX[kind](x.length);
   for (let i = 0; i < o.length; i += 3) { const p = x[i], q = x[i + 1], r = x[i + 2], u = y[i], v = y[i + 1], w = y[i + 2]; o[i] = q * w - r * v; o[i + 1] = r * u - p * w; o[i + 2] = p * v - q * u; }
   return new NA(o, s, kind);
 }
 export function norm(a, axis, keepdims) {
   a = arr(a);
   if (axis === undefined || axis === null) { let v = 0; for (const x of a.data) v += x * x; v = Math.sqrt(v); return a.kind === 'f4' ? Math.fround(v) : v; }
-  axis = axisOf(axis, a.ndim);
+  const late = card?.reduce(a, 'norm', axis, keepdims); if (late) return late; axis = axisOf(axis, a.ndim);
   const [p, n, q] = cut(a.shape, axis), t = new Float64Array(p * q), d = a.data, kind = a.kind === 'f4' ? 'f4' : 'f8';
   if (q === 1) for (let i = 0, k = 0; i < p; i++) { let v = 0; for (let j = 0; j < n; j++, k++) v += d[k] * d[k]; t[i] = v; }
   else for (let i = 0, k = 0; i < p; i++) for (let j = 0; j < n; j++) for (let l = 0, at = i * q; l < q; l++, at++, k++) t[at] += d[k] * d[k];
@@ -308,7 +320,7 @@ export function norm(a, axis, keepdims) {
   return s.length ? new NA(BOX[kind].from(t), s, kind) : t[0];
 }
 export function unit(v) {
-  v = arr(v, 'f4');
+  v = arr(v, 'f4'); const late = card?.unit(v); if (late) return late;
   const n = v.shape[v.ndim - 1], d = v.data, o = new Float32Array(d.length);
   if (n === 3) for (let i = 0; i < d.length; i += 3) { const x = d[i], y = d[i + 1], z = d[i + 2], l = Math.max(Math.sqrt(x * x + y * y + z * z), 1e-8); o[i] = x / l; o[i + 1] = y / l; o[i + 2] = z / l; }
   else for (let i = 0; i < d.length; i += n) { let l = 0; for (let j = 0; j < n; j++) l += d[i + j] ** 2; l = Math.max(Math.sqrt(l), 1e-8); for (let j = 0; j < n; j++) o[i + j] = d[i + j] / l; }
@@ -324,7 +336,8 @@ export function linspace(a, b, n = 50, endpoint = true, dtype) {
 export function arange(a, b, c = 1) { if (b === undefined) { b = a; a = 0; } const n = Math.max(0, Math.ceil((b - a) / c)), k = [a, b, c].every(Number.isInteger) ? 'i8' : 'f8', o = new BOX[k](n); for (let i = 0; i < n; i++) o[i] = a + i * c; return new NA(o, [n], k); }
 export function gradient(a, axis) {
   a = arr(a); if (axis === undefined || axis === null) { if (a.ndim > 1) return a.shape.map((_, i) => gradient(a, i)); axis = 0; } axis = axisOf(axis, a.ndim);
-  const [p, n, q] = cut(a.shape, axis), d = a.data, kind = a.kind === 'f4' ? 'f4' : 'f8', o = new BOX[kind](d.length);
+  const kind = a.kind === 'f4' ? 'f4' : 'f8', late = card?.gradient(a, axis, kind); if (late) return late;
+  const [p, n, q] = cut(a.shape, axis), d = a.data, o = new BOX[kind](d.length);
   if (n < 2) throw new Error('gradient needs two or more rows');
   for (let i = 0; i < p; i++) for (let j = 0; j < n; j++) { const at = (i * n + j) * q, u = j ? at - q : at, v = j < n - 1 ? at + q : at, k = j && j < n - 1 ? .5 : 1; for (let l = 0; l < q; l++) o[at + l] = (d[v + l] - d[u + l]) * k; }
   return new NA(o, a.shape, kind);
@@ -344,6 +357,7 @@ export function cumsum(a, axis, dtype) {
 }
 export function diff(a, axis = -1) { a = arr(a); axis = axisOf(axis, a.ndim); const ix = k => a.shape.map((_, i) => i === axis ? k : S()); return binary('sub', take(a, ...ix(S(1))), take(a, ...ix(S(null, -1)))); }
 export function interp(x, xp, fp) {
+  if (card && !isNum(x)) { const late = card.interp(arr(x), arr(xp), arr(fp)); if (late) return late; }
   xp = arr(xp).data; fp = arr(fp).data;
   const n = xp.length, one = v => { if (v <= xp[0]) return fp[0]; if (v >= xp[n - 1]) return fp[n - 1]; let a = 0, b = n - 1; while (b - a > 1) { const m = a + b >> 1; xp[m] <= v ? a = m : b = m; } return fp[a] + (fp[b] - fp[a]) * (v - xp[a]) / (xp[b] - xp[a]); };
   return isNum(x) ? one(x) : map(arr(x), one, 'f8');
@@ -368,13 +382,14 @@ export function argsort(a, axis = -1) {
   const d = a.data; return new NA(Int32Array.from(d, (_, i) => i).sort((p, q) => d[p] - d[q] || p - q), a.shape, 'i8');
 }
 export function argmin(a, axis) {
-  a = arr(a); if (axis === undefined) { let k = 0; a.data.forEach((v, i) => { if (v < a.data[k]) k = i; }); return k; }
+  a = arr(a); const late = card?.argmin(a, axis); if (late) return late; if (axis === undefined) { let k = 0; a.data.forEach((v, i) => { if (v < a.data[k]) k = i; }); return k; }
   axis = axisOf(axis, a.ndim); const [p, n, q] = cut(a.shape, axis), o = new Int32Array(p * q);
   for (let i = 0; i < p; i++) for (let l = 0; l < q; l++) { let b = Infinity; for (let j = 0; j < n; j++) { const v = a.data[(i * n + j) * q + l]; if (v < b) { b = v; o[i * q + l] = j; } } }
   return new NA(o, a.shape.filter((_, i) => i !== axis), 'i8');
 }
 export function einsum(how, a, b) {
-  a = arr(a); b = arr(b); const kind = join(a.kind, b.kind), x = a.data, y = b.data, [n, m] = a.shape;
+  a = arr(a); b = arr(b); if (card) { if (how === 'nmi,nmi->nm') return reduce(binary('mul', a, b), 'sum', -1); if (how === 'nj,nij->ni') return reduce(binary('mul', take(a, S(), null), b), 'sum', -1); }
+  const kind = join(a.kind, b.kind), x = a.data, y = b.data, [n, m] = a.shape;
   if (how === 'nmi,nmi->nm') { const c = a.shape[2], o = new BOX[kind](n * m); for (let i = 0, k = 0; i < o.length; i++) { let v = 0; for (let j = 0; j < c; j++, k++) v += x[k] * y[k]; o[i] = v; } return new NA(o, [n, m], kind); }
   if (how === 'mij,mj->mi') { const c = a.shape[2], o = new BOX[kind](n * m); for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { let v = 0; for (let k = 0; k < c; k++) v += x[(i * m + j) * c + k] * y[i * c + k]; o[i * m + j] = v; } return new NA(o, [n, m], kind); }
   if (how === 'nj,nij->ni') { const r = b.shape[1], o = new BOX[kind](n * r); for (let i = 0; i < n; i++) for (let j = 0; j < r; j++) { let v = 0; for (let k = 0; k < m; k++) v += x[i * m + k] * y[(i * r + j) * m + k]; o[i * r + j] = v; } return new NA(o, [n, r], kind); }

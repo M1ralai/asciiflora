@@ -38,10 +38,9 @@ class Moon(Solid):
         for c, r in zip(self.spots, self.radii):
             v = ball - c
             d = np.linalg.norm(v, axis=1) / r
-            near = d < 1.6
-            ring = np.exp(-((d[near] - 1) / .22) ** 2)
-            tone[near] += self.craters * (.22 * ring - .16 * (d[near] < .85))
-            slope[near] += self.craters * .8 * ((v[near] / r) * ((d[near] < 1) * d[near])[:, None])
+            near = f32(d < 1.6)                                            # all points take part, so that a graphics card can do it
+            tone += self.craters * (.22 * np.exp(-((d - 1) / .22) ** 2) - .16 * (d < .85)) * near
+            slope += self.craters * .8 * (v / r) * ((d < 1) * d)[:, None]
         tone += .05 * np.sin(ball @ f32([31, 5, 17])) * np.sin(ball @ f32([-7, 29, 13]))
         a = np.pi * (1 - self.phase)                                       # where the sun stands: 0 behind us, 180 behind the moon
         lit = p @ f32([(-1 if self.waning else 1) * math.sin(a), 0, math.cos(a)])

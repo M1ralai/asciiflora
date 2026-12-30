@@ -27,6 +27,7 @@ GROUPS = {                                                    # name: (command, 
     "mcp": (unit("mcp"), ["tests/test_mcp.py", "site/mcp/*", *DRAWN]),
     "site": (unit("site"), ["tests/test_site.py", *DRAWN]),
     "engine": (unit("asciiflora"), ["tests/test_asciiflora.py", "llms.txt", *DRAWN]),
+    "card": (unit("card"), ["tests/test_card.py", "site/js/*.js", "site/js/*.py", *DRAWN]),
     "compiled": ([sys.executable, "site/js/bench.py"], ["site/js/*.js", "site/js/*.mjs", "site/js/*.py", "site/pieces/*.json", *DRAWN]),
     "browser": (["node", "tests/browser.mjs"], ["tests/browser.mjs", "site/js/*.js", "site/js/compile.py", "site/js/kernels.py", "site/build.py", "site/src/assets/*.js", "site/src/editor/*", "site/src/v/*", "site/src/video-to-ascii/*", "site/pieces/*.json", *DRAWN]),
 }

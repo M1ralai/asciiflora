@@ -82,18 +82,18 @@ class Skin:
 
     def distance(self, p, eggs):
         """-> how far outside the skin, direction away from it"""
-        m = len(eggs)
         c, r, s = eggs[:, :3], eggs[:, 3:12].reshape(-1, 3, 3), eggs[:, 12:]
-        into = (r / s[..., None]).reshape(3 * m, 3)                          # world -> the unit ball of every egg, all at once
-        q = (p @ into.T - np.einsum("mij,mj->mi", r / s[..., None], c).ravel()).reshape(-1, m, 3)
-        far = np.sqrt(np.einsum("nmi,nmi->nm", q, q)) + 1e-6
-        bent = q / s
-        steep = np.sqrt(np.einsum("nmi,nmi->nm", bent, bent)) / far + 1e-6
+        into = r / s[..., None]                                              # world -> the unit ball of every egg, one matrix each
+        home = np.einsum("mij,mj->mi", into, c)
+        q = [p @ into[:, a].T - home[:, a] for a in range(3)]                # per axis: points x eggs. Not one flat matrix: the graphics card would lose sight of which egg is meant
+        far = np.sqrt(q[0] ** 2 + q[1] ** 2 + q[2] ** 2) + 1e-6
+        steep = np.sqrt((q[0] / s[:, 0]) ** 2 + (q[1] / s[:, 1]) ** 2 + (q[2] / s[:, 2]) ** 2) / far + 1e-6
         d = (far - 1) / steep
         low = d.min(1, keepdims=True)
         w = np.exp((low - d) / self.k)
         total = w.sum(1, keepdims=True)
-        g = (q * (w / (far * steep * total))[..., None]).reshape(-1, 3 * m) @ into
+        w = w / (far * steep * total)
+        g = (q[0] * w) @ into[:, 0] + (q[1] * w) @ into[:, 1] + (q[2] * w) @ into[:, 2]
         return (low - self.k * np.log(total))[:, 0], unit(g)
 
     def cover(self, res, out=0.0):
@@ -666,21 +666,25 @@ class Figure(Solid):
                 u = i / (count - 1)
                 rows.append((at(.03 + .97 * u) + f32([0, -.012 * (5 - layer) * 0]), ang(-99 + 3 * u, -97 + 14 * u + 58 * max(u - .55, 0) ** 1.1 / .45 ** 1.1), long * (.72 + .42 * math.sin(np.pi * (.12 + .75 * u))), wide, -.05, layer))
         m = max(int(self.res * self.wing_size), 16)
+        sets = {}                                                              # feathers of one kind are worked out together, as one array
         for j, (base, a, long, wide, bow, layer) in enumerate(rows):
-            if rng.random() < self.lost * (1.1 if layer < 2 else .7):
-                continue
-            a += rng.normal(0, .015 + .16 * self.lost)
-            v, u = np.meshgrid(np.linspace(-1, 1, max(int(wide * m * 2.8), 6)), np.linspace(0, 1, max(int(long * m * 1.4), 8)), indexing="ij")
+            if rng.random() >= self.lost * (1.1 if layer < 2 else .7):
+                sets.setdefault((layer, bow), []).append((base[0], base[1], a + rng.normal(0, .015 + .16 * self.lost), long, wide, j))
+        for (layer, bow), many in sets.items():
+            longest, widest = max(x[3] for x in many), max(x[4] for x in many)
+            v, u = np.meshgrid(np.linspace(-1, 1, max(int(widest * m * 2.8), 6)), np.linspace(0, 1, max(int(longest * m * 1.4), 8)), indexing="ij")
+            x, y, a, long, wide, j = (f32(k)[:, None, None] for k in zip(*many))
             tip = .84 if layer == 0 else .62
             half = wide * np.minimum(1, .55 + 1.5 * u) * np.sqrt(np.clip(1 - np.clip((u - tip) / (1.004 - tip), 0, 1) ** 2, 0, 1))
-            d, side = f32([math.cos(a), math.sin(a)]), f32([-math.sin(a), math.cos(a)])
-            xy = base + d * (u * long)[..., None] + side * (v * half + bow * u ** 2 * long)[..., None]
-            p = np.concatenate([xy, (.011 * layer + .0035 * (j % 2) - .010 * v + .035 * u * (1 - u) - .02 * u * (layer == 0))[..., None]], -1)
-            nr = unit(np.concatenate([side * (v * .75)[..., None] - d * (.7 * (u - .55))[..., None], np.ones_like(u)[..., None] * .75], -1))
+            c, s, along, across = np.cos(a), np.sin(a), u * long, v * half + bow * u ** 2 * long
+            z = .011 * layer + .0035 * (j % 2) - .010 * v + .035 * u * (1 - u) - .02 * u * (layer == 0)
+            p = np.stack([x + c * along - s * across, y + s * along + c * across, z], -1)
+            k, l = v * .75, .7 * (u - .55)
+            nr = unit(np.stack([-s * k - c * l, c * k - s * l, np.full(z.shape, .75)], -1))
             edge = np.maximum(np.abs(v), np.clip((u - tip) / (1 - tip), 0, 1))
             tone = .62 + .34 * v - .50 * near(v + .05, .11) * (layer < 2) - .85 * smooth(.78, 1.0, edge) * (v < .75) + .45 * smooth(.30, .80, u) * (layer > 0) - .45 * (layer > 0) * smooth(.5, 0, u)
             split = np.abs(((u * 7 + j * 1.7) % 4.3) - np.abs(v) * .8) < .09
-            add(put(p), put(nr, True), "feather", np.clip(tone, -.3, 1.05), ~(split & (layer == 0) & (u > .45)))
+            add(put(p), put(nr, True), "feather", np.broadcast_to(np.clip(tone, -.3, 1.05), z.shape), ~(split & (layer == 0) & (u > .45)))
         thick = .036 * np.interp(np.linspace(0, 1, 200), [0, .3, .6, 1], [1.0, .95, .75, .35])
         q, nr = tube(put(np.concatenate([curve - f32([0, .008]), np.full((200, 1), .046)], 1)), thick * self.wing_size, 18)
         scales = ridge(np.linspace(0, 1, 200)[:, None] * 44 + 1.5 * (np.arange(18)[None] % 6 > 2))

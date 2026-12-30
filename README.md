@@ -52,7 +52,7 @@ Good for a gift, a message to someone you love, a song or poem teaser, an invita
 
 ## Make one by hand
 
-Needs Python 3.11+ and [ffmpeg](https://ffmpeg.org).
+Needs Python 3.11+ and [ffmpeg](https://ffmpeg.org). With Chrome, Chromium, Edge or Brave installed, `render` draws on the graphics card, about six to sixteen times faster; without one it uses the processor.
 
 ```bash
 git clone https://github.com/M1ralai/asciiflora

@@ -1,7 +1,7 @@
 // A piece as plain data -> its frames. piece.py, timeline.py, morph.py and bridge.py for the browser.
 // Python checks the same pieces while the site is built; the tests compare both, picture by picture.
 import * as $ from './py.js';
-import { NA, arr, binary, f32, make, matmul, np, unit } from './nd.js';
+import { NA, arr, binary, f32, make, matmul, np, record, unit } from './nd.js';
 import { Generator } from './random.js';
 import { font, roles } from './font.js';
 import { Image, ImageDraw, letters, stencil } from './draw.js';
@@ -51,7 +51,7 @@ Object.assign(E, mathx($, E)); E.np = np;
 E.ease = ease; E.span = $.def(span, ['t', 'start', 'end']); E.smooth = smooth; $.def(E.lerp, ['a', 'b', 't']);
 /** Smoothstep, in one loop because everything uses it. */
 function smooth(lo, hi, x) {
-  if (lo instanceof NA || hi instanceof NA) { const u = np.clip(binary('div', binary('sub', f32(x), lo), binary('sub', hi, lo)), 0, 1); return binary('mul', binary('mul', u, u), binary('sub', 3, binary('mul', 2, u))); }
+  if (lo instanceof NA || hi instanceof NA || x instanceof NA && x.late) { const u = np.clip(binary('div', binary('sub', f32(x), lo), binary('sub', hi, lo)), 0, 1); return binary('mul', binary('mul', u, u), binary('sub', 3, binary('mul', 2, u))); }
   const one = v => { v = clamp((v - lo) / (hi - lo), 0, 1); return v * v * (3 - 2 * v); }; if (isNum(x)) return one(x);
   x = f32(x); const o = new Float32Array(x.data.length); for (let i = 0; i < o.length; i++) o[i] = one(x.data[i]); return new NA(o, x.shape, 'f4');
 }
@@ -62,6 +62,8 @@ const { SPECIES, SHAPE, Actor } = E, HOME = new Set(Object.keys(ACTORS)), loaded
 export const roles_ = state => [...new Set(['mono', ...needs(state).flatMap(n => facts.fonts[n]), state.glyphs?.font, ...(state.caption ?? []).map(c => c?.font ?? 'italic'), state.scroll?.show && state.scroll.font].filter(r => roles.includes(r)))];
 /** Plugins come one by one, and only those that a piece uses. */
 export const needs = state => { const found = new Set(), look = v => { if (Array.isArray(v)) v.forEach(look); else if (isObj(v)) { if (typeof v.type === 'string' && PLUGINS[v.type]) found.add(PLUGINS[v.type]); Object.values(v).forEach(look); } }; look(state.actor); return [...found].sort(); };
+/** A plugin that is not on the list: a file the command line has compiled */
+export const plug = file => import(file).then(m => { m.default($, { ...E }); });
 export async function prepare(state) { for (const name of needs(state)) { if (!loaded.has(name)) loaded.set(name, import(`./c_${name}.js`).then(m => { m.default($, { ...E }); })); await loaded.get(name); } }
 
 // ---------- a piece from a link ----------
@@ -184,14 +186,12 @@ function pair(first, second, seed) {
   const low = [0, 1, 2].map(k => p.reduce((v, x) => min(v, x[k]), Infinity)), high = [0, 1, 2].map(k => p.reduce((v, x) => max(v, x[k]), -Infinity)), luck = r.random(n).data, wide = r.normal(0, 1, [n, 3]).data;
   return { a: p, b: s, late: p.map((x, i) => .55 * (x[1] - low[1]) / max(high[1] - low[1], 1e-3) + .45 * luck[i]), side: wide.map((v, i) => v * [1, .7, .35][i % 3]), reach: Math.hypot(...high.map((v, i) => v - low[i])) * .035 };
 }
+/** The points on their way: u = 0 the first thing, 1 the second. Written with arrays, so that a graphics card can do it. */
 function travel(scene, m, u) {
-  const n = m.a.length, pos = new Float32Array(3 * n), nrm = new Float32Array(3 * n), tone = new Float32Array(n), mat = new Int16Array(n);
-  for (let i = 0; i < n; i++) {
-    const a = m.a[i], b = m.b[i]; let v = clamp(u * 1.7 - .7 * m.late[i], 0, 1); v = v * v * (3 - 2 * v); const s = m.reach * Math.sin(Math.PI * v), turn = a[3] * b[3] + a[4] * b[4] + a[5] * b[5] < 0 ? -1 : 1; let l = 0;
-    for (let k = 0; k < 3; k++) { pos[3 * i + k] = a[k] + (b[k] - a[k]) * v + m.side[3 * i + k] * s; const x = nrm[3 * i + k] = a[3 + k] + (b[3 + k] * turn - a[3 + k]) * v; l += x * x; } l = max(Math.sqrt(l), 1e-8); for (let k = 0; k < 3; k++) nrm[3 * i + k] /= l;
-    tone[i] = a[6] + (b[6] - a[6]) * v; mat[i] = v < .5 ? a[7] : b[7];
-  }
-  scene.parts.push({ pos, nrm, tone, mat });
+  if (!m.at) { const n = m.a.length, wide = (l, f, k) => { const o = new Float32Array(n * k); l.forEach((x, i) => { for (let c = 0; c < k; c++) o[k * i + c] = f(x, c, i); }); return new NA(o, k > 1 ? [n, k] : [n], 'f4'); }, one = (l, f) => wide(l, f, 1);
+    m.at = { p: wide(m.a, (x, c) => x[c], 3), q: wide(m.b, (x, c) => x[c], 3), n: wide(m.a, (x, c) => x[3 + c], 3), o: wide(m.b, (x, c, i) => { const a = m.a[i]; return a[3] * x[3] + a[4] * x[4] + a[5] * x[5] < 0 ? -x[3 + c] : x[3 + c]; }, 3), s: one(m.a, x => x[6]), e: one(m.b, x => x[6]), first: one(m.a, x => x[7]), then: one(m.b, x => x[7]), late: one(m.late, x => x), side: wide(m.a, (_, c, i) => m.side[3 * i + c] * m.reach, 3) }; }
+  const { p, q, n, o, s, e, first, then, late, side } = m.at, { add, sub, mul } = $, x = np.clip(sub(u * 1.7, mul(late, .7)), 0, 1), v = mul(mul(x, x), sub(3, mul(x, 2))), w = $.get(v, $.S(), null), go = (a, b, k) => add(a, mul(sub(b, a), k));
+  scene.points(f32(add(go(p, q, w), mul(side, np.sin(mul(w, Math.PI))))), unit(go(n, o, w)), f32(go(s, e, v)), null, np.where($.lt(v, .5), first, then));
 }
 
 // ---------- the piece ----------
@@ -276,7 +276,7 @@ export class Piece {
   stageOf(a, t) { let n = 0; while (a.change && t >= a.change.end) { a = a.change.then; n++; } return [a, n]; }
   _show(scene, a, t, palette) {
     [a] = this.stageOf(a, t); const c = a.change && t > a.change.start ? a.change : null; if (!c) { a = this._at(a, t, palette); scene.skin = a.skin; return a.show(scene, t); }
-    const ends = [[a, c.start], [c.then, c.end]]; if (c.pairs === undefined) { const drawn = ends.map(([x, when]) => { x = this._at(x, when, palette); const s = this.view(when); s.patch = scene.patch; s.skin = x.skin; x.show(s, when); return s; }); c.pairs = pair(...drawn, c.seed); }
+    const ends = [[a, c.start], [c.then, c.end]]; if (c.pairs === undefined) { const before = record(null), drawn = ends.map(([x, when]) => { x = this._at(x, when, palette); const s = this.view(when); s.patch = scene.patch; s.skin = x.skin; x.show(s, when); return s; }); c.pairs = pair(...drawn, c.seed); record(before); }
     for (const [x, when] of ends) this._at(x, when, palette); if (c.pairs) travel(scene, c.pairs, c.ease((t - c.start) / (c.end - c.start)));
   }
   _at(a, t, palette) {
@@ -284,9 +284,9 @@ export class Piece {
     if (a.posed?.[0] !== id) a.posed = [id, a.pose(now)]; return a.posed[1];
   }
   moment(t) { return floor(t * this.piece.cadence + 1e-6) / this.piece.cadence; }
-  view(t) {
+  view(t, Kind = Scene) {
     const u = t / this.seconds, k = ease(u) * .5 + .5 * u, c = this.camera, go = ([a, b]) => a + (b - a) * k, ctr = c.center_to.length ? c.center.map((a, i) => a + (c.center_to[i] - a) * k) : c.center;
-    const s = new Scene(E, ...this.type.sub, rad(go(c.yaw)), rad(go(c.tilt)), go(c.zoom), [...ctr, 0], this.names); s.ink = this.look.mode === 'ink'; return s;
+    const s = new Kind(E, ...this.type.sub, rad(go(c.yaw)), rad(go(c.tilt)), go(c.zoom), [...ctr, 0], this.names); s.ink = this.look.mode === 'ink'; return s;
   }
   /** -> RGBA pixels of the drawing that is on screen at t */
   frame(t, stats) {
@@ -315,11 +315,19 @@ export class Piece {
   }
   _presence(t) { let a = this.opening.mode === 'develop' ? span(t, ...this.opening.span) : 1; if (this.ending.mode === 'undevelop') a = min(a, 1 - span(t, this.seconds - this.ending.seconds, this.seconds - .1)); return a; }
   _widths(c) { const f = font(c.font, c.size), lines = c.text.split('\n'); return [lines, lines.map(l => [...l].reduce((n, ch) => n + f.getlength(ch) + c.track * c.size, 0))]; }
-  _caption(img, c, t, amount) {
-    const g = clamp((t - c.enter[0]) / max(c.enter[1] - c.enter[0], .01), 0, 1); if (g <= 0 || !c.text) return; const gone = c.leave.length ? span(t, ...c.leave) : 0; if (gone >= 1) return;
+  /** What a caption looks like at t: how far each letter is and how strong all of it. null = not to be seen */
+  _said(c, t, amount) {
+    const g = clamp((t - c.enter[0]) / max(c.enter[1] - c.enter[0], .01), 0, 1); if (g <= 0 || !c.text) return null; const gone = c.leave.length ? span(t, ...c.leave) : 0; if (gone >= 1) return null;
+    return { g, k: c.opacity * (1 - gone) * (t > this.seconds / 2 ? amount : 1) / 255 };
+  }
+  _letters(c, { g, k }) {
     const f = font(c.font, c.size), [lines, widths] = this._widths(c), { W, H } = this, a = new Float32Array(W * H), total = max(1, lines.reduce((n, l) => n + [...l].length, 0)); let seen = 0, top = H, low = 0;
     lines.forEach((l, i) => { let x = c.at[0] * W - widths[i] * { left: 0, center: .5, right: 1 }[c.align]; const y = c.at[1] * H + i * c.size * c.leading; top = min(top, y - 2 * c.size); low = max(low, y + 2 * c.size); for (const ch of l) { letters(a, W, H, ch, x, y, f, Math.trunc(255 * ease(g * 1.6 - .6 * seen / total))); x += f.getlength(ch) + c.track * c.size; seen++; } });
-    const k = c.opacity * (1 - gone) * (t > this.seconds / 2 ? amount : 1) / 255, ink = rgb(this.look.text); for (let i = max(0, floor(top)) * W, z = min(H, Math.ceil(low)) * W; i < z; i++) if (a[i]) for (let j = 0; j < 3; j++) img[3 * i + j] += (ink[j] - img[3 * i + j]) * a[i] * k;
+    return { a, k, from: max(0, floor(top)) * W, to: min(H, Math.ceil(low)) * W };
+  }
+  _caption(img, c, t, amount) {
+    const now = this._said(c, t, amount); if (!now) return; const { a, k, from, to } = this._letters(c, now), ink = rgb(this.look.text);
+    for (let i = from; i < to; i++) if (a[i]) for (let j = 0; j < 3; j++) img[3 * i + j] += (ink[j] - img[3 * i + j]) * a[i] * k;
   }
   /** Where things are on the picture, for the editor: see handles() in bridge.py */
   handles(t) {

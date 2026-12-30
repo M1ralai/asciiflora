@@ -3,7 +3,10 @@ const ROLES = { mono: 'DejaVuSansMono', 'mono-bold': 'DejaVuSansMono-Bold', sans
 const FILES = new Map(), SIZED = new Map();
 export const roles = Object.keys(ROLES), fontFiles = [...new Set(Object.values(ROLES))];
 export const fileOf = role => ROLES[role], hasFont = name => FILES.has(name);
-export function addFont(name, buffer) { FILES.set(name, new Face(buffer)); }
+/** index: which font of a collection (.ttc) */
+export function addFont(name, buffer, index = 0) { FILES.set(name, new Face(buffer, index)); }
+/** Another font for a role: the command line draws with the fonts of the computer */
+export function setRole(role, name) { ROLES[role] = name; }
 export function font(role, size) {
   const name = ROLES[role], k = `${name}/${size}`;
   if (!name) throw new Error(`unknown font '${role}': use one of ${roles.join(', ')}`);
@@ -13,9 +16,10 @@ export function font(role, size) {
 }
 
 class Face {
-  constructor(buffer) {
-    const v = this.v = new DataView(buffer), t = this.t = {};
-    for (let i = 0, n = v.getUint16(4); i < n; i++) t[String.fromCharCode(...new Uint8Array(buffer, 12 + 16 * i, 4))] = v.getUint32(20 + 16 * i);
+  constructor(buffer, index) {
+    const v = this.v = new DataView(buffer), t = this.t = {}, o = v.getUint32(0) === 0x74746366 ? v.getUint32(12 + 4 * index) : 0;
+    for (let i = 0, n = v.getUint16(o + 4); i < n; i++) t[String.fromCharCode(...new Uint8Array(buffer, o + 12 + 16 * i, 4))] = v.getUint32(o + 20 + 16 * i);
+    if (!t.glyf) throw new Error('a font without TrueType outlines');
     this.em = v.getUint16(t.head + 18); this.long = v.getInt16(t.head + 50); this.count = v.getUint16(t.maxp + 4);
     this.up = v.getInt16(t.hhea + 4); this.down = v.getInt16(t.hhea + 6); this.wide = v.getUint16(t.hhea + 34);
     this.shapes = new Map(); this.ids = new Map();

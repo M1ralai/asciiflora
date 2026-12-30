@@ -441,7 +441,7 @@ def build(out):
     def write(name, text):
         with open(os.path.join(out, name), "w", encoding="utf-8") as f:
             f.write(text)
-    for name in ("random.js", "py.js", "font.js", "draw.js", "core.js", "piece.js"):
+    for name in ("random.js", "py.js", "font.js", "draw.js", "core.js", "piece.js", "card.js", "trace.js", "raster.js"):
         if os.path.exists(os.path.join(HERE, name)):
             with open(os.path.join(HERE, name), encoding="utf-8") as f:
                 write(name, f.read())
@@ -475,5 +475,9 @@ def facts():
                 plugins={k: v.removesuffix(".py") for k, v in bridge.PLUGINS.items()})
 
 
-if __name__ == "__main__":
-    build(os.path.join(HERE, "out"))
+if __name__ == "__main__":                                              # compile.py [folder [own plugins ...]]
+    out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "out")
+    build(out)
+    for i, path in enumerate(sys.argv[2:]):                              # a piece's own plugins, for asciiflora/card.py
+        with open(os.path.join(out, f"own_{i}.js"), "w", encoding="utf-8") as f:
+            f.write(Module(path, ()).compile())

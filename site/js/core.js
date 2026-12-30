@@ -42,6 +42,8 @@ export class Scene {
     this.parts = []; this.index = new Map(names.map((n, i) => [n, i])); this.move = null; this.reveal = 1; this.patch = [.06, .1]; this.ink = false; this.skin = {};
   }
   get px() { return this.w / 10 * this.zoom; }
+  /** Points that are ready: arrays with one row or one number per point */
+  points(pos, nrm, tone, keep, mat) { this.parts.push({ pos: pos.data, nrm: nrm.data, tone: tone.data, mat: mat instanceof NA ? mat.data : mat }); }
   add(pos, nrm, material, tone, keep = null) {
     if (!this.index.has(material)) throw new Error(`unknown material '${material}'`);
     pos = f32(pos); nrm = f32(nrm); const lead = pos.shape.slice(0, -1);
@@ -126,7 +128,8 @@ function mask(ch, role, size, w, h) {
   return Float32Array.from(scaled(a, W, H, w, h, LANCZOS, 3), v => clamp(Math.round(v), 0, 255) / 255);
 }
 const missing = (chars, role) => { const f = font(role, 20); return chars.filter(c => !blank.test(c) && !(c >= '\u2800' && c <= '\u28ff') && !f.has(c)); };
-const DICE = new Map(), dice = n => { if (!DICE.has(n)) DICE.set(n, Float32Array.from(new Generator(4).random([997, n]).data)); return DICE.get(n); };
+const DICE = new Map();
+export const dice = n => { if (!DICE.has(n)) DICE.set(n, Float32Array.from(new Generator(4).random([997, n]).data)); return DICE.get(n); };
 
 class GlyphSet {
   constructor(spec, role, cw, ch, variation) {
@@ -239,9 +242,10 @@ export class Scroll {
     if (!this.rows.has(i)) { const s = this.lines[i], a = new Float32Array(this.w * this.pitch), t = s.trimStart(); if (s) letters(a, this.w, this.pitch, s, this.o.margin * this.w, this.pitch * .76, font(this.o.font, this.o.size), t.startsWith('#') || t.startsWith('"""') ? 135 : WORDS.test(s) ? 255 : 200); if (this.rows.size > 4 * this.h / this.pitch + 8) this.rows.clear(); this.rows.set(i, a); }
     return this.rows.get(i);
   }
+  top(t) { return this.o.start * this.pitch + py.round(this.o.speed * t); }
   draw(img, t, cover, w, amount, left) {
     const o = this.o, here = span(t, ...o.enter) * left; if (here <= 0 || o.cover <= 0) return;
-    const { pitch, W = this.w, h, gradient, along } = this, top = o.start * pitch + py.round(o.speed * t), n = this.lines.length, room = blur(Float32Array.from(cover), cover.length / w, w, 1, 3), [R, G, B] = this.ink, masks = this.captions.map(([m, e, k]) => [m, span(t, ...e), k]);
+    const { pitch, W = this.w, h, gradient, along } = this, top = this.top(t), n = this.lines.length, room = blur(Float32Array.from(cover), cover.length / w, w, 1, 3), [R, G, B] = this.ink, masks = this.captions.map(([m, e, k]) => [m, span(t, ...e), k]);
     for (let y = 0; y < h; y++) {
       const at = top + y, line = floor(at / pitch), a = this.row((line % n + n) % n), off = (at - line * pitch) * W, g = along ? gradient[y] : 1; if (!g) continue;
       for (let x = 0; x < W; x++) { let v = a[off + x]; if (!v) continue; v = v / 255 * g * (along ? 1 : gradient[x]) * here; const q = (y >> 1) * w + (x >> 1); let r = clamp(room[q] * 4.5, 0, 1) * amount; for (const [m, s, k] of masks) r = max(r, m[(y >> 1) * k + (x >> 1)] * s); v *= 1 - r; const p = 3 * (y * W + x); img[p] += (R - img[p]) * v; img[p + 1] += (G - img[p + 1]) * v; img[p + 2] += (B - img[p + 2]) * v; }

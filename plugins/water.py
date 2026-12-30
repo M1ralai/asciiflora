@@ -3,6 +3,8 @@
 The waves are real ones: long waves run faster than short ones, and drops send out rings. They depend only on place and time, so a boat or a
 swan with the same `waves` rides exactly on the water below it, without the two knowing of each other.
 """
+from functools import lru_cache
+
 from asciiflora.extend import *
 
 add_material("water", like="wing")
@@ -12,6 +14,12 @@ add_material("beak", like="core")
 
 G = 2.4                                        # gravity of a small world
 LONG, WAY, SHARE, PH = f32([5.2, 3.1, 1.9, 1.15, .7]), f32([.35, -.5, 1.1, 2.3, -1.2]), f32([.42, .27, .16, .10, .05]), f32([0, 1.9, 4.1, 2.6, 5.3])
+
+
+@lru_cache(maxsize=64)
+def most(n):
+    """Which of n points have a picture in the water: most of them, always the same ones."""
+    return np.random.default_rng(6).random(n) < .85
 
 
 def wave(x, z, t, height):
@@ -104,11 +112,11 @@ class Floating(Solid):
         scene.add(p, n, material, tone, keep)
         if self.reflection > 0:                                              # its picture lies on the surface, where the line of sight meets it
             level = self.at[1] + lift
-            q, tone = p.reshape(-1, 3), np.broadcast_to(f32(tone), p.shape[:-1]).ravel()
-            up = (q[:, 1] > level + .02) & (np.random.default_rng(6).random(len(q)) < .85)
+            q, tone, m = p.reshape(-1, 3), np.broadcast_to(f32(tone), p.shape[:-1]).ravel(), n.reshape(-1, 3)
+            up = (q[:, 1] > level + .02) & most(len(q))
             if keep is not None:
-                up &= np.broadcast_to(keep, p.shape[:-1]).ravel()
-            q, tone, m = q[up] * f32([1, -1, 1]) + f32([0, 2 * level, 0]), tone[up], n.reshape(-1, 3)[up]
+                up = up & np.broadcast_to(keep, p.shape[:-1]).ravel()
+            q = q * f32([1, -1, 1]) + f32([0, 2 * level, 0])
             eye = scene.center + scene.m.T @ f32([0, 0, scene.distance])
             k = (level + .05 - eye[1]) / np.minimum(q[:, 1] - eye[1], -1e-3)
             hit = eye + (q - eye) * k[:, None]
@@ -118,7 +126,7 @@ class Floating(Solid):
             depth = level - q[:, 1]
             show = np.sin(hit[:, 2] * 9 - 2.5 * s + hit[:, 0]) > -.55 + .5 * depth / max(self.size, .1)       # broken into bands by the ripples
             lit = np.clip(np.abs(m @ LAMP) * .85 * self.reflection, 0, 1)
-            scene.add(hit, shine(lit), material, tone * .9 * self.reflection, show)
+            scene.add(hit, shine(lit), material, tone * .9 * self.reflection, show & up)
 
 
 FLOAT = dict(waves=(.22, "waves it rides on: the same number as the water below it", 0, 3), reflection=(.8, "its picture in the water, 0 = none", 0, 1))
@@ -222,20 +230,17 @@ class Swan(Floating):
         lift = self.wings * (1 + .04 * math.sin(t * 1.1 + self.seed))
         for side in (-1, 1):
             for row, (count, long, wide) in enumerate(((9, .80, .060), (8, .56, .058), (7, .34, .055))):
-                for i in range(count):
-                    s = i / (count - 1)
-                    a = .10 + .16 * s + lift * (.25 + 1.05 * s)
-                    base = f32([-.34 + .40 * s, .24 + .10 * lift + .10 * s, side * (.30 - .06 * s + .015 * row)])
-                    size = long * (.72 + .28 * math.sin(np.pi * (.2 + .7 * s))) * (1 + .25 * lift)
-                    u, v = np.meshgrid(np.linspace(0, 1, max(int(size * n * 1.3), 8)), np.linspace(-1, 1, max(n // 9, 5)), indexing="ij")
-                    h = wide * np.sqrt(np.clip(np.sin(np.pi * np.clip(.18 + .82 * u, 0, 1)), 0, 1)) * (1 + .5 * u)
-                    curl = a + .55 * lift * u
-                    d = np.stack([np.cos(curl), np.sin(curl)], -1)
-                    e = np.stack([-np.sin(curl), np.cos(curl)], -1)
-                    xy = d * (u * size)[..., None] + e * (v * h)[..., None]
-                    q = f32(np.concatenate([xy, (side * (.03 * np.sin(np.pi * u) + .05 * lift * u + .012 * (2 - row) * 0 + .010 * row))[..., None]], -1)) + base
-                    lit = .92 - .30 * (v < -.45) - .26 * u ** 2 - .05 * row
-                    put(q, self.painted(t, lit), "plumage", lit)
+                s = (np.arange(count) / (count - 1))[:, None, None]                 # all feathers of a row at once
+                a = .10 + .16 * s + lift * (.25 + 1.05 * s)
+                size = long * (.72 + .28 * np.sin(np.pi * (.2 + .7 * s))) * (1 + .25 * lift)
+                u, v = np.meshgrid(np.linspace(0, 1, max(int(size.max() * n * 1.3), 8)), np.linspace(-1, 1, max(n // 9, 5)), indexing="ij")
+                h = v * wide * np.sqrt(np.clip(np.sin(np.pi * np.clip(.18 + .82 * u, 0, 1)), 0, 1)) * (1 + .5 * u)
+                curl = a + .55 * lift * u
+                x, y = np.cos(curl) * u * size - np.sin(curl) * h, np.sin(curl) * u * size + np.cos(curl) * h
+                z = side * (.03 * np.sin(np.pi * u) + .05 * lift * u + .010 * row + .30 - .06 * s + .015 * row)
+                q = f32(np.stack([x - .34 + .40 * s, y + .24 + .10 * lift + .10 * s, z], -1))
+                lit = np.broadcast_to(.92 - .30 * (v < -.45) - .26 * u ** 2 - .05 * row, z.shape)
+                put(q, self.painted(t, lit), "plumage", lit)
 
 
 NIGHT = dict(plumage=["#16151c", "#4d4a5a", "#b9b3c4"], beak=["#5a1414", "#c23a2e", "#f0795c"])

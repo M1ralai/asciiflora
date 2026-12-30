@@ -35,6 +35,7 @@ def main(argv=None):
             a.add_argument("--out")
             a.add_argument("--jobs", type=int)
             a.add_argument("--crf", type=int, default=18, help="lower = better and larger")
+            a.add_argument("--no-card", action="store_true", help="use only the processor: no browser for drawing, libx264 for writing the video")
     a = sub.add_parser("reference", help="all options, actors, looks and glyph sets, straight from the code")
     a.add_argument("--json", action="store_true")
     a.add_argument("only", nargs="?", help="just this actor, section or species, e.g. flower")
@@ -95,7 +96,7 @@ def _run(args):
     elif args.cmd == "render":
         from .render import video
         name = os.path.basename(piece.folder) or "piece"
-        print(video(piece, args.out or _out(piece, name + ".mp4"), args.jobs, args.crf))
+        print(video(piece, args.out or _out(piece, name + ".mp4"), args.jobs, args.crf, card=not args.no_card))
     return 0
 
 
