@@ -1,7 +1,7 @@
 {
  "piece": {
   "title": "İyi ki varsın",
-  "seconds": 13,
+  "seconds": 12,
   "wind": 0.3
  },
  "look": {
@@ -9,8 +9,8 @@
  },
  "glyphs": {
   "cell": [
-   8,
-   14
+   16,
+   26
   ],
   "font": "mono-bold",
   "materials": {
@@ -20,7 +20,7 @@
  "camera": {
   "zoom": [
    1.0,
-   1.05
+   1.04
   ],
   "yaw": [
    -10,
@@ -33,25 +33,47 @@
    "species": "tulip",
    "at": [
     0.2,
-    2.2,
+    1.6,
     0
    ],
-   "size": 2.9,
+   "root": [
+    -0.9,
+    -9.6,
+    0
+   ],
+   "size": 4.0,
    "face": [
     -0.15,
     0.9,
     0.35
    ],
+   "stem_width": 1.4,
+   "bend": 0.9,
    "leaf_shape": "lance",
-   "leaf_size": 4,
+   "leaf_size": 5.0,
+   "leaf_width": 1.25,
    "enter": [
-    0.3,
-    5
+    0,
+    4.4
    ],
    "motion": {
     "sway": 0.25,
     "speed": 0.6
-   }
+   },
+   "then": [
+    {
+     "time": [
+      6.8,
+      9.2
+     ],
+     "face": [
+      0.05,
+      0.74,
+      0.68
+     ],
+     "back": true
+    }
+   ]
   }
  ],
  "caption": [
@@ -59,12 +81,12 @@
    "text": "sebepsiz.",
    "at": [
     0.08,
-    0.09
+    0.115
    ],
    "size": 60,
    "enter": [
-    7,
-    8.2
+    5,
+    6.2
    ]
   }
  ]

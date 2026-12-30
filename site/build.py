@@ -24,13 +24,37 @@ ROOT = os.path.dirname(HERE)
 DIST = os.path.join(HERE, "dist")
 sys.path[:0] = [HERE, ROOT]
 ORDER = ["three", "monarch", "vase", "pressed", "moth", "sunprint", "candle"]
+SHOWN = ["monarch", "candle", "sunprint", "three", "vase", "moth", "pressed"]                                # on the front page: first what differs most from the red tulip above
 POSTER = {"monarch": 8.6}
 CROP = {"three": .13, "monarch": .30, "vase": .35, "pressed": .16}         # which part of the poster the preview shows, 0 top .. 1 bottom
 SITE = "https://asciiflora.com/"
 DAY = "2026-12-26"                                                   # when the examples were published
-BAR = {                                                              # the menu of every page that has one: language -> home, [address, words]
-    "en": ("", [("digital-bouquet/", "Digital bouquet"), ("valentines-day/", "Valentine’s Day"), ("video-to-ascii/", "Video to ASCII"), ("mcp/", "For AI assistants"), ("me/", "My pieces"), ("editor/", "Editor")]),
-    "tr": ("tr/", [("sevgililer-gunu/", "14 Şubat"), ("me/", "Parçalarım"), ("editor/", "Editör")]),
+# The menu of every page that has one: things to do first, then what is one's own. Links are (kind, address, words, the line under them on phones).
+# "big" = a thing to do, "day" = only for a season, "own" = the shelf (# = how many this device keeps), "more" = only in the opened menu on phones
+BAR = {
+    "en": dict(home="", words=("Menu", "Close", "you are here"), links=[
+        ("big", "digital-bouquet/", "Send flowers", "one sentence, an envelope, a link"), ("big", "editor/", "Editor", "build one by hand"), ("big", "video-to-ascii/", "Video to ASCII", "turn a film into letters"),
+        ("day", "valentines-day/", "Valentine’s Day", ""), ("own", "me/", "My pieces", "# on this device"),
+        ("more", "mcp/", "For AI assistants", ""), ("more", "#examples", "Examples", ""), ("more", "privacy/", "What we store", "")]),
+    "tr": dict(home="tr/", words=("Menü", "Kapat", "buradasın"), links=[
+        ("big", "tr/", "Çiçek gönder", "bir cümle, bir zarf, bir link"), ("big", "editor/", "Editör", "kendin kur, sayfa İngilizce"), ("big", "video-to-ascii/", "Videodan ASCII", "filmini harflere çevir, sayfa İngilizce"),
+        ("day", "sevgililer-gunu/", "14 Şubat", ""), ("own", "me/", "Parçalarım", "bu cihazda #"),
+        ("more", "mcp/", "Yapay zekâ ile", ""), ("more", "tr/#ornekler", "Örnekler", ""), ("more", "privacy/", "Ne saklıyoruz", "")]),
+}
+SOURCE = "https://github.com/M1ralai/asciiflora"
+FOOT = {                                                             # the end of the same pages: language -> heading, [address, words, their language if it is another one]
+    "en": [("Make", [("digital-bouquet/", "Digital bouquet"), ("editor/", "Editor"), ("video-to-ascii/", "Video to ASCII")]),
+           ("Occasions", [("valentines-day/", "Valentine’s Day"), ("sevgililer-gunu/", "14 Şubat", "tr")]),
+           ("AI assistants", [("mcp/", "Connect an assistant"), ("mcp/#ask", "Things to ask for")]),
+           ("About", [("privacy/", "What we store"), (SOURCE, "Source on GitHub")])],
+    "tr": [("Yap", [("tr/", "Dijital çiçek"), ("editor/", "Editör"), ("video-to-ascii/", "Videodan ASCII")]),
+           ("Özel günler", [("sevgililer-gunu/", "14 Şubat"), ("valentines-day/", "Valentine’s Day", "en")]),
+           ("Yapay zekâ", [("mcp/", "Asistanını bağla"), ("mcp/#ask", "Ne isteyebilirsin")]),
+           ("Hakkında", [("privacy/", "Ne saklıyoruz"), (SOURCE, "Kaynak kod GitHub’da")])],
+}
+WRAP = {                                                             # the part of every form that makes a flower a gift. Closed, so that the sentence is all one has to think of: language -> its name, (label, example) of the fields
+    "en": ("Put it in an envelope", ("For", "Nora"), ("A note inside", "open before your coffee gets cold"), ("Signed", "me")),
+    "tr": ("Zarfa koy", ("Kime", "Elif"), ("İçindeki not", "kahven soğumadan aç"), ("İmza", "ben")),
 }
 TWIN = {"valentines-day/": "sevgililer-gunu/", "sevgililer-gunu/": "valentines-day/"}                     # the same page in the other language. The rest lead to its front page
 ABOUT = {                                                            # headline, one line for search results, then the paragraphs of the page
@@ -82,7 +106,7 @@ def slug(name):
 
 FAQ = {                                                              # shown on the page and given to search engines in the same words
     "home": [
-        ("How do I make an ASCII art flower animation?", "Open the editor, choose a flower or one of the examples, and move it where you like. Type your own sentence under “Colour and letters” and the petals are written with it. Then save an MP4 or copy a link."),
+        ("How do I make an ASCII art flower animation?", "Write a sentence at the top of this page and press “Make it bloom”. A tulip opens whose petals are set in it, and you can send it as a link or save it as an MP4. In the editor you choose the flowers, the colours and what happens to them."),
         ("Is asciiflora free?", "Yes. You need no account, there is no watermark and no limit on the number of videos."),
         ("Can I save my work?", "Yes. The editor keeps your last drafts in your browser. With a free account, a name and a password without an e-mail address, you can save pieces, open them on any device and send a short link."),
         ("What can it draw?", "Ten kinds of flowers, ferns and leaves, fourteen butterflies and moths, angels, tarot and playing cards, a card with your own words, the moon and the sun, swans, boats, an hourglass, rain and snow. Any of them can turn into any other."),
@@ -110,14 +134,14 @@ FAQ = {                                                              # shown on 
         ("Is it free?", "Yes. No account, no watermark, no limit."),
         ("Does the other person need an app?", "No. The link opens in the browser of any current phone or computer. The flower is drawn there, which takes a moment the first time."),
         ("Can I make it now and send it on the 14th?", "Yes. Keep the link and send it when you like. It does not expire, and nobody sees it before you send it."),
-        ("Can I print it?", "Yes. The page with the finished flower has a QR button. The code opens the envelope, so it works on a card or next to real flowers."),
+        ("Can I print it?", "Yes. “Send it” below your flower also makes a QR code. It opens the envelope, so it works on a card or next to real flowers."),
         ("Can other people read my note?", "Everyone who has the link can. The words are inside the link and are not uploaded to us. Only a short link, made with an account, stores the piece on our server."),
     ],
     "sevgililer-gunu": [
         ("Ücretli mi?", "Hayır. Üyelik, filigran ya da sınır yok."),
         ("Sevgilimin uygulama indirmesi gerekiyor mu?", "Hayır. Link telefonun tarayıcısında açılır. Çiçek orada çizildiği için ilk açılış biraz sürebilir."),
         ("Şimdi yapıp 14 Şubat’ta gönderebilir miyim?", "Evet. Linki sakla, istediğin zaman gönder. Süresi dolmaz, sen göndermeden kimse görmez."),
-        ("Yazdırabilir miyim?", "Evet. Çiçeğin açıldığı sayfada QR düğmesi var. Kod zarfı açar, karta ya da gerçek çiçeğin yanına koyabilirsin."),
+        ("Yazdırabilir miyim?", "Evet. Çiçeğinin altındaki “Gönder” düğmesi bir QR kod da verir. Kod zarfı açar, karta ya da gerçek çiçeğin yanına koyabilirsin."),
         ("Notumu başkası okuyabilir mi?", "Linki bilen herkes okuyabilir. Yazdıkların linkin içindedir, bize yüklenmez. Yalnızca hesapla yapılan kısa linkte eser bizim sunucuda saklanır."),
     ],
     "video-to-ascii": [
@@ -143,21 +167,58 @@ FAQ = {                                                              # shown on 
 
 
 def questions(name):
-    """-> the questions as HTML, and as data"""
-    rows = "".join(f"<dt>{html.escape(q)}</dt><dd>{html.escape(a)}</dd>" for q, a in FAQ[name])
-    return f'<dl class="faq">{rows}</dl>', {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in FAQ[name]]}
+    """-> the questions as HTML, each closed until someone wants its answer, and as data"""
+    def way(m):                                                      # an address of ours leads there, except on its own page
+        to = m[1].strip("/")
+        return m[0] if to == name else f'<a href="{"" if name == "home" else "../"}{to}/">{m[0]}</a>'
+    rows = "".join(f"<details><summary>{html.escape(q)}</summary><div><p>{re.sub(re.escape(SITE) + '([a-z/-]+)', way, html.escape(a))}</p></div></details>" for q, a in FAQ[name])
+    return f'<div class="ways">{rows}</div>', {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in FAQ[name]]}
+
+
+def link(page, up, to, words, lang="", kind=""):
+    """A link on the page at this address. up = the way from there to the front page: "", "../", or "/"."""
+    return ("<a" + (f' class="{kind}"' if kind else "") + f' href="{to if "//" in to else up + to or "./"}"' + (' aria-current="page"' if to == page else "")
+            + (f' hreflang="{lang}" lang="{lang}"' if lang else "") + f">{words}</a>")
+
+
+def twin(page, lang):
+    """-> address, name and code of the other language, for the page at this address"""
+    other, name = ("tr", "Türkçe") if lang == "en" else ("en", "English")
+    return TWIN.get(page, BAR[other]["home"]), name, other
 
 
 def menu(page, lang, up):
-    """The menu for the page at this address. up = the way from there to the front page: "", "../", or "/"."""
-    home, links = BAR[lang]
-    other, name = ("tr", "Türkçe") if lang == "en" else ("en", "English")
-    here = lambda to: ' aria-current="page"' if to == page else ""
-    return (f'<nav><a class="mark" href="{up + home or "./"}"{here(home)}>asciiflora</a>' + "".join(f'<a href="{up}{to}"{here(to)}>{words}</a>' for to, words in links)
-            + f'<a href="{up + TWIN.get(page, BAR[other][0]) or "./"}" hreflang="{other}" lang="{other}">{name}</a></nav>')
+    """The menu for the page at this address: one line, and on phones a word that opens it. The browser does that by itself; the script only adds the number."""
+    bar, at = BAR[lang], functools.partial(link, page, up)
+    show, shut, here = bar["words"]
+
+    def under(kind, to, line):
+        line = here if to == page else line
+        if kind == "more" or not line:
+            return ""
+        return f' <small id="kept" data-say="{line}"></small>' if kind == "own" and to != page else f" <small>{line}</small>"
+    return (f'<nav>{at(bar["home"], "asciiflora", kind="mark")}<button type="button" popovertarget="menu"><span>{show}</span><span>{shut}</span></button>'
+            + '<div id="menu" popover>' + "".join(at(to, words + under(kind, to, line), kind=kind) for kind, to, words, line in bar["links"]) + at(*twin(page, lang), kind="tongue")
+            + f'</div></nav>\n  <script type="module" src="{up}assets/menu.js"></script>')
+
+
+def foot(page, lang, up):
+    """What stands at the end of the page at this address. The other language is the last link."""
+    *first, (about, links) = FOOT[lang]
+    parts = [f"<section><h2>{head}</h2>" + "".join(link(page, up, *x) for x in rows) + "</section>" for head, rows in (*first, (about, [*links, twin(page, lang)]))]
+    return f'<footer class="foot"><div>{"".join(parts[:2])}</div><div>{"".join(parts[2:])}</div></footer>'
+
+
+def wrap(lang):
+    """The envelope in a form. words.js reads the fields, and writes into <small> what is in there while it is closed."""
+    title, (to, name), (note, line), (by, me) = WRAP[lang]
+    ask = lambda label, field: f'<label class="ask"><span>{label}</span>{field}</label>'
+    return (f"<details><summary>{title}<small></small></summary><div>" + ask(to, f'<input id="to" maxlength="40" autocomplete="off" placeholder="{name}">')
+            + ask(note, f'<textarea id="note" rows="2" maxlength="400" placeholder="{line}"></textarea>') + ask(by, f'<input id="from" maxlength="40" autocomplete="off" placeholder="{me}">') + "</div></details>")
 
 
 def menus():
+    """Menu and end for every page that asks for them with <!-- nav --> and <!-- foot -->, and the envelope for forms with <!-- wrap -->."""
     for path in glob.glob(os.path.join(DIST, "**", "*.html"), recursive=True):
         with open(path, encoding="utf-8") as f:
             text = f.read()
@@ -165,8 +226,9 @@ def menus():
             continue
         page = os.path.relpath(path, DIST).replace(os.sep, "/").removesuffix("index.html")
         up = "/" if page == "404.html" else "../" * page.count("/")                      # the page for wrong addresses is shown at any depth
+        lang = re.search(r'<html lang="(\w+)"', text)[1]
         with open(path, "w", encoding="utf-8") as f:
-            f.write(text.replace("<!-- nav -->", menu(page, re.search(r'<html lang="(\w+)"', text)[1], up)))
+            f.write(text.replace("<!-- nav -->", menu(page, lang, up)).replace("<!-- foot -->", foot(page, lang, up)).replace("<!-- wrap -->", wrap(lang)))
 
 
 def pages(presets, bridge):
@@ -191,16 +253,6 @@ def pages(presets, bridge):
         os.makedirs(os.path.join(DIST, "examples", n))
         with open(os.path.join(DIST, "examples", n, "index.html"), "w", encoding="utf-8") as f:
             f.write(re.sub(r"\{(\w+)\}", lambda m: values[m[1]], sheet))
-    home = os.path.join(DIST, "index.html")
-    with open(home, encoding="utf-8") as f:
-        text = f.read()
-    about = "Free generator for animated ASCII art: flowers, butterflies, angels and cards. Draws with text characters or your own words and exports MP4."
-    ask, asked = questions("home")
-    data = [ld({"@type": "SoftwareApplication", "name": "asciiflora", "url": SITE, "description": about, "applicationCategory": "MultimediaApplication", "operatingSystem": "Any, in the browser",
-                "image": SITE + "media/card.jpg", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}), ld(asked)]
-    text = text.replace("<!-- wall -->", wall("", ORDER)).replace("<!-- faq -->", ask).replace("<!-- data -->", "\n".join(f'<script type="application/ld+json">{d}</script>' for d in data))
-    with open(home, "w", encoding="utf-8") as f:
-        f.write(text)
     with open(os.path.join(DIST, "sitemap.xml"), "w", encoding="utf-8") as f:
         f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
                 + "".join(f"<url><loc>{SITE}{u}</loc></url>\n" for u in ["", "tr/", "digital-bouquet/", "valentines-day/", "sevgililer-gunu/", "video-to-ascii/", "editor/", "mcp/", "privacy/", *(f"examples/{n}/" for n in ORDER)]) + "</urlset>\n")
@@ -234,12 +286,17 @@ def pages(presets, bridge):
         share = Image.new("RGB", (1200, 630), poster.getpixel((2, 2)))
         share.paste(poster.resize((620, 1102), Image.LANCZOS).crop((0, 40, 620, 670)), (290, 0))
         share.save(os.path.join(DIST, "media", n + ".jpg"), quality=86)
-    for name in ("tr", "digital-bouquet", "valentines-day", "sevgililer-gunu", "video-to-ascii"):
+    about = "Free generator for animated ASCII art: flowers, butterflies, angels and cards. Draws with text characters or your own words and exports MP4."
+    app = {"@type": "SoftwareApplication", "name": "asciiflora", "url": SITE, "description": about, "applicationCategory": "MultimediaApplication", "operatingSystem": "Any, in the browser",
+           "image": SITE + "media/card.jpg", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}
+    for name in ("home", "tr", "digital-bouquet", "valentines-day", "sevgililer-gunu", "video-to-ascii"):
         ask, asked = questions(name)
-        page = os.path.join(DIST, name, "index.html")
+        page = os.path.join(DIST, "" if name == "home" else name, "index.html")
         with open(page, encoding="utf-8") as f:
             text = f.read()
-        text = re.sub(r"\{piece:([\w-]+)\}", lambda m: codes[m[1]], text.replace("<!-- faq -->", ask).replace("<!-- data -->", f'<script type="application/ld+json">{ld({**asked, "inLanguage": "tr" if name in ("tr", "sevgililer-gunu") else "en"})}</script>'))
+        data = [app] * (name == "home") + [{**asked, "inLanguage": "tr" if name in ("tr", "sevgililer-gunu") else "en"}]
+        text = text.replace("<!-- faq -->", ask).replace("<!-- wall -->", wall("", SHOWN)).replace("<!-- data -->", "\n".join(f'<script type="application/ld+json">{ld(d)}</script>' for d in data))
+        text = re.sub(r"\{piece:([\w-]+)\}", lambda m: codes[m[1]], text)
         with open(page, "w", encoding="utf-8") as f:
             f.write(text)
     with open(os.path.join(DIST, "v", "index.html"), encoding="utf-8") as f:                         # the same page as an envelope, for the preview in messengers

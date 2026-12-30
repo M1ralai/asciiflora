@@ -24,9 +24,7 @@
         <p class="lead">Write one sentence. Every petal is set in it, and the flowers open one after another when your link is opened. Look closely and it can be read.</p>
         <form class="words" id="words" onsubmit="this.dataset.early = event.submitter?.value || 'watch'; return false" data-piece="{piece:bouquet}">
           <label class="ask"><span>Your sentence</span><input id="sentence" maxlength="120" autocomplete="off" placeholder="for you, on an ordinary tuesday"></label>
-          <label class="ask"><span>For (optional, it then comes in an envelope with this name)</span><input id="to" maxlength="40" autocomplete="off" placeholder="Nora"></label>
-          <label class="ask"><span>A note inside</span><textarea id="note" rows="2" maxlength="400" placeholder="open before your coffee gets cold"></textarea></label>
-          <label class="ask"><span>Signed</span><input id="from" maxlength="40" autocomplete="off" placeholder="me"></label>
+          <!-- wrap -->
           <div class="acts"><button class="b main" value="watch">Make the bouquet</button><button class="b" value="edit">Change it in the editor</button></div>
           <p class="hint">Free and without an account. Your words travel in the link itself and are not uploaded.</p>
         </form>
@@ -36,11 +34,12 @@
     <h2>Three to start from</h2>
     <ul class="mine"><li><a class="face tall" href="../v/#{piece:roses}"><img src="../media/roses.webp" alt="Six red roses made of text on a dark ground" loading="lazy" width="540" height="960"></a><h3>Six roses</h3><p class="hint">For an anniversary. The petals say “seven years and still you”.</p><div class="acts"><a href="../v/#{piece:roses}">Watch it</a><a href="../editor/#{piece:roses}">Make it yours</a></div></li><li><a class="face tall" href="../v/#{piece:get-well}"><img src="../media/get-well.webp" alt="Four orange and blue tulips made of the words get well soon" loading="lazy" width="540" height="960"></a><h3>Get well soon</h3><p class="hint">Four tulips in two colours, cheerful, on paper.</p><div class="acts"><a href="../v/#{piece:get-well}">Watch it</a><a href="../editor/#{piece:get-well}">Make it yours</a></div></li><li><a class="face tall" href="../v/#{piece:loves-me}"><img src="../media/loves-me.webp" alt="Four daisies made of text on blue" loading="lazy" width="540" height="960"></a><h3>Loves me</h3><p class="hint">Daisies on sun-print blue. Three petals fall.</p><div class="acts"><a href="../v/#{piece:loves-me}">Watch it</a><a href="../editor/#{piece:loves-me}">Make it yours</a></div></li></ul>
     <h2>How to send it</h2>
-    <div class="text"><p>Press “Make the bouquet”. The page that opens already is the gift: look at it, then press “Send it”. With a name, the link opens on an envelope for that person. A tap opens it, the bouquet grows, and your note comes last. The bouquet is drawn on the other person’s phone, which takes a moment the first time.</p><p>Would you rather send a video? Press “Download video” on the same page and you get an MP4 in upright format, which also fits a story.</p><p>To choose the flowers yourself, their colours, a line of text or a butterfly that visits, open it in the <a href="../editor/">editor</a>. An assistant like Claude or ChatGPT can also <a href="../mcp/">put one together for you</a>.</p></div>
+    <div class="text"><p>Press “Make the bouquet”. You see it the way they will: look at it, then press “Send it”. Put it in an envelope, and the link opens on their name: a tap, the bouquet grows and stays open, and your note comes up below it. The bouquet is drawn on the other person’s phone, which takes a moment the first time.</p><p>Would you rather have a video, or a code to print on a card? “Send it” offers both. The video is an MP4 in upright format, which also fits a story.</p><p>To choose the flowers yourself, their colours, a line of text or a butterfly that visits, open it in the <a href="../editor/">editor</a>. An assistant like Claude or ChatGPT can also <a href="../mcp/">put one together for you</a>.</p></div>
     <h2>What to write</h2>
     <div class="text"><p>Short sentences work best, because they repeat: a name, a date, the first thing you said to each other, half a line of a poem. Broad petals such as tulips and roses can be read more easily than daisies.</p><p>The nicest ones are not about flowers at all. “You left your umbrella here” says more than “I love you”.</p></div>
     <h2>Questions</h2>
     <!-- faq -->
   </main>
+  <!-- foot -->
 </div>
 <script type="module" src="../assets/words.js"></script>

@@ -53,7 +53,7 @@ async function show() {
     pieces.length ? el('ul', { class: 'mine' }, pieces.map(p => {
       const href = `../editor/?p=${p.id}`;
       return card({ ...p, href }, ago(p.updated), el('a', { href }, 'Open'), link(p), el('button', { class: 'link', onclick: () => ask('Delete this piece?', `“${p.title}” and its short link are gone for good.`, 'Delete it', async () => { await api('DELETE', `/pieces/${p.id}`); await show(); }) }, 'Delete'));
-    })) : el('p', { class: 'text' }, 'Nothing saved yet. ', el('a', { href: '../editor/' }, 'Open the editor'), ' and press Save.'),
+    })) : el('div', { class: 'text' }, el('p', {}, 'Nothing saved yet. ', el('a', { href: '../editor/' }, 'Open the editor'), ' and press Save.')),
     ...local(), settings(name));
 }
 show().catch(e => { main.replaceChildren(el('p', {}, e.message), ...local()); });

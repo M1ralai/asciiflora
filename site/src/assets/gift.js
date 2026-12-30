@@ -1,5 +1,5 @@
 // A piece as a gift: { to, note, from, lang } travels with it under "gift". It belongs to the page, the engine never sees it (bridge.clean).
-// The link opens on an envelope set in the name of the person. A tap opens it, the letters scatter, the flower grows, and at the end the note appears.
+// The link opens on an envelope set in the name of the person. A tap opens it, the letters scatter, the flower grows and stays, and the note comes up from below.
 const cut = (v, n) => typeof v === 'string' ? v.replace(/[^\P{C}\n]/gu, '').trim().slice(0, n) : '';
 export const MOST = { to: 40, note: 400, from: 40 };
 /** -> a gift that is safe to show, or null */
@@ -10,8 +10,20 @@ export function gift(piece) {
 /** Which page a link leads to. All three are the same page, but a messenger previews a gift as an envelope, in its language. */
 export const doorOf = piece => { const g = gift(piece); return g ? g.lang === 'tr' ? 'hediye' : 'gift' : 'v'; };
 export const SAYS = {
-  en: { waits: 'Something for you', open: 'Tap to open', grows: 'It is still growing', soon: n => `It is still growing, about ${n} s`, read: 'Read the note', again: 'Watch again', name: n => n ? `Something for ${n}` : 'Something for you' },
-  tr: { waits: 'Sana bir şey var', open: 'Açmak için dokun', grows: 'Hâlâ büyüyor', soon: n => `Hâlâ büyüyor, ${n} saniye kadar`, read: 'Notu oku', again: 'Yeniden izle', name: n => n ? `${n}, sana bir şey var` : 'Sana bir şey var' },
+  en: { waits: 'Something for you', open: 'Tap to open', grows: 'It is still growing', soon: n => `It is still growing, about ${n} s`, name: n => n ? `Something for ${n}` : 'Something for you',
+    note: 'The note', read: 'Read the note', hide: 'Put the note away', answer: 'Answer with a flower', again: 'Watch again', keep: 'Save as video',
+    sees: n => `This is how ${n || 'they'} will see it`, share: 'Send the link', copy: 'Copy the link', copied: 'Copied. Now paste it into a message.', byHand: 'Copy the address of this page and paste it into a message.',
+    code: 'QR code', print: 'To print on a card or put next to real flowers.', film: 'An upright MP4 that fits a story. Only the flower, without envelope and note.', shut: 'Close' },
+  tr: { waits: 'Sana bir şey var', open: 'Açmak için dokun', grows: 'Hâlâ büyüyor', soon: n => `Hâlâ büyüyor, ${n} saniye kadar`, name: n => n ? `${n}, sana bir şey var` : 'Sana bir şey var',
+    note: 'Not', read: 'Notu oku', hide: 'Notu kapat', answer: 'Çiçekle cevap ver', again: 'Yeniden izle', keep: 'Videoyu kaydet',
+    sees: n => `${n || 'Karşındaki'} bunu böyle görecek`, share: 'Linki gönder', copy: 'Linki kopyala', copied: 'Kopyalandı. Şimdi bir mesaja yapıştır.', byHand: 'Bu sayfanın adresini kopyala, bir mesaja yapıştır.',
+    code: 'QR kod', print: 'Karta basmak ya da gerçek çiçeğin yanına koymak için.', film: 'Hikâyeye uygun, dikey bir MP4. Sadece çiçek, zarf ve not yok.', shut: 'Kapat' },
+};
+const NOBODY = /^(me|myself|i|us|someone|a friend|anonymous|guess who|you know who|x+|xo(xo)*|ben|benden|bendeniz|biz|bizden|kendim|biri|birisi|bir dost|anonim|isimsiz|bil bakalım|sen bilirsin)$/u;
+/** A signature as the name on the answer: "love, Mia ♥" is Mia. Nobody is called "me", so that gives ''. */
+export const called = from => {
+  const n = from.replace(/^((with )?love|from|yours|sevgiler|sevgilerle|sevgiyle|sevgimle)\s*[,:]\s*/i, '').replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}.]+$/gu, '').trim(), bare = n.replace(/\.+$/, '');
+  return NOBODY.test(bare.toLowerCase()) || NOBODY.test(bare.toLocaleLowerCase('tr')) ? '' : n;
 };
 
 const ease = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t), H = .64, TIP = .40;                    // the envelope is 1 wide and H tall, its flap comes down to TIP
@@ -45,14 +57,15 @@ export function draw(canvas, { words, note, paper, seal, text }, f, g, d) {
 
 /** The letter in the envelope shows that something is written there, not what: the letters of the note, in another order. */
 const muddle = s => { const a = [...s.replace(/\s+/g, '')], n = a.length; return a.map((_, i) => a[(i * 7 + (i * i) % 5) % n]).join('').replace(/(.{4})/gu, '$1 ') + ' '; };
-/** Lays the envelope over the page. -> { say, opened, leave }: opened resolves after the tap, leave() scatters it */
-export function envelope(g, { paper, seal, text }) {
-  const says = SAYS[g.lang], el = (tag, cls, t) => { const e = document.createElement(tag); e.className = cls; if (t) e.textContent = t; return e; };
+const el = (tag, cls, t) => { const e = document.createElement(tag); e.className = cls; if (t) e.textContent = t; return e; };
+/** Lays the envelope over the place of the flower. -> { say, opened, leave }: opened resolves after the tap, leave() scatters it */
+export function envelope(g, place, { paper, seal, text }) {
+  const says = SAYS[g.lang];
   const box = el('button', 'gift'), canvas = el('canvas', ''), hint = el('span', 'hint', says.open), ink = { words: (g.to || says.waits).toLocaleLowerCase(g.lang).replace(/\s+/g, '·') + '·', note: muddle(g.note || says.waits), paper, seal, text };
   canvas.setAttribute('aria-hidden', 'true'); hint.setAttribute('role', 'status');
   box.lang = g.lang; box.append(el('span', 'to', g.to || says.waits), canvas, hint);
   if (g.to) box.querySelector('.to').after(el('span', 'sub', says.waits));
-  document.body.append(box); document.body.classList.add('wrapped');
+  place.append(box); document.body.classList.add('wrapped');
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let f = 0, p = 0, d = 0;
   const paint = () => draw(canvas, ink, f, p, d);
@@ -72,16 +85,35 @@ export function envelope(g, { paper, seal, text }) {
   return { opened, remove, say: s => { if (box.disabled) hint.textContent = s; }, async leave() { box.classList.add('leaving'); await run(1300, t => { d = t; }); remove(); } };
 }
 
-/** The note, as a card over the piece. */
-export function letter(g, again) {
-  const box = document.createElement('dialog'), p = document.createElement('p'), by = document.createElement('p'), acts = document.createElement('div');
-  box.className = 'letter'; box.lang = g.lang; p.className = 'words'; p.textContent = g.note; by.className = 'by'; by.textContent = g.from; acts.className = 'line';
-  const b = document.createElement('button'); b.className = 'b main'; b.textContent = SAYS[g.lang].again; b.onclick = () => { box.close(); again(); };
-  acts.append(b);
-  if (g.to) { const to = document.createElement('p'); to.className = 'dear'; to.textContent = `${g.to},`; box.append(to); }
-  if (g.note) box.append(p);
-  if (g.from) box.append(by);
-  box.append(acts); box.onclick = e => { if (e.target === box) box.close(); };
-  document.body.append(box);
-  return box;
+/** What comes up from below when the flower is open: the note, the answer, and small ways on ([[words, action], ...]). It can be pulled down again or tapped away.
+    moved() is called whenever it starts to move, so that the flower can make room. -> { box, rise, sink, turn }: turn() puts the note away or brings it back */
+export function letter(g, place, { lang, answer, more, moved }) {
+  const says = SAYS[lang], box = el('section', 'letter'), ways = el('p', 'more');
+  let page = null, from = null, by = 0;
+  const fold = away => { by = 0; box.classList.toggle('shut', away); moved(); if (!away) page.focus({ preventScroll: true }); };
+  if (g?.note || g?.from) {
+    const part = el('div', 'fold'), inner = el('div', ''), grip = el('button', 'grip');
+    page = el('article', g.note.length + 30 * g.note.split('\n').length > 200 ? 'page long' : 'page');
+    page.tabIndex = -1; page.setAttribute('aria-label', says.note); grip.setAttribute('aria-label', says.hide);
+    if (g.to) page.append(el('p', 'dear', `${g.to},`));
+    if (g.note) page.append(el('p', 'said', g.note));
+    if (g.from) page.append(el('p', 'by', g.from));
+    const rest = () => page.classList.toggle('on', page.scrollHeight - page.scrollTop - page.clientHeight > 6);                      // more to read below
+    page.onscroll = rest; new ResizeObserver(rest).observe(page);
+    grip.onpointerdown = e => { from = e.clientY; by = 0; grip.setPointerCapture(e.pointerId); box.classList.add('held'); };
+    grip.onpointermove = e => { if (from === null) return; by = Math.max(0, e.clientY - from); box.style.transform = `translateY(${by}px)`; moved(); };
+    grip.onpointerup = grip.onpointercancel = () => { from = null; box.classList.remove('held'); box.style.transform = ''; by > 40 ? fold(true) : moved(); };
+    grip.onclick = () => { if (by < 6) fold(true); };
+    inner.append(grip, page); part.append(inner); box.append(part);
+    const read = el('button', 'read', says.read); read.onclick = () => fold(false); ways.append(read);
+  }
+  if (answer) { const a = el('a', 'b main', says.answer); a.href = answer; box.append(a); }
+  for (const [words, action] of more) { const b = el('button', '', words); b.onclick = () => action(b); ways.append(b); }
+  box.lang = lang; box.append(ways); place.append(box);
+  return {
+    box,
+    rise() { box.classList.remove('shut'); box.classList.add('up'); moved(); if (page && (!document.activeElement || document.activeElement === document.body)) page.focus({ preventScroll: true }); },
+    sink() { box.classList.remove('up'); moved(); },
+    turn() { if (page) fold(!box.classList.contains('shut')); },
+  };
 }

@@ -1,4 +1,4 @@
-// The built site in a real Chrome: the editor opens, everything on the menu can be drawn, a video is written, shared links play.
+// The built site in a real Chrome: the editor opens, everything on the menu can be drawn, a video is written, shared links play, a sentence becomes a flower.
 //     python site/build.py, then node tests/browser.mjs            node tests/browser.mjs https://asciiflora.com/    the live site
 import { spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -44,6 +44,22 @@ try {
   say('mistakes are explained', /must be a number/.test(await js(`engine.run({ kind: 'full', state: '{"actor":[{"type":"flower","open":"x"}]}', t: 1, width: 540 }).then(() => '', e => e.message)`)));
   const links = []; for (const n of ['two-tulips', 'queen', 'same-moon']) links.push([n, await js(`pack(${piece(n)})`)]);
   for (const [n, link] of links) { await send('Page.navigate', { url: 'about:blank' }); await send('Page.navigate', { url: `${B}v/#${link}` }); const a = Date.now(), good = await until(`document.getElementById('play')?.hidden === false && document.getElementById('note').hidden`, 120); say(`shared link ${n}`, good, `plays after ${((Date.now() - a) / 1000).toFixed(1)} s`); }
+  const named = await js(`(async () => { const { called } = await import(${HOME.replace('editor\\.js', 'view\\.js').replace("'editor.js'", "'view.js'")} + 'gift.js'); return ['love, Mia ♥', 'Sevgiyle, Can', 'J.', 'Ayşe & Ali', 'me', 'Ben.', 'xoxo', ''].map(called); })()`); say('a signature as a name', named.join('|') === 'Mia|Can|J.|Ayşe & Ali||||', named.join('|'));
+  // the way most people take: a sentence on the front page, the button, their flower. With a name it comes in an envelope
+  for (const [page, words, name, door] of [['', 'you forgot your hat', '', 'v'], ['tr/', 'şemsiyen bende kaldı', 'Elif', 'hediye']]) {
+    await send('Page.navigate', { url: B + page }); await until(`location.pathname === '/${page}' && document.readyState === 'complete'`);
+    await js(`(() => { document.getElementById('sentence').value = '${words}'; document.getElementById('to').value = '${name}'; document.getElementById('from').value = '${name && 'Can'}'; document.querySelector('#words .b').click(); })()`);
+    const good = await until(`location.pathname === '/${door}/' && document.title.includes('${name || words}')` + (name ? '' : ` && document.getElementById('play').hidden === false`), 120);
+    const petal = await js(`(async () => { const { unpack } = await import([...document.querySelectorAll('script[src]')].map(s => s.src).find(s => /view\\.js/.test(s)).replace('view.js', 'share.js')); return (await unpack(location.hash)).glyphs.materials.petal; })()`).catch(e => e.message);
+    say(`a sentence from the front page /${page}`, good && petal === `text:${words} `, `${petal}at /${door}/`);
+  }
+  // the gift on both sides. Whoever made it is told so and has two buttons. The other person sees none until the note is there, the flower stays open, and the answer has a name on it
+  const buttons = `[...document.querySelectorAll('button:not(.gift), a')].filter(b => b.getClientRects().length && b.checkVisibility({ opacityProperty: true, visibilityProperty: true })).map(b => b.textContent.trim() || b.className)`, wrapped = `document.querySelector('.gift') && document.getElementById('boot').hidden`;
+  await until(wrapped, 120); const mine = await js(`[document.getElementById('tell').textContent, ...${buttons}]`); say('whoever made the gift', mine.join() === 'Elif bunu böyle görecek,Gönder,Değiştir', mine.join(' | '));
+  await js(`(sessionStorage.clear(), location.reload())`); await sleep(500); await until(wrapped, 120); const first = await js(`[document.getElementById('tell').checkVisibility(), ...${buttons}]`); await js(`document.querySelector('.gift').click()`);
+  const during = await js(`new Promise(r => { const seen = new Set(), i = setInterval(() => { if (document.querySelector('.letter.up')) { clearInterval(i); r([...seen]); } else ${buttons}.forEach(b => seen.add(b)); }, 150); })`); say('whoever gets it sees no button while it grows', first.join() === 'false' && !during.length, [...first, ...during].join(' | '));
+  await sleep(1500); const last = await js(`(() => { const c = document.getElementById('canvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let red = 0; for (let i = 0; i < d.length; i += 4) red += d[i] - d[i + 1] > 60; return { red, answer: document.querySelector('.letter a').href, ways: ${buttons} }; })()`);
+  say('the flower stays, the note comes, an answer is ready', last.red > 5000 && last.answer === B + 'tr/#to=Can' && ['Çiçekle cevap ver', 'Yeniden izle', 'Videoyu kaydet'].every(w => last.ways.includes(w)), `${last.red} red pixels, ${last.ways.join(' | ')}, ${last.answer}`);
   // a white bar walks across a dark film in three seconds. It has to be in the same place in the converted one
   for (const way of ['', '?slow']) {
     await send('Page.navigate', { url: B + 'video-to-ascii/' + way }); await until(`document.getElementById('palettes')?.children.length`);

@@ -24,13 +24,11 @@
     <div class="guide">
       <div>
         <h1>A valentine made of your own words</h1>
-        <p class="lead">Write one sentence and send it as a digital flower. The link opens on an envelope with their name. Inside, the flower grows, and every petal is set in your sentence.</p>
+        <p class="lead">Write one sentence and send it as a digital flower. Every petal is set in it. Put it in an envelope, and the link opens on their name.</p>
         <form class="words" id="words" onsubmit="this.dataset.early = event.submitter?.value || 'watch'; return false">
           <fieldset class="kinds"><legend>Which one?</legend><label title="A heartbeat line that becomes a red rose"><input type="radio" name="kind" value="heartbeat" data-film="heartbeat" data-piece="{piece:heartbeat}" data-say="you walked in and" checked><video src="../clips/heartbeat-small.mp4" poster="../clips/heartbeat-small.webp" width="300" height="400" autoplay muted loop playsinline aria-hidden="true"></video><span>A heartbeat</span></label><label title="Two pink tulips leaning towards each other"><input type="radio" name="kind" value="two-tulips" data-film="two-tulips" data-piece="{piece:two-tulips}" data-say="you and me and"><video src="../clips/two-tulips-small.mp4" poster="../clips/two-tulips-small.webp" width="300" height="400" autoplay muted loop playsinline aria-hidden="true"></video><span>Two tulips</span></label><label title="A queen of hearts playing card with a rose in front"><input type="radio" name="kind" value="queen" data-film="queen" data-piece="{piece:queen}" data-say="for my queen of hearts"><video src="../clips/queen-small.mp4" poster="../clips/queen-small.webp" width="300" height="400" autoplay muted loop playsinline aria-hidden="true"></video><span>Queen of hearts</span></label><label title="A full moon above water"><input type="radio" name="kind" value="same-moon" data-film="same-moon" data-piece="{piece:same-moon}" data-say="good night"><video src="../clips/same-moon-small.mp4" poster="../clips/same-moon-small.webp" width="300" height="400" autoplay muted loop playsinline aria-hidden="true"></video><span>The same moon</span></label></fieldset>
           <label class="ask"><span>Your sentence</span><input id="sentence" maxlength="120" autocomplete="off" placeholder="you walked in and"></label>
-          <label class="ask"><span>Their name, for the envelope</span><input id="to" maxlength="40" autocomplete="off" placeholder="Nora"></label>
-          <label class="ask"><span>A note, for the end</span><textarea id="note" rows="2" maxlength="400" placeholder="open before your coffee gets cold"></textarea></label>
-          <label class="ask"><span>Signed</span><input id="from" maxlength="40" autocomplete="off" placeholder="me"></label>
+          <!-- wrap -->
           <div class="acts"><button class="b main" value="watch">Make the valentine</button><button class="b" value="edit">Change it in the editor</button></div>
           <p class="hint">Free and without an account. Your words travel in the link itself and are not uploaded.</p>
         </form>
@@ -38,13 +36,14 @@
       <figure><video id="film" src="../clips/heartbeat.mp4" poster="../media/heartbeat.webp" autoplay muted loop playsinline aria-label="A heartbeat line quickens and turns into a red rose drawn with the words: you walked in and"></video></figure>
     </div>
     <h2>What they see</h2>
-    <div class="text"><p>First an envelope woven from their name. A tap opens it, the letters scatter, and the flower begins: a heartbeat that quickens until it is a rose, two tulips that lean a little closer, a queen of hearts who turns round, or the moon, for when you are not in the same city.</p><p>When it has finished, your note appears. In WhatsApp or Instagram the link shows only the envelope, so nothing is given away.</p></div>
+    <div class="text"><p>First the envelope, woven from their name, if you put it in one. A tap opens it, the letters scatter, and the flower begins: a heartbeat that quickens until it is a rose, two tulips that lean a little closer, a queen of hearts who turns round, or the moon, for when you are not in the same city.</p><p>It stays open, and your note comes up below it. In WhatsApp or Instagram the link shows only the envelope, so nothing is given away.</p></div>
     <h2>Ways to give it</h2>
-    <div class="text"><p><b>As a link.</b> Press “Make the valentine”, look at it, then press “Send it”. It opens in the browser of any current phone.</p><p><b>On a card.</b> Press “QR” on the same page and print the code. Put it next to real flowers or on the breakfast table.</p><p><b>As a video.</b> “Download video” gives you an upright MP4 that fits a story.</p></div>
+    <div class="text"><p><b>As a link.</b> Press “Make the valentine”, look at it, then press “Send it”. It opens in the browser of any current phone.</p><p><b>On a card.</b> “Send it” also makes a QR code to print. Put it next to real flowers or on the breakfast table.</p><p><b>As a video.</b> In the same place you can download an upright MP4 that fits a story.</p></div>
     <h2>What to write</h2>
     <div class="text"><p>Short works best, because the sentence repeats over the petals. A date, the name only you use, the first message you sent.</p><p>“You walked in and” is only half a sentence. The flower is the other half.</p></div>
     <h2>Questions</h2>
     <!-- faq -->
   </main>
+  <!-- foot -->
 </div>
 <script type="module" src="../assets/words.js"></script>

@@ -88,12 +88,13 @@ export class Player {
     this.t = 0; this.playing = false; this.frames = new Map(); this.key = null;
   }
 
-  load(state) {
+  /** until: it plays once and stays on the drawing at that second. Without it, round and round. */
+  load(state, { until = 0 } = {}) {
     const key = JSON.stringify(state);
     if (key === this.key) return;
     this.stop?.abort();
     this.key = key; this.info = info(state); this.frames.clear(); this.failed = null; this.stop = null;
-    this.total = Math.ceil(this.info.seconds * this.info.cadence);
+    this.until = until; this.total = Math.ceil((until || this.info.seconds) * this.info.cadence);
     this.t = Math.min(this.t, this.info.seconds - .01);
   }
 
@@ -127,7 +128,7 @@ export class Player {
     const now = performance.now(), gap = (now - this.last) / 1000, { cadence, seconds } = this.info;
     const step = gap < 2 ? gap : 0;                            // a slow device skips drawings but keeps the speed; after a hidden tab it goes on where it was
     this.last = now;
-    const t = (this.t + step) % seconds, k = Math.min(this.total - 1, Math.floor(t * cadence)), blob = this.frames.get(k);
+    const t = this.until ? Math.min(this.t + step, this.until) : (this.t + step) % seconds, k = Math.min(this.total - 1, Math.floor(t * cadence)), blob = this.frames.get(k);
     if (blob) {                                                // otherwise wait on this drawing until it exists
       this.t = t;
       if (k !== this.shown) {
@@ -136,6 +137,7 @@ export class Player {
         bitmap.close();
       }
       this.onTime(this.t);
+      if (this.until && this.playing && t >= this.until) { this.pause(); return this.onEnd?.(); }
     }
     if (this.playing) this.raf = requestAnimationFrame(() => this.tick());
   }
@@ -155,4 +157,4 @@ export function save(blob, name) {
   setTimeout(() => URL.revokeObjectURL(a.href), 60e3);
 }
 
-export const filename = state => (state.piece?.title || 'flower').normalize('NFKD').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'flower';
+export const filename = state => (state.piece?.title || 'flower').normalize('NFKD').replace(/\p{M}/gu, '').replace(/ı/g, 'i').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'flower';

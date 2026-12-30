@@ -20,39 +20,39 @@
 <body>
 <div class="home">
   <!-- nav -->
-  <section class="hero">
-    <div>
-      <h1>Animated ASCII flowers, made of your own words</h1>
-      <p class="motto">Flowers that open one letter at a time.</p>
-      <p>Place them where you like, let the petals be your own sentence, decide when one closes or lets go of a petal. Send the result as a link or save it as a video.</p>
-      <a class="b main" href="editor/">Open the editor</a>
-    </div>
-    <video src="clips/three.mp4" poster="media/three.webp" autoplay muted loop playsinline aria-label="Three tulips made of the sentence: one for you, one for me, one for the table"></video>
-  </section>
-  <h2>Examples</h2>
-  <div class="wall" id="wall"><!-- wall --></div>
-  <h2>What it is</h2>
-  <div class="text">
-    <p>asciiflora is a free generator for animated ASCII art: flowers, butterflies, angels, tarot cards, moons and swans, drawn entirely with text characters. The petals can be a letter, a poem, a date or a name. Use it for a video to send to someone you love, a vertical clip for Reels or TikTok, or a quiet loop on a website. Several flowers tied together make a <a href="digital-bouquet/">digital bouquet</a>, and for the 14th of February there is a <a href="valentines-day/">digital Valentine’s Day flower</a> that arrives in an envelope.</p>
-    <p>A small Python engine builds each flower in three dimensions, lights it, and then sets it in type, the way a letterpress printer would. The same engine runs here in your browser, so nothing you write is uploaded unless you save it to an account.</p>
-    <p>A shared link contains the whole recipe. Whoever opens it watches the piece being drawn again, and can take it apart in the editor.</p>
-    <p>It draws its own flowers. To turn a film or photo of yours into characters, use <a href="video-to-ascii/">video to ASCII</a>.</p>
-  </div>
-  <h2>Let your AI assistant make it</h2>
-  <div class="text">
-    <p>Claude, ChatGPT and other assistants can write a piece for you. Give them the address <code>https://asciiflora.com/mcp</code>, say who it is for and what happened, and you get a link that plays it.</p>
-    <p><a class="b" href="mcp/">How to connect an assistant</a></p>
-  </div>
-  <h2>Questions</h2>
-  <!-- faq -->
-  <p class="hint"><a href="privacy/">What we store</a></p>
+  <main>
+    <section class="hero">
+      <div>
+        <h1>An ASCII flower made of your own words</h1>
+        <p class="motto">Flowers that open one letter at a time.</p>
+      </div>
+      <video src="clips/umbrella.mp4" poster="clips/umbrella.webp" autoplay muted loop playsinline aria-label="A red tulip whose petals are made of the sentence: you left your umbrella here"></video>
+      <div>
+        <form class="words" id="words" onsubmit="this.dataset.early = 'watch'; return false" data-piece="{piece:umbrella}">
+          <label class="ask"><span>Your sentence</span><input id="sentence" maxlength="120" autocomplete="off" placeholder="you left your umbrella here"></label>
+          <!-- wrap -->
+          <button class="b main" value="watch">Make it bloom</button>
+          <p class="hint">Free, no account. Your words are not uploaded.</p>
+        </form>
+        <p class="doors"><a href="editor/">Build one by hand</a><a href="video-to-ascii/">Turn a film into letters</a></p>
+      </div>
+    </section>
+    <h2 id="examples">Examples</h2>
+    <div class="wall"><!-- wall --></div>
+    <h2>What it is</h2>
+    <div class="text"><p>asciiflora is a free generator for animated ASCII art: flowers, butterflies, angels, tarot cards, moons and swans, drawn entirely with text characters. The petals can be your own sentence, and because your browser does the drawing, nothing you write is uploaded unless you save it to an account.</p></div>
+    <h2>Questions</h2>
+    <!-- faq -->
+  </main>
+  <!-- foot -->
 </div>
 <script>
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { const v = document.querySelector('.hero video'); v.removeAttribute('autoplay'); v.pause(); }
-  else for (const a of document.querySelectorAll('.wall a')) a.addEventListener('pointerenter', () => {
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) for (const a of document.querySelectorAll('.wall a')) a.addEventListener('pointerenter', e => {
+    if (e.pointerType !== 'mouse') return;                          // a finger only pushes the row along
     const f = a.querySelector('figure'), v = document.createElement('video');
     if (f.querySelector('video')) return;
     Object.assign(v, { src: `media/${a.dataset.name}.mp4`, muted: true, loop: true, playsInline: true });
     f.append(v); v.play().catch(() => {});
   });
 </script>
+<script type="module" src="assets/words.js"></script>

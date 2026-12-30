@@ -1,0 +1,79 @@
+{
+ "piece": {
+  "title": "You left your umbrella here",
+  "seconds": 12,
+  "wind": 0.3
+ },
+ "look": {
+  "name": "risograph"
+ },
+ "glyphs": {
+  "cell": [
+   16,
+   26
+  ],
+  "font": "mono-bold",
+  "materials": {
+   "petal": "text:you left your umbrella here "
+  }
+ },
+ "camera": {
+  "zoom": [
+   1.0,
+   1.04
+  ],
+  "yaw": [
+   -10,
+   8
+  ]
+ },
+ "actor": [
+  {
+   "type": "flower",
+   "species": "tulip",
+   "at": [
+    0.2,
+    1.6,
+    0
+   ],
+   "root": [
+    -0.9,
+    -9.6,
+    0
+   ],
+   "size": 4.0,
+   "face": [
+    -0.15,
+    0.9,
+    0.35
+   ],
+   "stem_width": 1.4,
+   "bend": 0.9,
+   "leaf_shape": "lance",
+   "leaf_size": 5.0,
+   "leaf_width": 1.25,
+   "enter": [
+    0,
+    4.4
+   ],
+   "motion": {
+    "sway": 0.25,
+    "speed": 0.6
+   },
+   "then": [
+    {
+     "time": [
+      6.8,
+      9.2
+     ],
+     "face": [
+      0.05,
+      0.74,
+      0.68
+     ],
+     "back": true
+    }
+   ]
+  }
+ ]
+}
