@@ -1,12 +1,12 @@
 # asciiflora
 
-> Open source Python engine that makes ASCII art flower videos (MP4). A person describes a feeling, an AI agent writes a small
+> Source-available Python engine that makes ASCII art flower videos (MP4). A person describes a feeling, an AI agent writes a small
 > piece.toml, and the engine draws flowers, butterflies, angels, tarot cards, moons and swans out of text characters. No images, models or API keys needed.
 
 Use it for: ASCII or text art flower videos, a flower made of someone's own words, animated botanical gifts and greetings,
 vertical social videos, website background loops. Existing photos and videos: https://asciiflora.com/video-to-ascii/ converts them in the browser.
 
-Needs Python 3.11+, numpy, Pillow and ffmpeg. MIT licensed.
+Needs Python 3.11+, numpy, Pillow and ffmpeg. License: PolyForm Noncommercial 1.0.0, free for noncommercial use with credit, not for products that are sold.
 
 ## Docs
 

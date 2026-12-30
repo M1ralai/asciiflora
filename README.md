@@ -146,4 +146,14 @@ for identical results.
 
 If asciiflora made something you like, [a star](https://github.com/M1ralai/asciiflora) helps other people find it.
 
-MIT licensed.
+## License
+
+[PolyForm Noncommercial 1.0.0](LICENSE). In short, and the license text is what counts:
+
+- **Yes:** use it, change it and share it for anything noncommercial: personal projects, study, teaching, hobby work.
+- **With credit:** whoever gets a copy, changed or not, also gets the license and its line `Required Notice: Copyright 2026 Atahan Demirer (https://asciiflora.com)`.
+- **No:** it may not be part of a product or service that is sold, or be used for other commercial purposes. For that, [ask first](https://github.com/M1ralai/asciiflora/issues).
+
+The source is open to read, but this is not an open source license in the strict sense. Versions up to commit
+[`8b03a85`](https://github.com/M1ralai/asciiflora/blob/8b03a85/LICENSE) were released under MIT and stay that way.
+The fonts in `site/fonts` keep their own licenses, which lie next to them.

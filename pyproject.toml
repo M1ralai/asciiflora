@@ -9,7 +9,8 @@ description = "ASCII art flower videos made from text characters, directed by AI
 keywords = ["ascii-art", "text-art", "generative-art", "flowers", "video", "ai-agents", "creative-coding"]
 readme = "README.md"
 requires-python = ">=3.11"
-license = "MIT"
+license = "PolyForm-Noncommercial-1.0.0"
+license-files = ["LICENSE"]
 dependencies = ["numpy>=1.26", "pillow>=10.1"]
 
 [project.urls]
