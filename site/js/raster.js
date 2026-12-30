@@ -61,7 +61,7 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy); vec2 u = -1. + 2. * vec2(p) / (s
 /** A scene whose points go straight to the card instead of into a list. */
 class Quick extends Scene {
   begin(brush, light) {
-    this.brush = brush; const { card } = brush, { gl } = card, m = this.m.data, mT = this.m.T, k = unit(matmul(mT, unit(f32(light.key)))).data, K = new NA(k, [3], 'f4'), a = unit(np.cross(K, f32([.1, .95, .3]))), b = np.cross(K, a);
+    const { card } = brush, { gl } = card, m = this.m.data, mT = this.m.T, k = unit(matmul(mT, unit(f32(light.key)))).data, K = new NA(k, [3], 'f4'), a = unit(np.cross(K, f32([.1, .95, .3]))), b = np.cross(K, a);
     this.lamp = { A: a.data, B: b.data, K: k, C: this.center.data, s: .5 / (9 / max(this.zoom, .6)) }; this.key = k; this.fill = unit(matmul(mT, f32([.7, -.2, .5]))).data; this.dim = light.shadow > 0; this.any = false;
     this.eye = { X: m.slice(0, 3), Y: m.slice(3, 6), Z: m.slice(6, 9), C: this.center.data, size: [this.w, this.h], D: this.distance, f0: this.zoom * this.distance * this.w / 10 };
     const { G, dark } = brush; card.aim([G.a, G.b, G.c], G.z); gl.clearColor(0, 0, 0, 0); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); card.aim([], dark); gl.clearDepth(0); gl.clear(gl.DEPTH_BUFFER_BIT);
@@ -138,7 +138,7 @@ function brushFor(piece) {
 /** Draws the piece at time t, or gives null when soon is set and a shader is still being translated. The picture is on the card afterwards: show(), pixels() or video() fetch it. -> what frame() keeps in stats */
 export function paint(piece, t, stats, soon = false) {
   t = piece.moment(t); const b = brushFor(piece), here = b.ready(soon), { card, P, G, press } = b, { gl } = card, { W, H, type } = piece, { w, h } = piece.view(t), look = piece.look, f = look.finish, palette = { ...look.materials }, scene = piece.view(t, Quick); scene.patch = [type.cw / 2 / w * 10, type.ch / 2 / w * 10];
-  press.turn(); press.soon = soon; press.missing = here ? 0 : 1; trace.forced = 0; const before = record(null); if (here) scene.begin(b, look.light); trace.press = press; record(recorder); try { for (const a of piece.actors) piece._show(scene, a, t, palette); scene.flush(); } finally { record(before); trace.press = null; press.done(); }
+  press.turn(); press.soon = soon; press.missing = here ? 0 : 1; trace.forced = 0; const before = record(null); scene.brush = b; if (here) scene.begin(b, look.light); trace.press = press; record(recorder); try { for (const a of piece.actors) piece._show(scene, a, t, palette); scene.flush(); } finally { record(before); trace.press = null; press.done(); }
   if (press.missing) return null;
   const amount = piece._presence(t), late = piece.ending.mode, last = [piece.seconds - piece.ending.seconds, piece.seconds - .1], undo = late === 'undevelop' ? span(t, ...last) : 0, { light } = look, drawn = type.edge === 'drawn';
   card.run(P.light, b.lit, { a: G.a, b: G.b, c: G.c, dark: b.dark, key: scene.key, fill: scene.fill, view: scene.view.data, A: scene.lamp.A, B: scene.lamp.B, C: scene.lamp.C, s: scene.lamp.s, soft: light.softness ?? .1, shadow: light.shadow, ambient: light.ambient, diffuse: light.diffuse, through: light.through, near: scene.distance + 8, zoom: scene.zoom });
