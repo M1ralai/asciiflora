@@ -177,7 +177,7 @@ def pages(presets, bridge):
         return json.dumps({"@context": "https://schema.org", **d}, ensure_ascii=False).replace("<", "\\u003c")
 
     def wall(up, names):
-        return "".join(f'<a href="{up}examples/{n}/" data-name="{n}"><figure><img src="{up}media/{n}.webp" alt="" loading="lazy" width="540" height="960"></figure><span>{html.escape(titles[n])}</span></a>' for n in names)
+        return "".join(f'<a href="{up}examples/{n}/" data-name="{n}"><figure><img src="{up}media/{n}.webp" alt="{html.escape(ABOUT[n][0])}" loading="lazy" width="540" height="960"></figure><span>{html.escape(titles[n])}</span></a>' for n in names)
     titles = {p["name"]: p["title"] for p in presets}
     with open(os.path.join(HERE, "example.html"), encoding="utf-8") as f:
         sheet = f.read()

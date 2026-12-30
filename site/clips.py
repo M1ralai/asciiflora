@@ -1,6 +1,7 @@
 """Films the pieces that people choose from on the landing pages: site/src/clips. Run it when one of them changes, needs ffmpeg.
 
-    python site/clips.py                 <name>.mp4 is the whole piece, <name>-small.mp4 a quick silent loop for the button, <name>-small.webp its still"""
+    python site/clips.py                 <name>.mp4 is the whole piece, <name>-small.mp4 a quick silent loop for the button, <name>-small.webp its still.
+    three.mp4 is the example of that name, made smaller for the top of the front page"""
 import json
 import os
 import subprocess
@@ -44,8 +45,16 @@ def film(job):
     return f"{os.path.basename(path)}.mp4 {os.path.getsize(path + '.mp4') // 1024} KB"
 
 
+def hero():
+    path = os.path.join(OUT, "three.mp4")
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", os.path.join(HERE, "..", "examples", "three", "three.mp4"), "-vf", "scale=720:-2:flags=lanczos", "-an", "-c:v", "libx264", "-crf", "30",
+                    "-preset", "slower", "-pix_fmt", "yuv420p", "-movflags", "+faststart", path], check=True)
+    return f"three.mp4 {os.path.getsize(path) // 1024} KB"
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
+    print(hero(), flush=True)
     with ProcessPoolExecutor(6) as pool:
         for line in pool.map(film, [(n, True) for n in SMALL] + [(n, False) for n in WHOLE]):
             print(line, flush=True)
