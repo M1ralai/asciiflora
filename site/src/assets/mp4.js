@@ -45,22 +45,36 @@ const AAC = { codec: 'mp4a.40.2', sampleRate: 48000, numberOfChannels: 2, bitrat
 export const canSound = async () => { try { return typeof AudioEncoder !== 'undefined' && (await AudioEncoder.isConfigSupported(AAC)).supported; } catch { return false; } };
 /** Two channels of samples at 48000 a second -> AAC */
 async function speak(channels) {
-  const chunks = [], n = channels[0].length; let about, failed;
-  const enc = new AudioEncoder({ output(c, meta) { const d = meta?.decoderConfig?.description; if (d) about = new Uint8Array(d.buffer ? d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength) : d.slice(0)); const data = new Uint8Array(c.byteLength); c.copyTo(data); chunks.push({ data }); }, error(e) { failed = e; } });
+  const chunks = [], n = channels[0].length, about = new Uint8Array([0x11, 0x90]); let failed;        // AAC LC, 48000, two channels. Browsers describe it in different ways, so it is said here
+  const enc = new AudioEncoder({ output(c) { const data = new Uint8Array(c.byteLength); c.copyTo(data); chunks.push({ data }); }, error(e) { failed = e; } });
   enc.configure(AAC);
   for (let i = 0; i < n; i += 4800) { const k = Math.min(4800, n - i), d = new Float32Array(2 * k); d.set(channels[0].subarray(i, i + k)); d.set(channels[1].subarray(i, i + k), k); const a = new AudioData({ format: 'f32-planar', sampleRate: 48000, numberOfFrames: k, numberOfChannels: 2, timestamp: Math.round(i / 48000 * 1e6), data: d }); enc.encode(a); a.close(); }
-  await enc.flush(); enc.close(); if (failed) throw failed;
-  return { chunks, about: about || new Uint8Array([0x11, 0x90]), rate: 48000, lead: Math.max(0, chunks.length * 1024 - n) > 1024 ? LEAD : 0 };
+  await Promise.race([enc.flush(), late(15000)]); if (enc.state !== 'closed') enc.close(); if (failed) throw failed;
+  return { chunks, about, rate: 48000, lead: Math.max(0, chunks.length * 1024 - n) > 1024 ? LEAD : 0 };
 }
 const LEAD = 2112;
 
+const late = ms => new Promise(ok => setTimeout(ok, ms, 'late')), found = new Map();
+/** Does it really write? Safari says yes to `quality` and then never delivers a picture, unless the film ends after a few.
+    So it is tried out first: pictures have to come while more are going in. */
+async function writes(config) {
+  const { width: w, height: h } = config, gray = new Uint8Array(w * h * 3 / 2).fill(128); let n = 0, enc;
+  try {
+    enc = new VideoEncoder({ output() { n++; }, error() {} }); enc.configure(config);
+    for (let i = 0; i < 60 && !n; i++) { if (i < 14) { const f = new VideoFrame(gray, { format: 'I420', codedWidth: w, codedHeight: h, timestamp: i * 33333, duration: 33333 }); enc.encode(f, { keyFrame: !i }); f.close(); } await late(20); }
+    return n > 0;
+  } catch { return false; } finally { if (enc && enc.state !== 'closed') enc.close(); }
+}
 export async function canEncode(w, h) {
   if (typeof VideoEncoder === 'undefined') return null;
-  for (const codec of ['avc1.640028', 'avc1.4d0028', 'avc1.42e028']) {
-    const config = { codec, width: w, height: h, framerate: 30, bitrate: 9e6, latencyMode: 'quality', avc: { format: 'avc' } };
-    try { if ((await VideoEncoder.isConfigSupported(config)).supported) return config; } catch { /* next one */ }
-  }
-  return null;
+  const k = `${w}x${h}`; if (!found.has(k)) found.set(k, (async () => {
+    for (const latencyMode of ['quality', 'realtime']) for (const codec of ['avc1.640028', 'avc1.4d0028', 'avc1.42e028']) {
+      const config = { codec, width: w, height: h, framerate: 30, bitrate: 9e6, latencyMode, avc: { format: 'avc' } };
+      try { if ((await VideoEncoder.isConfigSupported(config)).supported) { if (await writes(config)) return config; break; } } catch { /* next one */ }
+    }
+    return null;
+  })());
+  return found.get(k);
 }
 
 /** next(k) -> {rgba, w, h} or {yuv} for drawing k. Every drawing stays for 30 / cadence frames. */
@@ -89,11 +103,11 @@ export async function record({ w, h, seconds, cadence, next, progress, signal, s
       const frame = new VideoFrame(picture.yuv || yuv(picture.rgba, w, h), { format: 'I420', colorSpace: { primaries: 'bt709', transfer: 'bt709', matrix: 'bt709', fullRange: false }, codedWidth: w, codedHeight: h, timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps) });
       encoder.encode(frame, { keyFrame: i % 60 === 0 });
       frame.close();
-      while (encoder.encodeQueueSize > 6 && !failed) await new Promise(r => setTimeout(r, 5));
+      for (let had = chunks.length, since = performance.now(); encoder.encodeQueueSize > 6 && !failed;) { await new Promise(r => setTimeout(r, 5)); if (chunks.length !== had) { had = chunks.length; since = performance.now(); } else if (performance.now() - since > 20000) throw new Error('This browser stopped writing the video. Reload the page and try again, or use Chrome.'); }
       if (failed) throw failed;
       progress?.((i + 1) / total);
     }
-    await encoder.flush();
+    if (await Promise.race([encoder.flush(), late(30000)]) === 'late') throw new Error('This browser did not finish the video. Reload the page and try again, or use Chrome.');
   } finally {
     if (encoder.state !== 'closed') encoder.close();
   }
