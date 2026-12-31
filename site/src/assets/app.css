@@ -28,7 +28,7 @@ button { cursor: pointer }
 .bar input.title:hover { background: var(--tint) }
 .bar .gap { flex: 1 } .bar .main { padding: 0 20px } .kept { white-space: nowrap }
 .side { overflow-y: auto; overscroll-behavior: contain } .side.left { padding: 16px 12px 32px; border-right: 1px solid var(--rule) } .side.right { border-left: 1px solid var(--rule) }
-.side h2 { font: 700 14px/1.3 Mono, monospace; margin: 0 } .side.left h2 { margin: 24px 0 8px } .side.left h2:first-child { margin-top: 0 } .side .tongue { display: inline-block; margin-top: 24px; padding: 8px 0; font-size: 12px; color: var(--soft) }
+.side h2 { font: 700 14px/1.3 Mono, monospace; margin: 0 } .side.left h2 { margin: 24px 0 8px } .side.left h2:first-child { margin-top: 0 } .side .about { margin: 24px 0 0; font-size: 12px; line-height: 1.5 } .side .tongue { display: inline-block; margin-top: 24px; padding: 8px 0; font-size: 12px; color: var(--soft) }
 .scenes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px }
 .scenes button { padding: 0; border: 1px solid var(--rule); background: none; aspect-ratio: 9/16; overflow: hidden; border-radius: 2px }
 .scenes img { width: 100%; height: 100%; object-fit: cover; display: block }

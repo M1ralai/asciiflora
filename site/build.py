@@ -70,6 +70,7 @@ KINDS = {                                                            # what a se
 SEASON = [                                                           # a line on the front pages while its time lasts, by the clock of whoever looks: (month, day) of the first and the last day, language -> address, words
     ((1, 15), (2, 14), {"en": ("valentines-day/", "For Valentine’s Day: a heartbeat that becomes a rose"), "tr": ("sevgililer-gunu/", "14 Şubat için: güle dönüşen bir kalp atışı")}),
 ]
+NARROW = 360                                                         # the smaller width of the pictures in a row, in pixels. The large one is 540
 TWIN = {"": "tr/", "editor/": "cicek-editoru/", "me/": "ciceklerim/", "valentines-day/": "sevgililer-gunu/"}                           # the same page in English and in Turkish. The rest are English and lead to the Turkish front page
 TWIN |= {tr: en for en, tr in TWIN.items()}
 ABOUT = {                                                            # headline, one line for search results, the paragraphs of the page, and the sentence in its empty field
@@ -238,7 +239,7 @@ def foot(page, lang, up):
 
 
 def kinds(lang, names, later=False):
-    """What one can choose from in a form, the first one chosen. later: inside something closed, where words.js fetches the small films when it is opened."""
+    """What one can choose from in a form, the first one chosen. Their small films come after the page (words.js). later: inside something closed, where films and pictures wait until it is opened."""
     ask, all_ = KINDS[lang]
     rows, wait, quiet = [], *(("data-", ' class="unseen"') if later else ("", ""))
     for n in names:
@@ -247,7 +248,7 @@ def kinds(lang, names, later=False):
             say = json.load(f)["glyphs"]["materials"]["petal"].removeprefix("text:").strip()
         poster = f"clips/{n}.webp" if os.path.exists(os.path.join(HERE, "src", "clips", n + ".webp")) else f"media/{n}.webp"
         rows.append(f'<label title="{sight}"><input type="radio" name="kind" value="{n}" data-piece="{{piece:{n}}}" data-say="{html.escape(say)}" data-film="../clips/{n}.mp4" data-poster="../{poster}" data-cut="{cut}%"{" checked" * (not rows)}>'
-                    f'<video {wait}src="../clips/{small}-small.mp4" {wait}poster="../clips/{small}-small.webp" width="300" height="400" autoplay muted loop playsinline aria-hidden="true"></video><span>{name}</span></label>')
+                    f'<video data-src="../clips/{small}-small.mp4" {wait}poster="../clips/{small}-small.webp" width="300" height="400" autoplay muted loop playsinline aria-hidden="true"></video><span>{name}</span></label>')
     return f'<fieldset class="kinds"><legend{quiet}>{ask}</legend>{"".join(rows)}</fieldset>'
 
 
@@ -255,6 +256,23 @@ def season(lang, up):
     """The lines for days that are near. The browser of whoever looks decides, so nobody has to deploy on the first and on the last day."""
     return "".join(f'<p class="season" hidden><a href="{up}{to[lang][0]}">{to[lang][1]}</a></p><script>{{ const d = new Date(), day = 100 * d.getMonth() + d.getDate(); document.currentScript.previousElementSibling.hidden = day < {100 * (a[0] - 1) + a[1]} || day > {100 * (z[0] - 1) + z[1]}; }}</script>'
                    for a, z, to in SEASON)
+
+
+def narrow(text):
+    """Pictures that stand small in a row are offered in a second width, so that phones fetch less. The sizes are those of .wall and .mine in app.css."""
+    def both(m):
+        sizes = "(max-width: 480px) 37vw, (max-width: 760px) 27vw, 18vw" if m[1] == "<figure>" else "(max-width: 560px) 46vw, 300px"
+        return f'{m[1]}<img src="{m[2]}.webp" srcset="{m[2]}-{NARROW}.webp {NARROW}w, {m[2]}.webp 540w" sizes="{sizes}"'
+    return re.sub(r'(<figure>|<a class="face tall"[^>]*>)<img src="([^"]*media/[\w-]+)\.webp"', both, text)
+
+
+def first(text):
+    """The large film of a page begins with a picture, which is the first thing to see. The browser hears of it before everything else. Small films are aria-hidden."""
+    film = next((v for v in re.findall("<video[^>]*>", text) if 'aria-hidden="true"' not in v and " poster=" in v), None)
+    if not film:
+        return text
+    poster = re.search(' poster="([^"]*)"', film)[1]
+    return text.replace('<link rel="stylesheet"', f'<link rel="preload" as="image" fetchpriority="high" href="{poster}">\n<link rel="stylesheet"', 1)
 
 
 def menus():
@@ -268,7 +286,7 @@ def menus():
         up = "/" if page == "404.html" else "../" * page.count("/")                      # the page for wrong addresses is shown at any depth
         lang = re.search(r'<html lang="(\w+)"', text)[1]
         with open(path, "w", encoding="utf-8") as f:
-            f.write(text.replace("<!-- nav -->", menu(page, lang, up)).replace("<!-- foot -->", foot(page, lang, up)).replace("<!-- season -->", season(lang, up)))
+            f.write(first(narrow(text)).replace("<!-- nav -->", menu(page, lang, up)).replace("<!-- foot -->", foot(page, lang, up)).replace("<!-- season -->", season(lang, up)))
 
 
 def pages(presets, bridge):
@@ -485,6 +503,9 @@ def build():
         f.write("// Written by site/build.py from the engine itself.\nexport default " + json.dumps(dict(version=__version__, presets=presets, given=given, **ref), ensure_ascii=False) + ";\n")
     assistant(dict(version=__version__, **ref), extent)
     pages(presets, bridge)
+    for path in glob.glob(os.path.join(DIST, "media", "*.webp")):
+        with Image.open(path) as big:
+            big.resize((NARROW, NARROW * 16 // 9), Image.LANCZOS).save(path.removesuffix(".webp") + f"-{NARROW}.webp", quality=80)
     menus()
     sys.path.insert(0, os.path.join(HERE, "js"))
     import compile as compiler

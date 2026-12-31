@@ -28,9 +28,11 @@ async function make(where) {
   location.href = at(`${where !== 'edit' ? 'v' : turkish ? 'cicek-editoru' : 'editor'}/${code}`);
 }
 // The tall film shows what is chosen. It is fetched when it comes into sight: on phones it stands below the form, and most people never scroll there
-let seen = false;
-const roll = () => { if (!calm) seen ? film.play().catch(() => {}) : film.pause(); };
+let seen = false, ready = false;                                       // films wait until the page is there: what is seen first is a picture
+const roll = () => { if (!calm && ready) seen ? film.play().catch(() => {}) : film.pause(); };
 if (film) new IntersectionObserver(all => { seen = all.at(-1).isIntersecting; roll(); }, { threshold: .1 }).observe(film);
+const begin = () => { ready = true; if (film) roll(); else if (!calm) document.querySelector('.hero video')?.play().catch(() => {}); if (!calm) for (const v of document.querySelectorAll('.kinds video[data-src]')) if (!v.closest('details')) v.src = v.dataset.src; };
+document.readyState === 'complete' ? begin() : addEventListener('load', begin, { once: true });
 function choose(kind) {
   const { say, film: src, poster, cut } = kind.dataset;
   text.placeholder = say;

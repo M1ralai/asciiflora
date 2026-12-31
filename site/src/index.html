@@ -26,7 +26,7 @@
         <h1>An ASCII flower made of your own words</h1>
         <p class="motto">Flowers that open one letter at a time.</p>
       </div>
-      <video src="clips/umbrella.mp4" poster="clips/umbrella.webp" autoplay muted loop playsinline aria-label="A red tulip whose petals are made of the sentence: you left your umbrella here"></video>
+      <video src="clips/umbrella.mp4" poster="clips/umbrella.webp" preload="none" muted loop playsinline aria-label="A red tulip whose petals are made of the sentence: you left your umbrella here"></video>
       <div>
         <form class="words" id="words" onsubmit="this.dataset.early = 1; return false" data-piece="{piece:umbrella}">
           <label class="ask"><span>Your sentence</span><input id="sentence" maxlength="120" autocomplete="off" placeholder="you left your umbrella here"></label>
