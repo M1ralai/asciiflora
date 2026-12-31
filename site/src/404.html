@@ -8,5 +8,12 @@
 <body class="home">
 <!-- nav -->
 <h1>Nothing grows here</h1>
-<p><a href="/">Back to the flowers</a> or <a href="/editor/">open the editor</a>.</p>
+<p class="motto">Write a sentence, and something will.</p>
+<form class="words" id="words" onsubmit="this.dataset.early = 1; return false" data-piece="{piece:umbrella}">
+  <label class="ask"><span>Your sentence</span><input id="sentence" maxlength="120" autocomplete="off" placeholder="you left your umbrella here"></label>
+  <button class="b main">Make it bloom</button>
+  <p class="hint">Free, no account. Your words are not uploaded.</p>
+</form>
+<p class="doors"><a href="/">Back to the flowers</a><a href="/editor/" data-tr="/cicek-editoru/">Open the editor</a></p>
 <!-- foot -->
+<script type="module" src="/assets/words.js"></script>

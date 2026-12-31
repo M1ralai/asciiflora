@@ -1,4 +1,4 @@
-// Video to ASCII: six pictures first, to see whether it works, and the whole film behind them while you look.
+// Video to ASCII. The page asks for a film and for nothing else. Then six pictures, to see whether it works, and the whole film behind them while you look.
 import { PALETTES, build, surprise } from './palettes.js';
 import { canEncode, canSound } from './mp4.js';
 import facts from './engine/facts.js';
@@ -21,11 +21,18 @@ const worker = hire(true), ask = (job, moved = [], more = {}, w = worker) => { c
 /** Without a graphics card: a thread for every core of the machine, picture n goes to thread n. */
 let crew = null; const cores = () => Math.max(1, Math.min(navigator.hardwareConcurrency || 2, (navigator.deviceMemory || 8) < 4 ? 3 : 16));
 
-const S = { shelf: null, look: null, own: 0, set: 'engraving', words: '', size: 1, detail: .8, bright: 0, empty: .14, swap: false, shape: 'film', from: 0, long: 15, cadence: 15, sound: true };
+const S = { shelf: 'Night', pick: null, look: null, own: 0, set: 'engraving', words: '', size: 1, detail: .8, bright: 0, empty: .14, swap: false, shape: 'film', from: 0, long: 15, cadence: 15, sound: true };
 const CELLS = [[6, 10], [8, 12], [10, 16], [14, 22]], SHAPES = { 'tall 9:16': [1080, 1920], 'portrait 4:5': [1080, 1350], 'square 1:1': [1080, 1080], 'wide 16:9': [1920, 1080] };
 let file = null, video = null, pictures = [], measured = null, shown = 0, blob = null, filming = 0, round = 0, busy = null, wanted = false, silent = null;
 
-const tell = (text, bad) => { $('say').textContent = text; $('say').className = bad ? 'wrong' : 'hint'; };
+const ASK = $('ask').textContent, working = () => $('studio').classList.contains('on'), wide = matchMedia('(min-width: 761px)'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** What is going on, and what went wrong. Before there is a film, the field that asks for one says it. */
+const tell = (text, bad) => {
+  const on = working(); $('say').textContent = on ? text : ''; $('say').className = bad ? 'wrong' : 'hint';
+  $('ask').textContent = !on && !bad && text || ASK; $('why').textContent = !on && bad ? text : '';
+};
+/** The first picture is there: the page that asked for a film becomes the place to work on it. */
+function enter() { if (working()) return; $('studio').classList.add('on'); scrollTo(0, 0); if (wide.matches) leaf('letters', true); }
 const size = () => { const [w, h] = [video?.videoWidth || pictures[0].width, video?.videoHeight || pictures[0].height]; if (S.shape !== 'film') return SHAPES[S.shape]; const k = Math.min(1080 / Math.min(w, h), 1920 / Math.max(w, h)), even = v => 4 * Math.round(v * k / 4); return [even(w), even(h)]; };
 /** The picture at half size, filled to the edges, as the converter wants it. */
 function pixels(source, w0, h0) {
@@ -79,11 +86,11 @@ async function draw({ again = false } = {}) {
   if (!pictures.length) return;
   const mine = ++round; stop(); $('result').hidden = true; $('result').removeAttribute('src'); $('canvas').hidden = false; blob = null; $('send').hidden = true; label();
   try {
-    if (again || !measured) { const f = pictures.map(p => pixels(p, p.width, p.height)); measured = (await ask({ kind: 'measure', frames: f.map(x => x.data), w: f[0].w, h: f[0].h })).measured; if (mine !== round) return; if (!S.look) { S.shelf = measured.bright ? 'Paper' : 'Night'; use(PALETTES[S.shelf][measured.bright ? 1 : 9]); palettes(); } }
+    if (again || !measured) { const f = pictures.map(p => pixels(p, p.width, p.height)); measured = (await ask({ kind: 'measure', frames: f.map(x => x.data), w: f[0].w, h: f[0].h })).measured; if (mine !== round) return; if (!byHand) { S.shelf = measured.bright ? 'Paper' : 'Night'; use(suits()[0]); } palettes(); }
     const o = options(), order = [shown, ...pictures.keys()].filter((k, i, a) => a.indexOf(k) === i);
     for (const k of order) {
       const p = pictures[k], { data } = pixels(p, p.width, p.height), { rgba } = await ask({ kind: 'still', look: o, measured, data }, [data.buffer]); if (mine !== round) return;
-      p.done = rgba; if (k === shown) { show(rgba, o.W, o.H); tell(''); }
+      p.done = rgba; if (k === shown) { show(rgba, o.W, o.H); enter(); tell(''); }
       if (pictures.length > 1) { const t = $('strip').children[k].firstChild, small = await createImageBitmap(new ImageData(rgba, o.W, o.H)); t.width = 180; t.height = Math.round(180 * o.H / o.W); t.getContext('2d').drawImage(small, 0, 0, t.width, t.height); small.close(); if (mine !== round) return; }
     }
     if (video) { clearTimeout(busy); busy = setTimeout(make, wanted ? 0 : 900); } else label();
@@ -102,7 +109,7 @@ async function make() {
     return (await ask({ kind: 'still', look, measured, data, last }, [], {}, crew[k % threads])).rgba;
   };
   try { const p = ask({ kind: 'film', look, measured, seconds: seconds(), cadence: S.cadence, ahead: onCard ? 3 : 2 * threads, sound: s?.channels }, (s?.channels || []).map(c => c.buffer), { want, progress: v => { if (mine === round) label(v); } }); filming = ids; const r = await p; if (mine !== round) return; filming = 0; reel?.stop(); reel = null; blob = r.blob; } catch (e) { filming = 0; if (mine === round) { label(); tell(e.message, true); } return; }
-  const v = $('result'); URL.revokeObjectURL(v.src); v.src = URL.createObjectURL(blob); v.hidden = false; $('canvas').hidden = true; v.play().catch(() => {}); for (const b of $('strip').children) b.setAttribute('aria-pressed', false);
+  const v = $('result'); URL.revokeObjectURL(v.src); v.src = URL.createObjectURL(blob); v.onloadeddata = () => { if (mine !== round) return; v.hidden = false; $('canvas').hidden = true; v.play().catch(() => {}); }; for (const b of $('strip').children) b.setAttribute('aria-pressed', false);
   $('send').hidden = !navigator.canShare?.({ files: [result()] }); label(); if (wanted) download();
 }
 /** The sound of the film, decoded once. null when there is none or it cannot be read. */
@@ -117,9 +124,9 @@ async function heard() {
 }
 const name = () => (file.name.replace(/\.\w+$/, '') || 'film') + '-ascii', result = () => new File([blob], name() + '.mp4', { type: 'video/mp4' });
 function label(p) {
-  const b = $('save'), still = !!file && !video && pictures.length === 1; b.disabled = !pictures.length; $('bar').hidden = p === undefined; if (p !== undefined) $('bar').value = p;
-  b.textContent = still ? 'Download picture' : blob ? `Download video, ${(blob.size / 1e6).toFixed(1)} MB` : wanted ? `Coming, ${Math.round((p || 0) * 100)} %` : 'Download video';
-  $('state').textContent = still || !pictures.length ? '' : blob ? `The whole film is ready${silent === '' ? ', with its sound' : silent ? `, but silent: ${silent}` : ''}.` : p === undefined ? 'These six pictures come first. The film follows as soon as you leave the settings alone.' : `Making the whole film in the background, ${Math.round(p * 100)} %. You can go on changing things.`;
+  const b = $('save'), still = !!file && !video && pictures.length === 1; b.disabled = !pictures.length || still && !pictures[0].done; $('bar').hidden = p === undefined; if (p !== undefined) $('bar').value = p;
+  b.textContent = still ? 'Download picture' : wanted && !blob ? `Coming, ${Math.round((p || 0) * 100)} %` : 'Download video';
+  $('state').textContent = still || !pictures.length ? '' : blob ? `The whole film is ready, ${(blob.size / 1e6).toFixed(1)} MB${silent === '' ? ' with its sound' : silent ? `, but silent: ${silent}` : ''}.` : p === undefined ? 'Six pictures first, then the whole film.' : `Making the whole film, ${Math.round(p * 100)} %. You can go on.`;
 }
 function download() {
   wanted = false; const keep = (b, n) => { const a = el('a', { href: URL.createObjectURL(b), download: n }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
@@ -134,15 +141,27 @@ async function capture() {
 }
 const strip = () => { $('strip').replaceChildren(...pictures.length > 1 ? pictures.map((_, i) => el('button', { type: 'button', 'aria-label': `picture ${i + 1} of ${pictures.length}`, 'aria-pressed': i === shown, onclick: () => { shown = i; $('result').hidden = true; $('result').pause(); $('canvas').hidden = false; [...$('strip').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i)); const [W, H] = size(); if (pictures[i].done) show(pictures[i].done, W, H); } }, el('canvas', { width: 180, height: 100 }))) : []); };
 
-async function open(f) {
-  if (!f) return; stop(); round++; file = f; measured = null; pictures = []; blob = null; shown = 0; wanted = false; S.from = 0; $('studio').classList.add('on'); tell('opening it');
+/** -> the film or the picture in a file, ready to be drawn from */
+async function read(f) {
+  if (/^image\//.test(f.type) || /\.(heic|png|jpe?g|webp|gif)$/i.test(f.name)) return createImageBitmap(f, { imageOrientation: 'from-image' }).catch(() => { throw new Error('This browser cannot open this kind of picture. Try a JPEG or PNG.'); });
+  const v = document.createElement('video'); Object.assign(v, { muted: true, playsInline: true, preload: 'auto', src: URL.createObjectURL(f) });
   try {
-    if (video) { URL.revokeObjectURL(video.src); video.remove(); } video = null; sound = null;
-    if (/^image\//.test(f.type) || /\.(heic|png|jpe?g|webp|gif)$/i.test(f.name)) { const b = await createImageBitmap(f, { imageOrientation: 'from-image' }).catch(() => { throw new Error('This browser cannot open this kind of picture. Try a JPEG or PNG.'); }); pictures = [b]; strip(); times(); return await draw({ again: true }); }
-    const v = document.createElement('video'); Object.assign(v, { muted: true, playsInline: true, preload: 'auto', src: URL.createObjectURL(f) });
     await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = () => no(new Error('This browser cannot open this film. MP4 and MOV from a phone usually work.')); setTimeout(() => no(new Error('This film takes too long to open. Try a shorter one.')), 30000); v.load(); });
     if (!Number.isFinite(v.duration)) { v.currentTime = 1e6; await new Promise(r => v.addEventListener('durationchange', r, { once: true })); v.currentTime = 0; }
-    await soon(v.play(), 1500).catch(() => {}); v.pause(); v.className = 'source'; document.body.append(v); video = v; hear(f); play = true; missed = 0; S.long = Math.min(15, v.duration); times(); await capture();
+    await soon(v.play(), 1500).catch(() => {}); v.pause(); return v;
+  } catch (e) { URL.revokeObjectURL(v.src); throw e; }
+}
+let asked = 0;
+/** The film chosen last wins. What was on the page before stays until the new one can take its place. */
+async function open(f) {
+  if (!f) return; const mine = ++asked; let fresh; stop(); tell('opening it');
+  try { fresh = await read(f); } catch (e) { if (mine === asked) { tell(e.message, true); if (video && !blob) busy = setTimeout(make, 900); } return; }
+  const film = fresh instanceof HTMLVideoElement; if (mine !== asked) return film && URL.revokeObjectURL(fresh.src);
+  if (video) { URL.revokeObjectURL(video.src); video.remove(); }
+  round++; file = f; video = null; sound = null; measured = null; pictures = []; blob = null; shown = 0; wanted = false; S.from = 0;
+  try {
+    if (!film) { pictures = [fresh]; strip(); times(); return await draw({ again: true }); }
+    fresh.className = 'source'; document.body.append(fresh); video = fresh; hear(f); play = true; missed = 0; S.long = Math.min(15, fresh.duration); times(); await capture();
   } catch (e) { tell(e.message, true); label(); }
 }
 
@@ -150,23 +169,46 @@ async function open(f) {
 const later = (f, ms = 160) => { let t; return () => { clearTimeout(t); t = setTimeout(f, ms); }; }, redraw = later(() => draw()), recapture = later(() => capture(), 350);
 const range = (words, key, [min, max, step], after = redraw, read = v => v) => { const o = el('output', {}, read(S[key])), i = el('input', { type: 'range', min, max, step, value: S[key], 'aria-label': words, oninput: () => { S[key] = +i.value; o.textContent = read(S[key]); after(); } }); return el('div', { className: 'f' }, el('span', {}, words), i, o); };
 const choose = (words, key, list, after = redraw) => { const i = el('select', { 'aria-label': words, onchange: () => { S[key] = isNaN(i.value) || i.value === '' ? i.value : +i.value; after(); } }, ...list.map(([v, t]) => el('option', { value: v, selected: v === S[key] }, t))); return el('div', { className: 'f wide' }, el('span', {}, words), i); };
-const use = p => { if (p.look) { S.look = p.look; S.title = p.title; return; } const b = build(p), dark = facts.looks[b.name].mode === 'light'; S.title = p.title; S.look = { ground: p.ground, dark, main: b.materials.petal, other: b.materials.petal_alt }; };
+/** A palette as the converter wants it: ground, two rows of colours, light on dark or not. */
+const look = p => { if (p.look) return p.look; const b = build(p); return { ground: p.ground, dark: facts.looks[b.name].mode === 'light', main: b.materials.petal, other: b.materials.petal_alt }; };
+const use = p => { S.pick = p; S.look = look(p); };
 const SHELVES = { ...PALETTES, Originals: Object.entries(facts.looks).map(([k, l]) => ({ title: k, look: { ground: l.ground, dark: l.mode === 'light', main: l.materials.petal || l.materials.default, other: l.materials.petal_alt || l.materials.petal || l.materials.default } })) };
+const FIRST = { Night: ['Candlelight', 'Midnight rose', 'Lagoon', 'Ember'], Paper: ['Tulip market', 'Blue china', 'Forest floor', 'Pencil'] };
+/** Four palettes that go with the light of this film and are far from each other. The first is the one it gets. */
+const suits = () => { const k = measured?.bright ? 'Paper' : 'Night'; return FIRST[k].map(t => PALETTES[k].find(p => p.title === t)); };
+let byHand = false, all = false;                                                      // whether the palette was chosen by hand, whether every one shows
+/** The colours: what the film has itself, then the palettes. Four of them, with the chosen one, until somebody wants more. */
 function palettes() {
-  const list = SHELVES[S.shelf] || SHELVES.Night, swatch = p => { const l = p.look || (() => { const b = build(p); return { ground: p.ground, main: b.materials.petal, other: b.materials.petal_alt }; })(), b = el('button', { type: 'button', title: p.title, 'aria-label': p.title, 'aria-pressed': p.title === S.title, onclick: () => { use(p); palettes(); draw(); } }, ...[...l.main.slice(-3), l.other.at(-1)].map(c => { const i = el('i'); i.style.background = c; return i; })); b.style.background = l.ground; return b; };
-  $('palettes').replaceChildren(el('div', { className: 'chips' }, ...Object.keys(SHELVES).map(k => el('button', { type: 'button', 'aria-pressed': k === S.shelf, onclick: () => { S.shelf = k; palettes(); } }, k)), el('button', { type: 'button', onclick: () => { const p = surprise(); use({ ...p, title: 'a surprise' }); palettes(); draw(); } }, 'Surprise me')), el('div', { className: 'looks' }, ...list.map(swatch)),
-    el('label', { className: 'pair' }, el('input', { type: 'checkbox', checked: !!S.own, onchange: e => { S.own = +e.target.checked; draw(); } }), 'keep the colours of the film'));
+  const list = all ? SHELVES[S.shelf] : suits(), stray = S.pick && !list.includes(S.pick) && (!all || !Object.values(SHELVES).flat().includes(S.pick)), pressed = f => () => { f(); palettes(); draw(); };
+  const button = (title, on, act, ...inside) => el('button', { type: 'button', title, 'aria-label': title, 'aria-pressed': on, onclick: pressed(act) }, ...inside);
+  const swatch = p => { const l = look(p), b = button(p.title, !S.own && p === S.pick, () => { S.own = 0; byHand = true; use(p); }, ...[...l.main.slice(-3), l.other.at(-1)].map(c => { const i = el('i'); i.style.background = c; return i; })); b.style.background = l.ground; return b; };
+  const itself = el('canvas', { width: 120, height: 84 }), p = pictures[shown]; if (p) { const k = Math.max(120 / p.width, 84 / p.height); itself.getContext('2d').drawImage(p, (120 - p.width * k) / 2, (84 - p.height * k) / 2, p.width * k, p.height * k); }
+  $('which').textContent = S.own ? 'as filmed' : S.pick?.title || ''; $('more').textContent = all ? 'fewer' : 'more'; $('more').setAttribute('aria-expanded', all);
+  $('palettes').replaceChildren(...all ? [el('div', { className: 'chips' }, ...Object.keys(SHELVES).map(k => el('button', { type: 'button', 'aria-pressed': k === S.shelf, onclick: () => { S.shelf = k; palettes(); } }, k)), el('button', { type: 'button', onclick: pressed(() => { S.own = 0; byHand = true; use({ ...surprise(), title: 'a surprise' }); }) }, 'Surprise me'))] : [],
+    el('div', { className: 'looks' }, button('as filmed', !!S.own, () => { S.own = 1; }, itself), ...[...stray ? [S.pick] : [], ...list].slice(0, all ? 99 : 4).map(swatch)));
 }
+$('more').onclick = () => { all = !all; palettes(); if (all) bring($('more').closest('section')); };
+
+/** On a phone the picture and the button stay in sight and the settings pass between them. What was just opened comes there as a whole, or with its top right below the picture, never with a sliver of what was before it. */
+function bring(part) {
+  if (wide.matches) return; const b = part.getBoundingClientRect(), above = b.top - document.querySelector('.shown').offsetHeight - 8, below = b.bottom + 10 - Math.min(innerHeight, document.querySelector('.acts').getBoundingClientRect().top);
+  let by = Math.min(Math.max(below, 0), above); if (above - by < 24) by = above; if (by) scrollBy({ top: by, behavior: calm ? 'auto' : 'smooth' });
+}
+/** Letters, Light, Frame: one of them is open, or none. */
+function leaf(id, on) { for (const b of $('tabs').children) { const k = b.getAttribute('aria-controls'), open = on && k === id; b.setAttribute('aria-expanded', open); $(k).hidden = !open; } if (on) bring($('tabs').parentNode); }
+for (const b of $('tabs').children) b.onclick = () => leaf(b.getAttribute('aria-controls'), b.getAttribute('aria-expanded') !== 'true');
+
+let before = 'engraving';                                                                 // what it was drawn with until somebody wrote something
 function letters() {
-  $('letters').replaceChildren(choose('drawn with', 'set', [['engraving', 'all kinds of characters'], ['own', 'your own words'], ['letters', 'letters'], ['numerals', 'numbers'], ['code', 'code'], ['strokes', 'thin strokes'], ['classic', 'classic ASCII'], ['blocks', 'blocks'], ['braille', 'braille dots']], () => { letters(); draw(); }),
-    ...S.set === 'own' ? [el('textarea', { rows: 2, maxLength: 200, placeholder: 'for you and only you', 'aria-label': 'Your own words', value: S.words, oninput: e => { S.words = e.target.value.replace(/\s+/g, ' '); redraw(); } })] : [],
-    range('letter size', 'size', [0, 3, 1], redraw, v => ['small', 'fine', 'large', 'huge'][v]));
+  const kind = choose('drawn with', 'set', [['engraving', 'all characters'], ['own', 'your own words'], ['letters', 'letters'], ['numerals', 'numbers'], ['code', 'code'], ['strokes', 'thin strokes'], ['classic', 'classic ASCII'], ['blocks', 'blocks'], ['braille', 'braille dots']], () => { if (S.set === 'own') words.focus(); else before = S.set; draw(); });
+  const words = el('textarea', { rows: 2, maxLength: 200, placeholder: 'for you and only you', value: S.words, oninput: () => { S.words = words.value.replace(/\s+/g, ' '); S.set = S.words.trim() ? 'own' : before; kind.lastChild.value = S.set; redraw(); } });
+  $('letters').replaceChildren(el('label', { className: 'ask' }, el('span', {}, 'Your own words'), words), kind, range('letter size', 'size', [0, 3, 1], redraw, v => ['small', 'fine', 'large', 'huge'][v]));
 }
 function tones() { $('tones').replaceChildren(range('detail', 'detail', [0, 1.6, .1]), range('brightness', 'bright', [-1, 1, .1]), range('empty ground', 'empty', [0, .5, .02], redraw, v => Math.round(v * 200) + ' %'), el('label', { className: 'pair' }, el('input', { type: 'checkbox', checked: S.swap, onchange: e => { S.swap = e.target.checked; draw(); } }), 'swap light and dark')); }
 function times() {
   $('frame').replaceChildren(choose('format', 'shape', [['film', 'as it was filmed'], ...Object.keys(SHAPES).map(k => [k, k])], () => draw({ again: true })), ...video ? [range('starts at', 'from', [0, Math.max(0, Math.floor((video.duration - .5) * 10) / 10), .1], recapture, v => v.toFixed(1) + ' s'), range('length', 'long', [Math.min(1, video.duration), Math.min(60, video.duration), .5], recapture, v => v.toFixed(1) + ' s'), choose('movement', 'cadence', [[15, 'like drawn by hand'], [30, 'as smooth as filmed']], () => draw()), el('label', { className: 'pair' }, el('input', { type: 'checkbox', checked: S.sound, onchange: e => { S.sound = e.target.checked; draw(); } }), 'keep the sound')] : []);
 }
-S.shelf = 'Night'; palettes(); letters(); tones(); times(); label();
+palettes(); letters(); tones(); times(); label();
 
 $('file').onchange = e => { open(e.target.files[0]); e.target.value = ''; };
 if ($('file').files[0]) open($('file').files[0]);                                          // chosen before this file had arrived, on a slow connection
@@ -174,3 +216,12 @@ for (const t of ['dragover', 'drop']) addEventListener(t, e => { e.preventDefaul
 addEventListener('paste', e => { const f = e.clipboardData?.files[0]; if (f) open(f); });
 $('save').onclick = download;
 $('send').onclick = () => navigator.share({ files: [result()] }).catch(() => {});
+$('again').onclick = () => $('file').click();
+/** For whoever has no film at hand: a flower in the wind. It is fetched when somebody wants it. */
+$('try').onclick = async () => {
+  const b = $('try'), words = b.textContent; b.disabled = true; b.textContent = 'One moment …';
+  try { const r = await fetch(b.dataset.film); if (!r.ok) throw r; await open(new File([await r.blob()], 'poppy.mp4', { type: 'video/mp4' })); } catch { tell('No connection. Try again in a moment.', true); }
+  b.disabled = false; b.textContent = words;
+};
+if ($('try').dataset.early) $('try').click();                                              // pressed before this file had arrived
+if (calm) { const v = document.querySelector('.sample video'); v.removeAttribute('autoplay'); v.pause(); v.load(); }

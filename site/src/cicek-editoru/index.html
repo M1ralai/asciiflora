@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Çiçek editörü: yazıdan çiçek videosu yap · asciiflora</title>
+<meta name="description" content="Çiçekleri yerleştir, renklerini ve sözlerini seç, link ya da video olarak paylaş. Hepsi tarayıcında çizilir.">
+<link rel="canonical" href="https://asciiflora.com/cicek-editoru/">
+<link rel="alternate" hreflang="tr" href="https://asciiflora.com/cicek-editoru/">
+<link rel="alternate" hreflang="en" href="https://asciiflora.com/editor/">
+<link rel="alternate" hreflang="x-default" href="https://asciiflora.com/editor/">
+<meta property="og:title" content="asciiflora çiçek editörü: harflerden çiçek videosu yap">
+<meta property="og:description" content="Çiçekleri sürükle, yapraklarını kendi sözlerinle yaz, MP4 olarak indir ya da linkini gönder. Ücretsiz, üyelik yok.">
+<meta property="og:image" content="https://asciiflora.com/media/card.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../assets/app.css">
+<link rel="icon" href="../media/things/daisy.webp">
+<body class="editor">
+<h1 class="unseen">Çiçek editörü</h1>
+<header class="bar">
+  <a class="mark" href="../tr/" title="Bütün çiçekler">asciiflora</a>
+  <input class="title" id="title" aria-label="Başlık" maxlength="60">
+  <button class="b plain" id="undo" title="Geri al (Ctrl/Cmd Z)">Geri al</button>
+  <button class="b plain wide" id="redo" title="İleri al (Ctrl/Cmd Shift Z)">İleri al</button>
+  <span class="gap"></span>
+  <span class="hint kept wide"></span>
+  <a class="b plain wide" href="../ciceklerim/">Çiçeklerim</a>
+  <button class="b main" id="done">Bitti</button>
+</header>
+<aside class="side left">
+  <h2>Buradan başla</h2><div class="scenes" id="scenes"></div>
+  <h2>Ekle</h2><div class="shelf" id="things"></div>
+  <a class="tongue" id="tongue" href="../editor/" hreflang="en" lang="en">English</a>
+</aside>
+<main class="mid">
+  <div class="stage" id="stage">
+    <div class="sheet" id="sheet"><canvas id="canvas"></canvas><svg id="over"></svg></div>
+    <div class="boot" id="boot"><span>motor geliyor</span></div>
+    <p class="note tip" id="tip" hidden></p>
+    <div class="note" id="note" role="status" hidden></div>
+  </div>
+  <div class="time" id="time">
+    <div class="transport"><button class="b" id="play">Oynat</button><output id="clock">0,0 sn</output><span class="hint" id="state"></span></div>
+    <div class="rows" id="rows"></div>
+  </div>
+</main>
+<aside class="side right"><div class="panel" id="panel"></div></aside>
+<nav class="tabs" id="tabs" aria-label="Neyi değiştireceksin"><button data-to="add">Ekle</button><button data-to="words">Yazı</button><button data-to="look">Görünüş</button><button data-to="colour">Renk</button><button data-to="time">Zaman</button></nav>
+<dialog id="box"></dialog>
+<script type="module" src="../assets/editor-tr.js"></script>

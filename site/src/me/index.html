@@ -9,7 +9,15 @@
 <body>
 <div class="home">
   <!-- nav -->
-  <main id="main"><p class="hint" id="wait">Opening …</p></main>
+  <main>
+    <h1>My pieces</h1>
+    <p class="hint" id="wait" role="status">Opening …</p>
+    <ul class="mine" id="shelf"></ul>
+    <div class="text" id="none" hidden><p>Nothing here yet. What you build in the editor stays here by itself, the last twelve at most. A flower you send lives in its link.</p><p><a class="b" href="../editor/">Open the editor</a></p></div>
+    <div class="keep" id="keep" hidden><span>With an account they are on your other devices too.</span> <button class="link" value="signup">Make an account</button> <button class="link" value="login">Log in</button></div>
+    <section class="door" id="door"></section>
+    <div id="account"></div>
+  </main>
   <!-- foot -->
   <dialog id="box"></dialog>
 </div>

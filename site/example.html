@@ -19,17 +19,21 @@
 <div class="home">
   <!-- nav -->
   <main class="piece">
-    <video src="../../media/{name}.mp4" poster="../../media/{name}.webp" autoplay muted loop playsinline controls></video>
+    <video src="../../media/{name}.mp4#t={open}" poster="../../media/{name}.webp" autoplay muted loop playsinline controls></video>
     <div>
       <h1>{headline}</h1>
+      <form class="words" id="words" onsubmit="this.dataset.early = 1; return false" data-piece="{piece}">
+        <label class="ask"><span>Say it with your own words</span><input id="sentence" maxlength="120" autocomplete="off" placeholder="{say}"></label>
+        <button class="b main">Make it bloom</button>
+        <p class="hint">Free, no account. Your words are not uploaded.</p>
+      </form>
+      <p class="doors"><a href="../../editor/?scene={name}" data-tr="../../cicek-editoru/?scene={name}">Change it in the editor</a><a href="../../media/{name}.mp4" download>Download the video</a></p>
       <div class="text">{body}</div>
-      <div class="go"><a class="b main" href="../../editor/?scene={name}">Change it in the editor</a><a class="b" href="../../media/{name}.mp4" download>Download the video</a></div>
-      <h2>The whole recipe</h2>
-      <p class="hint">This text file is all there is. The engine draws every frame from it.</p>
-      <pre>{recipe}</pre>
+      <details><summary>The whole recipe</summary><div><p class="hint">This text file is all there is. The engine draws every frame from it.</p><pre>{recipe}</pre></div></details>
     </div>
   </main>
   <h2>More examples</h2>
   <div class="wall">{others}</div>
   <!-- foot -->
 </div>
+<script type="module" src="../../assets/words.js"></script>

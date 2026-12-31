@@ -1,20 +1,26 @@
 // A shared piece: read it from the link, let the engine draw it again, play it.
 // Out of a form or in an envelope it is a gift: it plays once and stays open, and the note comes up from below. Every other piece goes round and round, with its buttons underneath.
+// Whoever has just made it sees the flower first. Then the envelope: a name, a note, and the link goes out. history.state says where they are: 'write' on the envelope, 'look' at it as the other person will.
 import D from './data.js';
 import { DRAFT, Engine, Player, info, save, show, filename } from './engine.js';
 import { showQR } from './qr.js';
-import { pack, unpack } from './share.js';
-import { SAYS, called, envelope, gift, letter } from './gift.js';
+import { isMine, made, pack, unpack } from './share.js';
+import { SAYS, called, doorOf, envelope, gift, inks, letter, noted } from './gift.js';
+import { button, desk, post, small } from './send.js';
 
 const $ = id => document.getElementById(id), touch = matchMedia('(pointer: coarse)').matches;
-const hex = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : null;
 let S, given = false, film = null, making = null, present = null, wrap = null, card = null, low = 1;
-const TR = { Pause: 'Durdur', Play: 'Oynat', 'Download video': 'Videoyu indir', 'Make your own': 'Sen de yap', 'Send it': 'Gönder', Change: 'Değiştir', 'opening': 'açılıyor', 'getting ready to play': 'hazırlanıyor', 'casting type': 'harfler dökülüyor', 'setting the first picture': 'ilk resim diziliyor',
-  'fetching the engine, only slow the first time': 'motor yükleniyor, sadece ilk seferinde yavaş' };
-let lang = 'en';
-const say = s => lang === 'tr' && TR[s] || s;
+const TR = { Pause: 'Durdur', Play: 'Oynat', 'Download video': 'Videoyu indir', 'Make your own': 'Sen de yap', 'opening': 'açılıyor', 'getting ready to play': 'hazırlanıyor', 'casting type': 'harfler dökülüyor', 'setting the first picture': 'ilk resim diziliyor',
+  'fetching the engine, only slow the first time': 'motor yükleniyor, sadece ilk seferinde yavaş',
+  'This link is too large.': 'Bu link çok büyük.', 'This link is incomplete. Ask for it again, it may have been cut off.': 'Bu link eksik. Yeniden iste, yarıda kesilmiş olabilir.', 'This link is damaged. Ask for it again, it may have been cut off.': 'Bu link bozulmuş. Yeniden iste, yarıda kesilmiş olabilir.',
+  'This link does not lead to a piece any more. Whoever made it has taken it back.': 'Bu link artık bir yere götürmüyor. Yapan kişi geri almış.', 'This link cannot be opened just now. Try again in a moment.': 'Bu link şu an açılamıyor. Birazdan tekrar dene.', 'There is nothing at this address.': 'Bu adreste bir şey yok.' };
+/* An envelope has a language of its own, and so have its two addresses. A piece without one speaks the language in which this device reads the site (account.js). */
+let lang = (() => { try { return /^\/(gift|hediye)\//.test(location.pathname) ? document.documentElement.lang : localStorage.getItem('asciiflora.lang'); } catch { return 'en'; } })() === 'tr' ? 'tr' : 'en';
+const say = s => lang === 'tr' && TR[s] || s, editor = () => lang === 'tr' ? '../cicek-editoru/' : '../editor/';
+const LABELS = ['remix', 'play', 'get', 'step'].map(id => [$(id), $(id).textContent]), speak = () => { document.documentElement.lang = lang; for (const [e, s] of LABELS) e.textContent = say(s); $('remix').href = editor(); };
+speak();
 
-const fail = why => { wrap?.remove(); $('boot').hidden = true; $('note').textContent = why; $('note').hidden = false; $('state').textContent = ''; $('play').hidden = $('get').hidden = true; $('foot').hidden = given; if (present && card) { card.box.classList.add('bare'); card.rise(); } };      // the note arrives, even where the flower cannot be drawn
+const fail = why => { wrap?.remove(); $('boot').hidden = true; $('note').textContent = say(why); $('note').hidden = false; $('state').textContent = ''; $('play').hidden = $('get').hidden = true; $('foot').hidden = given; if (present && card) { card.box.classList.add('bare'); card.rise(); } };      // the note arrives, even where the flower cannot be drawn
 /** The picture, as large as the stage allows. Where there is room the note stands beside it. Otherwise it comes up from below and pushes the picture away, but only what has to stay in sight (low): a stem may end behind the note. */
 const fit = () => {
   if (!S) return;
@@ -29,7 +35,9 @@ let till = 0, going = false;
 const go = () => { fit(); going = performance.now() < till; if (going) requestAnimationFrame(go); };
 const follow = () => { $('stage').classList.add('glide'); till = performance.now() + 1100; if (!going) go(); };
 addEventListener('resize', () => { $('stage').classList.remove('glide'); fit(); });
-addEventListener('hashchange', () => location.reload());
+let writes = () => {}; const same = new Set();                          // for whoever made it: shows the envelope or puts it away, and the addresses that are this same flower, only with another name on its envelope
+addEventListener('popstate', () => writes());
+addEventListener('hashchange', () => { if (!same.has(location.hash)) location.reload(); });
 
 /** How far down the picture reaches what has to stay in sight, 0..1: flower heads, figures, a moon, the lines of text. Not the stems, and not what the weather brings. */
 const SCENERY = ['petals', 'motes', 'feathers', 'snow', 'rain', 'fireflies', 'stars', 'water'];
@@ -47,31 +55,24 @@ const paper = ({ rgba, w, h }) => {
 let open = false, player = null;
 try {
   const brief = /^\/p\/([^/]+)/.exec(location.pathname);
-  if (!brief && location.hash.length < 2) { location.replace('../editor/'); throw new Error('No piece in this link.'); }
+  if (!brief && location.hash.length < 2) { location.replace(editor()); throw new Error('No piece in this link.'); }
   if (brief) {
     const r = await fetch(`/api/p/${brief[1]}`), answer = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(answer.error || 'This link cannot be opened just now. Try again in a moment.');
     S = answer.piece;
   } else S = await unpack(location.hash);
-  given = !!S.gift; present = gift(S); lang = S.gift?.lang === 'tr' ? 'tr' : 'en'; delete S.gift;
-  const look = D.looks[S.look?.name] || D.looks.nocturne, ground = hex(S.look?.ground) || look.ground, says = SAYS[lang], { seconds, cadence } = info(S);
-  const light = [1, 3, 5].reduce((n, i) => n + parseInt(ground.slice(i, i + 2), 16), 0) > 380;
-  document.body.style.setProperty('--ground', ground);
-  document.body.style.setProperty('--text', light ? '#1f1f21' : '#e9e6de');
+  const written = gift(S), mine = !!S.gift && !brief && isMine(location.hash), preview = mine && history.state?.step === 'look';
+  given = !!S.gift; present = mine && !preview ? null : written; if (S.gift) lang = S.gift.lang === 'tr' ? 'tr' : 'en'; delete S.gift;
+  const ink = inks(S, D.looks), says = SAYS[lang], { seconds, cadence } = info(S);
+  document.body.style.setProperty('--ground', ink.ground);
+  document.body.style.setProperty('--text', ink.text);
   $('title').textContent = String(S.piece?.title || 'Untitled').slice(0, 60);
   document.title = `${present ? says.name(present.to) : $('title').textContent} · asciiflora`;
-  document.documentElement.lang = lang;
-  for (const id of ['remix', 'send', 'change', 'play', 'get', 'step']) $(id).textContent = say($(id).textContent);
-  const mine = given && !brief && sessionStorage.getItem('made') === location.hash;         // whoever just made it goes on to send it
-  if (mine) {
-    $('tell').textContent = says.sees(present?.to); $('tell').hidden = $('own').hidden = false;
-    $('change').onclick = () => { history.length > 1 ? history.back() : location.assign(lang === 'tr' ? '../tr/' : '../'); };      // the form keeps the words
-  }
+  speak();
   if (given) { $('title').className = 'unseen'; $('stage').append($('title'), $('state'), $('play')); }
-  else { $('remix').href = '../editor/#' + await pack(S); $('foot').hidden = false; }
+  else { $('remix').href += '#' + await pack(S); $('foot').hidden = false; }
   if (present) {
-    const m = S.look?.materials || {}, stops = k => m[k] || look.materials[k] || m.default || look.materials.default, tint = (k, i) => hex(stops(k).at(i));
-    wrap = envelope(present, $('stage'), { paper: tint('petal', light ? 0 : -1) || 'currentColor', seal: tint('petal_alt', light ? 0 : -1) || '#8a2f24', text: light ? '#1f1f21' : '#e9e6de' });
+    wrap = envelope(present, $('stage'), ink);
     wrap.opened.then(() => { open = true; player?.onTime(player.t); });
   }
 
@@ -140,7 +141,7 @@ try {
   if (given) {
     // the end: the last drawing stays, once more in full size. It stands for a moment, then the note comes up
     const to = called(present?.from || '');
-    card = letter(present, $('stage'), { lang, moved: follow, answer: mine ? null : `${lang === 'tr' ? '../tr/' : '../'}${to && `#to=${encodeURIComponent(to)}`}`, more: [[says.again, () => { card.sink(); play(); }], ...(mine ? [] : [[says.keep, download]])] });
+    card = letter(present, $('stage'), { lang, moved: follow, answer: mine ? null : `${lang === 'tr' ? '../tr/' : '../'}${to && `#to=${encodeURIComponent(to)}`}`, more: [[says.again, () => { card.sink(); play(); }], ...(preview ? [] : [[says.keep, download]])] });
     fit();
     player.onEnd = () => {
       const now = turn;
@@ -163,17 +164,23 @@ try {
     };
   }
 
-  // The one filled button of whoever made it. A phone shows its own list of people and apps at once, the other ways wait behind it.
-  $('send').onclick = () => {
-    const box = document.createElement('dialog'), phone = touch && navigator.share, url = location.href, done = document.createElement('p'), b = (cls, words, act) => { const e = document.createElement('button'); e.className = cls; e.textContent = words; e.onclick = () => act(e); return e; };
-    const send = () => navigator.share({ url }).then(() => box.close(), () => {}), copy = async e => { try { await navigator.clipboard.writeText(url); e.textContent = done.textContent = says.copied; setTimeout(() => { e.textContent = says.copy; done.textContent = ''; }, 5000); } catch { done.className = 'hint'; done.textContent = says.byHand; } };
-    const way = (button, words) => { const p = document.createElement('p'), row = document.createElement('div'); p.textContent = words; row.className = 'way'; row.append(button, p); return row; }, title = document.createElement('h2');
-    const video = b('b', say('Download video'), download);
-    if (making && !film) watch(video);
-    title.textContent = say('Send it'); done.className = 'unseen'; done.setAttribute('role', 'status'); box.className = 'post'; box.lang = lang; box.setAttribute('aria-label', title.textContent);
-    box.append(title, phone ? b('b main', says.share, send) : b('b main', says.copy, copy), done, way(b('b', says.code, () => showQR(box, url, { line: present ? says.name(present.to) : '', lang, file: filename(S) })), says.print), way(video, says.film), b('b', says.shut, () => box.close()));
-    box.onclick = e => { if (e.target === box) box.close(); }; box.onclose = () => box.remove();
-    document.body.append(box); box.showModal();
-    if (phone) send();
-  };
+  // Whoever made it. First the flower, with one filled button. That one leads to the envelope: a name and a note, or neither, and the link goes out.
+  const video = () => { const b = button('b', says.video, download); if (making && !film) watch(b); return b; }, out = (url, to) => post({ url, to, lang, file: filename(S), video });
+  if (preview) {
+    $('tell').textContent = says.sees(written?.to); $('tell').hidden = $('own').hidden = false;
+    $('own').append(button('b main', says.send, () => out(location.href, written?.to ?? null)), button('b', says.change, () => { history.replaceState({ step: 'write' }, ''); location.reload(); }));
+  } else if (mine) {
+    const address = async g => { const p = { ...S, gift: g }, url = new URL(`../${doorOf(p)}/`, location.href); url.hash = await pack(p); return url.href; };
+    const go = (step, url) => { const { hash } = new URL(url); made(hash); same.add(hash); history.replaceState({ step }, '', url); };
+    let table = null;
+    writes = () => {
+      const on = history.state?.step === 'write';
+      if (on) table ||= desk({ start: written || noted(), lang, ink, address, back: () => history.back(), send: (url, g) => { go('write', url); out(url, g?.to ?? null); }, look: url => { go('look', url); location.reload(); } });
+      table?.show(on);
+    };
+    const back = () => { history.length > 1 ? history.back() : location.assign(lang === 'tr' ? '../tr/' : '../'); };      // the form keeps the words
+    const build = document.createElement('a'); build.textContent = says.editor; build.href = editor() + location.hash;
+    same.add(location.hash); $('own').append(button('b main', says.someone, () => { history.pushState({ step: 'write' }, ''); writes(); }), small(button('', says.words, back), build)); $('own').hidden = false;
+    writes();
+  }
 } catch (e) { fail(e.message); }

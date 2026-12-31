@@ -1,16 +1,19 @@
-"""What the website's pages share: the menu and the end, one list each, and the form that turns a sentence into a flower."""
+"""What the website's pages share: the menu and the end, one list each, the two languages, and the form that turns a sentence into a flower."""
 import glob
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
+import tomllib
 import unittest
 
 SITE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "site")
 sys.path.insert(0, SITE)
 import build  # noqa: E402
 
-PAGES = {"en": ["", "me/", "valentines-day/", "examples/three/", "404.html"], "tr": ["tr/", "sevgililer-gunu/"]}
+PAGES = {"en": ["", "me/", "valentines-day/", "video-to-ascii/", "examples/three/", "404.html"], "tr": ["tr/", "sevgililer-gunu/", "ciceklerim/"]}
 
 
 def words(text):
@@ -36,25 +39,59 @@ class Menu(unittest.TestCase):
         tr = build.menu("sevgililer-gunu/", "tr", "../")
         self.assertIn('class="mark" href="../tr/"', tr)
         self.assertIn('href="../valentines-day/" hreflang="en"', tr)
-        self.assertIn('href="../sevgililer-gunu/" aria-current="page"', tr)
+        self.assertIn('href="../sevgililer-gunu/" aria-current="page"', build.foot("sevgililer-gunu/", "tr", "../"))
         self.assertIn('href="tr/" hreflang="tr"', build.menu("", "en", ""))
+        self.assertIn('href="../ciceklerim/"', tr)
+        self.assertIn('href="../cicek-editoru/"', tr)
+        self.assertIn('href="../me/" hreflang="en"', build.menu("ciceklerim/", "tr", "../"))
         self.assertIn('href="/me/"', build.menu("404.html", "en", "/"))
         for lang, pages in PAGES.items():
             for page in pages:
                 self.assertNotIn('href=""', build.menu(page, lang, "") + build.foot(page, lang, ""))
 
+    def test_a_language_is_kept(self):
+        """Pages that are only there in English lead whoever reads the site in Turkish back to the Turkish pages (data-tr, account.js), and the Turkish pages say which ones they are."""
+        for lang, pages in PAGES.items():
+            for page in pages:
+                back = re.findall('data-tr="([^"]*)"', build.menu(page, lang, "/"))
+                self.assertEqual(back, [] if page in build.TWIN else ["/tr/", "/cicek-editoru/", "/ciceklerim/"], page)
+        for page, other in (("editor", "cicek-editoru"), ("cicek-editoru", "editor")):                  # both editors have a bar of their own instead of the menu. Each stays in its language and leads to the other one
+            text = read(os.path.join(SITE, "src", page, "index.html"))
+            self.assertNotIn("data-tr", text)
+            self.assertEqual(re.findall(r'id="tongue" href="([^"]*)"', text), [f"../{other}/"])
+        for part in (build.menu("tr/", "tr", "../"), build.foot("tr/", "tr", "../")):
+            for to, rest in re.findall(r'<a[^>]*? href="([^"]*)"([^>]*)>', part):
+                self.assertEqual('hreflang="en"' in rest, "//" not in to and build.tongue(to.removeprefix("../")) == "en", to)
+
     def test_every_link_leads_somewhere(self):
         for lang in PAGES:
-            for to in re.findall(r'href="([^"]*)"', build.menu("404.html", lang, "/") + build.foot("404.html", lang, "/")):
+            for to in re.findall(r'(?:href|data-tr)="([^"]*)"', build.menu("404.html", lang, "/") + build.foot("404.html", lang, "/") + build.season(lang, "/")):
                 if to != build.SOURCE:
                     page, _, place = to.removeprefix("/").partition("#")
                     text = read(os.path.join(SITE, "src", page, "index.html"))
                     self.assertTrue(not place or f'id="{place}"' in text, to)
 
+    def test_a_day_has_its_place(self):
+        """A page about one day is not in the menu. It is at the end of every page all year, and on both front pages while its time lasts."""
+        for lang, home in (("en", ""), ("tr", "tr/")):
+            self.assertEqual(read(os.path.join(SITE, "src", home, "index.html")).count("<!-- season -->"), 1)
+            for _, _, to in build.SEASON:
+                self.assertNotIn(to[lang][0], build.menu(home, lang, ""))
+                self.assertIn(f'href="{to[lang][0]}"', build.foot(home, lang, ""))
+                self.assertIn(f'href="{to[lang][0]}"', build.season(lang, ""))
+
+    @unittest.skipUnless(shutil.which("node"), "needs node")
+    def test_the_season_begins_and_ends_by_itself(self):
+        script = re.search("<script>(.*?)</script>", build.season("en", ""))[1]
+        days = ["2027-01-14T23:59", "2027-01-15T00:00", "2027-01-31T12:00", "2027-02-01T12:00", "2028-02-14T23:59", "2028-02-15T00:00", "2027-12-31T23:59"]
+        run = f"""for (const now of {json.dumps(days)}) {{ const line = {{}}, D = Date; new Function('Date', 'document', {json.dumps(script)})(class extends D {{ constructor() {{ super(now); }} }}, {{ currentScript: {{ previousElementSibling: line }} }}); console.log(!line.hidden); }}"""
+        said = subprocess.run(["node", "-e", run], capture_output=True, text=True, check=True).stdout.split()
+        self.assertEqual(said, ["false", "true", "true", "true", "true", "false", "false"])
+
     def test_no_page_writes_its_own(self):
         for path in [*glob.glob(os.path.join(SITE, "src", "**", "*.html"), recursive=True), os.path.join(SITE, "example.html")]:
             text = read(path)
-            self.assertNotIn("<nav", text, path)
+            self.assertNotRegex(text, '<nav(?![^>]* id="tabs")', path)                             # those are the five parts of the editor on a phone
             self.assertEqual("<!-- nav -->" in text, "<!-- foot -->" in text, path)                 # whoever has a menu has an end
 
 
@@ -65,25 +102,46 @@ class Form(unittest.TestCase):
         found = [os.path.relpath(os.path.dirname(p), os.path.join(SITE, "src")) for p in glob.glob(os.path.join(SITE, "src", "**", "index.html"), recursive=True) if 'id="sentence"' in read(p)]
         self.assertEqual({p.replace(".", "") for p in found}, set(self.pages))
 
-    def test_envelope(self):
-        for page, text in self.pages.items():
-            self.assertEqual(text.count("<!-- wrap -->"), 1, page)
-            lang = re.search(r'<html lang="(\w+)"', text)[1]
-            for field in ("to", "note", "from"):                                    # words.js looks for all of them
-                self.assertEqual(build.wrap(lang).count(f'id="{field}"'), 1)
-                self.assertNotIn(f'id="{field}"', text, page)
-            self.assertNotIn("<details open", build.wrap(lang))                     # the flower first, the envelope for those who want one
+    def test_first_the_flower(self):
+        """A form asks for a sentence and for nothing else that has to be written. The envelope comes when the flower is there (send.js)."""
+        for page, text in {**self.pages, "404": read(os.path.join(SITE, "src", "404.html")), "example": read(os.path.join(SITE, "example.html"))}.items():
+            self.assertEqual(re.findall(r"<(?:input|textarea|select)[^>]*", text), re.findall(r'<input id="sentence"[^>]*', text), page)
+            self.assertEqual(text.count('id="sentence"'), 1, page)
 
     def test_example_is_in_the_petals(self):
         """What the empty field shows is what the flower on the page is made of, and what comes when nobody types anything."""
         for page, text in self.pages.items():
-            shown = re.search(r'id="sentence"[^>]*placeholder="([^"]+)"', text)[1]
-            offers = re.findall(r'data-piece="\{piece:([\w-]+)\}" data-say="([^"]+)"( checked)?', text)
-            if offers:
-                self.assertEqual([say for _, say, first in offers if first], [shown], page)
-            for name, say in [o[:2] for o in offers] or [(re.search(r"\{piece:([\w-]+)\}", text)[1], shown)]:
-                piece = json.loads(read(os.path.join(SITE, "pieces", name + ".json")))
-                self.assertEqual(piece["glyphs"]["materials"]["petal"], f"text:{say} ", f"{page} {name}")
+            shown, first = re.search(r'id="sentence"[^>]*placeholder="([^"]+)"', text)[1], (self.offers(text) or re.findall(r"\{piece:([\w-]+)\}", text))[0]
+            self.assertEqual(json.loads(read(os.path.join(SITE, "pieces", first + ".json")))["glyphs"]["materials"]["petal"], f"text:{shown} ", page)
+            self.assertRegex(text, rf'<video [^>]*src="(\.\./)?clips/{first}\.mp4"')
+
+    def test_the_page_of_an_example(self):
+        """Its field shows what the petals say. Where they say nothing yet, it shows what they could say."""
+        for name in build.ORDER:
+            with open(os.path.join(SITE, "..", "examples", name, "piece.toml"), "rb") as f:
+                piece = tomllib.load(f)
+            letters = [piece.get("glyphs", {}).get("materials", {}), *(a.get("glyphs", {}) for a in piece["actor"])]
+            written = {x["petal"].removeprefix("text:").strip(" .") for x in letters if x.get("petal", "").startswith("text:")}
+            self.assertTrue(build.ABOUT[name][3] and written <= {build.ABOUT[name][3]}, name)
+
+    def offers(self, text):
+        return "".join(re.findall(r"<!-- kinds ([\w -]+) -->", text)).split()
+
+    def test_choice(self):
+        """Every form that sends a gift asks the same question, and everything it offers is there: the piece, its film, the small film."""
+        en, tr = ({page: [build.KINDS[lang][1][n][0] for n in self.offers(self.pages[page])] for page in pages} for lang, pages in (("en", ["digital-bouquet", "valentines-day"]), ("tr", ["tr", "sevgililer-gunu"])))
+        self.assertEqual(en["valentines-day"], tr["sevgililer-gunu"])
+        self.assertEqual(en["digital-bouquet"], tr["tr"][1:])                       # the Turkish front page is the gift page too. Its first is the tulip that is already there
+        self.assertLessEqual(set(en["valentines-day"]), set(en["digital-bouquet"]))
+        for lang, (_, all_) in build.KINDS.items():
+            self.assertLessEqual({n for p in self.pages.values() if f'<html lang="{lang}">' in p for n in self.offers(p)}, set(all_))
+            for name, (small, *_) in all_.items():
+                for file in (f"pieces/{name}.json", f"src/clips/{name}.mp4", f"src/clips/{small}-small.mp4", f"src/clips/{small}-small.webp"):
+                    self.assertTrue(os.path.exists(os.path.join(SITE, file)), file)
+            first, *rest = re.findall("<input[^>]*>", build.kinds(lang, list(all_)))
+            self.assertIn(" checked", first)
+            self.assertNotIn(" checked", "".join(rest))
+            self.assertNotRegex(build.kinds(lang, list(all_), later=True), r'<video[^>]* (src|poster)="')         # closed: nothing is fetched before somebody opens it
 
 
 if __name__ == "__main__":

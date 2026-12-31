@@ -22,7 +22,8 @@ The recipe then has to use the full settings ("type", "species") instead of the 
 ## For people
 
 - [Editor](https://asciiflora.com/editor/): place things on the picture, write your own words, set events on a timeline, export
-- [Digital bouquet](https://asciiflora.com/digital-bouquet/): type a sentence, get a bouquet written with it as a link
+- [Çiçek editörü](https://asciiflora.com/cicek-editoru/): the same editor in Turkish
+- [Digital bouquet](https://asciiflora.com/digital-bouquet/): type a sentence, choose a bouquet, a heartbeat that becomes a rose, two tulips, a queen of hearts or the moon, and get it written with that sentence, as a link
 - [Valentine's Day](https://asciiflora.com/valentines-day/): a flower in an envelope with a name, with a note at the end and a QR code to print
 - [Sevgililer Günü](https://asciiflora.com/sevgililer-gunu/): 14 Şubat için aynısı, Türkçe
 - [Türkçe](https://asciiflora.com/tr/): kendi cümlenden çiçek yap, link ya da video olarak gönder

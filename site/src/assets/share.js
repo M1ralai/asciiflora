@@ -1,6 +1,14 @@
 // A piece travels inside its link: JSON -> deflate -> base64url, after the #. That part of an address is never sent to a server.
 const MAX = 64 * 1024;                                       // a link that unpacks to more than this is not one of ours
 
+/** The title a sentence gives a piece. */
+export const titled = words => words.length > 40 ? words.slice(0, 40).replace(/\s\S*$/, '') + ' …' : words;
+
+/** The links this tab has made itself. Whoever opens one of them here has not received it but is about to send it (view.js). */
+const own = () => { try { return (sessionStorage.getItem('made') || '').split('\n'); } catch { return []; } };
+export const isMine = hash => own().includes(hash);
+export const made = hash => { try { sessionStorage.setItem('made', [...own().filter(h => h !== hash), hash].slice(-20).join('\n')); } catch { /* only the button for sending is missing then */ } };
+
 async function through(stream, bytes, limit = Infinity) {
   const reader = new Blob([bytes]).stream().pipeThrough(stream).getReader(), parts = [];
   let size = 0;

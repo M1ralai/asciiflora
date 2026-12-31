@@ -5,6 +5,9 @@
 <title>ASCII flower video editor · asciiflora</title>
 <meta name="description" content="Place flowers, choose colours and words, and share the result as a link or a video. Everything is drawn in your browser.">
 <link rel="canonical" href="https://asciiflora.com/editor/">
+<link rel="alternate" hreflang="en" href="https://asciiflora.com/editor/">
+<link rel="alternate" hreflang="tr" href="https://asciiflora.com/cicek-editoru/">
+<link rel="alternate" hreflang="x-default" href="https://asciiflora.com/editor/">
 <meta property="og:title" content="asciiflora editor: make a flower video out of letters">
 <meta property="og:description" content="Drag flowers around, write the petals in your own words, download an MP4 or share a link. Free, no account needed.">
 <meta property="og:image" content="https://asciiflora.com/media/card.jpg">
@@ -19,33 +22,28 @@
   <button class="b plain" id="undo" title="Undo (Ctrl/Cmd Z)">Undo</button>
   <button class="b plain wide" id="redo" title="Redo (Ctrl/Cmd Shift Z)">Redo</button>
   <span class="gap"></span>
+  <span class="hint kept wide"></span>
   <a class="b plain wide" href="../me/">My pieces</a>
-  <button class="b" id="save">Save</button>
-  <button class="b" id="share">Share</button>
-  <button class="b main" id="download" aria-haspopup="true" aria-expanded="false">Download</button>
-  <div class="menu" id="menu" hidden>
-    <button data-get="mp4">Video<small>MP4, ready to send or post</small></button>
-    <button data-get="png">Picture<small>PNG of the moment on screen</small></button>
-    <button data-get="toml">piece.toml<small>the recipe of this piece, as text</small></button>
-  </div>
+  <button class="b main" id="done">Done</button>
 </header>
 <aside class="side left">
   <h2>Start from</h2><div class="scenes" id="scenes"></div>
   <h2>Add</h2><div class="shelf" id="things"></div>
-  <h2>In this scene</h2><ul class="layers" id="layers"></ul>
-  <p class="hint"><a href="../me/">My pieces and drafts</a></p>
+  <a class="tongue" id="tongue" href="../cicek-editoru/" hreflang="tr" lang="tr">Türkçe</a>
 </aside>
 <main class="mid">
   <div class="stage" id="stage">
     <div class="sheet" id="sheet"><canvas id="canvas"></canvas><svg id="over"></svg></div>
     <div class="boot" id="boot"><span>fetching the engine</span></div>
+    <p class="note tip" id="tip" hidden></p>
     <div class="note" id="note" role="status" hidden></div>
   </div>
-  <div class="time">
+  <div class="time" id="time">
     <div class="transport"><button class="b" id="play">Play</button><output id="clock">0.0 s</output><span class="hint" id="state"></span></div>
     <div class="rows" id="rows"></div>
   </div>
 </main>
 <aside class="side right"><div class="panel" id="panel"></div></aside>
+<nav class="tabs" id="tabs" aria-label="What to change"><button data-to="add">Add</button><button data-to="words">Words</button><button data-to="look">Look</button><button data-to="colour">Colour</button><button data-to="time">Time</button></nav>
 <dialog id="box"></dialog>
 <script type="module" src="../assets/editor.js"></script>
