@@ -178,7 +178,16 @@ function front(scene) {
   const out = []; for (const id of who) if (id >= 0) { let k = from.length - 1; while (from[k] > id) k--; const p = parts[k], j = id - from[k]; out.push([p.pos[3 * j], p.pos[3 * j + 1], p.pos[3 * j + 2], p.nrm[3 * j], p.nrm[3 * j + 1], p.nrm[3 * j + 2], p.tone[j], typeof p.mat === 'number' ? p.mat : p.mat[j]]); }
   return out;
 }
-function ordered(points, levels) { let groups = [points]; for (let k = 0; k < levels; k++) { const ax = k ? k % 2 : 1; groups = groups.flatMap(g => { const s = g.map((p, i) => [p[ax], i, p]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]), m = s.length / 2; return [s.slice(0, m), s.slice(m)]; }); } return groups.flat(); }
+/** Halves them above and below, then left and right, again and again: equal ranks end up in matching corners of both shapes. Value and place go into one number each, because plain numbers are sorted three times as fast as points, and the place keeps equal values in their order */
+function ordered(points, levels) {
+  const n = points.length, f = new Float32Array(1), bits = new Int32Array(f.buffer), P = 1 << 17, keys = [0, 1].map(ax => Float64Array.from(points, p => { f[0] = p[ax]; return P * (bits[0] < 0 ? -(bits[0] & 0x7fffffff) : bits[0]); })), all = new Float64Array(n); let order = Int32Array.from(points, (_, i) => i);
+  for (let k = 0, size = n; k < levels; k++, size /= 2) {
+    const key = keys[k ? k % 2 : 1], next = new Int32Array(n);
+    for (let from = 0; from < n; from += size) { for (let i = 0; i < size; i++) all[from + i] = key[order[from + i]] + i; const part = all.subarray(from, from + size).sort(); for (let i = 0; i < size; i++) next[from + i] = order[from + part[i] - Math.floor(part[i] / P) * P]; }
+    order = next;
+  }
+  return Array.from(order, i => points[i]);
+}
 function pair(first, second, seed) {
   const r = new Generator(seed); if (!first.parts.length || !second.parts.length) return null; const a = front(first), b = front(second); if (!a.length || !b.length) return null;
   const n = min(1 << Math.ceil(Math.log2(max(a.length, b.length, 1024))), 1 << 17), levels = max(2, Math.trunc(Math.log2(n)) - 5);
@@ -274,6 +283,8 @@ export class Piece {
     return { start, end, ease: EASES[how], then: this._actor(kind, own, { ...g, then: later }, group, j, where), seed: [this.piece.seed, g.seed, j] };
   }
   stageOf(a, t) { let n = 0; while (a.change && t >= a.change.end) { a = a.change.then; n++; } return [a, n]; }
+  /** Does something turn into something else at t whose points have no partners yet? Finding them takes a while */
+  unpaired(t) { return this.actors.some(a => { const c = this.stageOf(a, t)[0].change; return c && t > c.start && c.pairs === undefined; }); }
   _show(scene, a, t, palette) {
     [a] = this.stageOf(a, t); const c = a.change && t > a.change.start ? a.change : null; if (!c) { a = this._at(a, t, palette); scene.skin = a.skin; return a.show(scene, t); }
     const ends = [[a, c.start], [c.then, c.end]]; if (c.pairs === undefined) { const before = record(null), drawn = ends.map(([x, when]) => { x = this._at(x, when, palette); const s = this.view(when); s.patch = scene.patch; s.skin = x.skin; x.show(s, when); return s; }); c.pairs = pair(...drawn, c.seed); record(before); }

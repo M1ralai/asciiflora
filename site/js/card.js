@@ -40,11 +40,14 @@ class Card {
       const p = gl.createProgram(); for (const [type, text] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, HEAD + fragment]]) { const s = gl.createShader(type); gl.shaderSource(s, text); gl.compileShader(s); gl.attachShader(p, s); gl.deleteShader(s); }
       gl.linkProgram(p); this.programs.set(key, made = { p, seen: ++this.asked }); if (this.programs.size > 1000) for (const [k, x] of [...this.programs].sort((a, b) => a[1].seen - b[1].seen).slice(0, 300)) if (!x.stays) { gl.deleteProgram(x.p); this.programs.delete(k); }
     }
-    if (soon && this.beside && !gl.getProgramParameter(made.p, this.beside.COMPLETION_STATUS_KHR)) return null;
+    if (soon && this.beside && !gl.getProgramParameter(made.p, this.beside.COMPLETION_STATUS_KHR)) { this.late.push(made.p); return null; }
     const { p } = made, at = {}; if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('graphics card: ' + (gl.getAttachedShaders(p) || []).map(s => gl.getShaderInfoLog(s)).join(' ') + gl.getProgramInfoLog(p));
     for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) - 1; i >= 0; i--) { const u = gl.getActiveUniform(p, i), n = u.name.replace('[0]', ''); at[n] = { type: u.type, many: u.size > 1, where: gl.getUniformLocation(p, u.name) }; }
     made.at = at; return made;
   }
+  /** The programs that were missing since somebody emptied this list, and whether one of such a list is still being translated */
+  late = [];
+  busy(list = this.late) { return list.some(p => !this.gl.getProgramParameter(p, this.beside.COMPLETION_STATUS_KHR)); }
   /** Where the next drawing goes: a texture, several at once, or null for the canvas itself. */
   aim(to, depth = null) {
     const { gl } = this; if (!to) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight); return; }

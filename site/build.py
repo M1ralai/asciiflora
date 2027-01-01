@@ -587,6 +587,7 @@ def build():
     shutil.rmtree(DIST, ignore_errors=True)
     shutil.copytree(os.path.join(HERE, "src"), DIST, ignore=shutil.ignore_patterns(".DS_Store"))
     shutil.copytree(os.path.join(HERE, "fonts"), os.path.join(DIST, "fonts"))
+    letters()
     os.makedirs(os.path.join(DIST, "media"))
     open(os.path.join(DIST, ".nojekyll"), "w").close()
 
@@ -651,29 +652,97 @@ def build():
     sys.path.insert(0, os.path.join(HERE, "js"))
     import compile as compiler
     compiler.build(os.path.join(DIST, "assets", "engine"))                                          # the engine as JavaScript: the website runs no Python
+    early()
     stamp()
     size = sum(os.path.getsize(p) for p in glob.glob(os.path.join(DIST, "**"), recursive=True) if os.path.isfile(p))
     print(f"site/dist: {size / 1e6:.1f} MB")
 
 
-def stamp():
-    """Put the content of the site into its addresses, so that no browser mixes a new page with files it kept from the last one."""
-    files = lambda *kinds: sorted(p for k in kinds for p in glob.glob(os.path.join(DIST, "**", "*." + k), recursive=True))
-    all_ = hashlib.sha256()
-    for path in files("html", "js", "css", "zip", "webp", "mp4", "jpg"):
-        with open(path, "rb") as f:
-            all_.update(f.read())
-    version = all_.hexdigest()[:10]
-    for path in files("html", "js"):
+def letters():
+    """The two typewriter fonts hold 3300 characters each, most of what a page weighs. Nearly everybody reads and writes with the 400 that COMMON in site/js/font.js lists. They get files of their own, and the
+    style sheet says which file has what: a browser fetches the whole font only where a text goes beyond them."""
+    import cut
+    with open(os.path.join(HERE, "js", "font.js"), encoding="utf-8") as f:
+        common = re.compile(re.search(r"COMMON = /\^(\[.+?\])\*\$/", f.read())[1])
+    sheet = os.path.join(DIST, "assets", "app.css")
+    with open(sheet, encoding="utf-8") as f:
+        css = f.read()
+    for name in ("DejaVuSansMono", "DejaVuSansMono-Bold"):
+        with open(os.path.join(HERE, "fonts", name + ".ttf"), "rb") as f:
+            whole = f.read()
+        few = [c for c in cut.characters(whole) if common.match(chr(c))]
+        with open(os.path.join(DIST, "fonts", name + "-latin.ttf"), "wb") as f:
+            f.write(cut.cut(whole, few))
+        rule = re.search(rf"@font-face {{[^}}]*/{name}\.ttf[^}}]*}}", css)[0]
+        rest = [c for c in cut.characters(whole) if c not in few and not 0xFE00 <= c <= 0xFE0F]                # the last ones only say how the character before them is meant
+        css = css.replace(rule, "\n".join((rule.replace(" }", f"; unicode-range: {cut.ranges(rest, 64)} }}"), rule.replace(".ttf", "-latin.ttf").replace(" }", f"; unicode-range: {cut.ranges(few)} }}"))))     # where both have a character, the later rule wins
+    with open(sheet, "w", encoding="utf-8") as f:
+        f.write(css)
+
+
+def early():
+    """A page names a script, that one names others, and the thread of the engine still others. Found one after the other they are up to six ways to the server and back. So every page says at once what it is going to
+    need, in this order: its own scripts, the letters it is set in, the engine."""
+    def behind(now, how):                                             # the scripts behind these, near ones first
+        found = []
+        while now:
+            asks = []
+            for path in now:
+                with open(path, encoding="utf-8") as f:
+                    asks += [os.path.normpath(os.path.join(os.path.dirname(path), to)) for to in re.findall(how + r"['\"](\./[^'\"]+)['\"]", f.read(), re.M)]
+            now = [p for p in dict.fromkeys(asks) if p not in found]
+            found += now
+        return found
+
+    imports, thread = r"^(?:(?:import|export)\b[^'\"]*?|await import\()", r"new Worker\(new URL\("
+    for path in glob.glob(os.path.join(DIST, "**", "*.html"), recursive=True):
         with open(path, encoding="utf-8") as f:
             text = f.read()
-        text = re.sub(r"(?<!\.com/)\bmedia/[^\"'`\s]+\.(?:webp|mp4|jpg)\b", lambda m: f"{m[0]}?v={version}", text)       # links from other sites keep their address
-        if path.endswith(".html"):
-            text = re.sub(r"\bassets/(?=[\w-]+\.(?:js|css))", f"assets-{version}/", text)
-            text = text.rstrip() + "\n</body>\n</html>\n"                                    # Cloudflare looks for </body> to add its visit counter
+        sheet = re.search(r'<link rel="stylesheet" href="([^"]*)assets/app\.css">\n', text)
+        if not sheet:
+            continue
+        own = [os.path.join(DIST, "assets", n) for n in re.findall(r'<script[^>]* src="[^"]*assets/([\w-]+\.js)"', text)]
+        own += behind(own, imports)
+        picture = ' as="image"' in text                               # a page that begins with a picture draws nothing by itself. Its engine can wait, and its own scripts come after the picture
+        engine = [] if picture else behind(own, thread)
+        engine += behind(engine, imports)
+        fonts = ["InstrumentSerif-Italic"] * bool(re.search(r'<body class="(?:view|editor)"|class="motto"', text)) + ["DejaVuSansMono-latin", "DejaVuSansMono-Bold-latin"]
+        module = lambda p, how="": f'<link rel="modulepreload" href="{sheet[1]}{os.path.relpath(p, DIST).replace(os.sep, "/")}"{how}>\n'
+        low = ' fetchpriority="low"'                                   # Cloudflare turns links without such a word into headers, and those come before all others
+        lines = [*(module(p, low if picture else "") for p in own), *(f'<link rel="preload" href="{sheet[1]}fonts/{n}.ttf" as="font" type="font/ttf" crossorigin>\n' for n in fonts),
+                 *(module(p, low) for p in engine if p not in own)]
         with open(path, "w", encoding="utf-8") as f:
-            f.write(text)
-    os.rename(os.path.join(DIST, "assets"), os.path.join(DIST, f"assets-{version}"))
+            f.write(text.replace(sheet[0], sheet[0] + "".join(lines), 1))
+
+
+def stamp():
+    """Puts what is in the files into their addresses. A browser may then keep them for good (src/_headers) and still never mixes a new page with files from the last one. The engine, the pictures, the films and
+    the fonts have marks of their own: whoever comes back after a word has changed on one page fetches that page and nothing else."""
+    def mark(*folder):
+        sum_ = hashlib.sha256()
+        for path in sorted(glob.glob(os.path.join(DIST, *folder, "**"), recursive=True)):
+            if os.path.isfile(path):
+                with open(path, "rb") as f:
+                    sum_.update(os.path.relpath(path, DIST).encode() + b"\0" + f.read())
+        return sum_.hexdigest()[:10]
+
+    def change(old, new, *kinds):
+        for path in (p for k in kinds for p in glob.glob(os.path.join(DIST, "**", "*." + k), recursive=True)):
+            with open(path, encoding="utf-8") as f:
+                text = f.read()
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(re.sub(old, new, text))
+
+    marks = {k: mark(k) for k in ("media", "clips", "fonts")}
+    change(r"(?<!\.com/)\b(media|clips|fonts)/[^\"'`\s)]+\.(?:webp|mp4|jpg|ttf)\b", lambda m: f"{m[0]}?v={marks[m[1]]}", "html", "js", "css")      # links from other sites keep their address
+    engine = f"engine-{mark('assets', 'engine')}"
+    os.rename(os.path.join(DIST, "assets", "engine"), os.path.join(DIST, engine))
+    change(r"(?<=['\"])\./engine/", f"../{engine}/", "js")
+    change(r"\bassets/engine/", f"{engine}/", "html")
+    assets = f"assets-{mark('assets')}"
+    os.rename(os.path.join(DIST, "assets"), os.path.join(DIST, assets))
+    change(r"\bassets/(?=[\w-]+\.(?:js|css))", f"{assets}/", "html")
+    change(r"\s*\Z", "\n</body>\n</html>\n", "html")                                                # Cloudflare looks for </body> to add its visit counter
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):

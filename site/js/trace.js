@@ -116,6 +116,7 @@ export const recorder = {
 
 // ---------- from the formula to a shader ----------
 const LOOP = 8, WIDE = 1024, REST = 'graphics card: this drawing needs too many ';
+export const LATER = new Error('graphics card: a shader is still being translated');
 const HELP = `ivec2 at_(int i, int w) { return ivec2(i % w, i / w); }
 #define D(i) texelFetch(D_, at_(i, ${WIDE}), 0).r
 float sin_(float x) { return sin(x - 6.283185307179586 * floor(x * .15915494309189535 + .5)); }
@@ -167,7 +168,7 @@ class Writer {
   get(n, idx) { const v = this.known(n.id + '|' + idx.join(',')); return v !== undefined ? v : this.outside(idx, () => this.make(n, idx)); }
   make(n, idx) {
     const key = n.id + '|' + idx.join(','); let v = this.known(key); if (v !== undefined) return v;
-    if (n.baked) { const [t, wide] = n.baked, at = this.spot({ shape: wide ? n.shape.slice(0, -1) : n.shape }, wide ? idx.slice(0, -1) : idx); let k = this.textures.findIndex(x => x.is === t); if (k < 0) k = this.textures.push({ is: t }) - 1; const all = this.once(`b${n.id}|${idx.slice(0, wide ? -1 : undefined)}`, () => this.name('vec3', `texelFetch(T${k}, at_(${at}, 2048), 0).rgb`)); v = wide ? `${all}[${idx.at(-1)}]` : `${all}.r`; } else v = n.data ? this.leaf(n, idx) : this.write(n, idx);
+    if (n.baked) { const [t, wide] = n.baked, at = this.spot({ shape: wide ? n.shape.slice(0, -1) : n.shape }, wide ? idx.slice(0, -1) : idx); let k = this.textures.findIndex(x => x.is === t); if (k < 0) k = this.textures.push({ is: t }) - 1; const all = this.once(`b${n.id}|${idx.slice(0, wide ? -1 : undefined)}`, () => this.name('vec3', `texelFetch(T${k}, at_(${at}, 2048), 0).rgb`)); v = wide ? `${all}[${idx.at(-1)}]` : `${all}.r`; if (n.kind === 'b1') v = `(${v} != 0.)`; } else v = n.data ? this.leaf(n, idx) : this.write(n, idx);      // yes and no come back from a texture as 1 and 0
     this.here.memo.set(key, v); return v;
   }
   write(n, idx) {
@@ -232,7 +233,7 @@ class Writer {
 /** Works out formulas on the card, into textures 2048 wide. */
 export class Press {
   /** soon: do not wait for a new shader. What needs one is left out, and `missing` counts it. */
-  soon = false; missing = 0;
+  soon = false; missing = 0; halted = false;
   constructor(card) { this.card = card; this.pool = []; this.kept = new Map(); this.used = []; this.small = []; this.turns = 0; this.now = 0; }
   /** A texture for n values. Heights go in steps: textures that are drawn into together have to be equally tall, or Metal mixes up their rows. */
   spare(n, kind) {
@@ -243,10 +244,11 @@ export class Press {
   bring(d) { let k = this.kept.get(d); if (!k) { const h = Math.ceil(d.length / 2048), a = new Float32Array(2048 * h); a.set(d); this.kept.set(d, k = { t: this.card.texture(2048, h, 'one', a) }); } k.seen = this.now; return k.t; }
   bake(n) { if (n.baked) return; const wide = n.shape.at(-1) === 3, size = sizeOf(n.shape) / (wide ? 3 : 1), t = this.spare(size, 'full'), s = wide ? n.shape.slice(0, -1) : n.shape; this.work(size, [t], w => { const idx = w.unfold([size], s, [size === 1 ? 0 : 'i_']); return [wide ? `vec4(${[0, 1, 2].map(k => w.num(n, [...idx, k])).join(', ')}, 1)` : `vec4(${w.num(n, idx)}, 0, 0, 1)`]; }); n.baked = [t, wide]; this.baked.push(n); }
   baked = [];
-  /** The numbers of a formula, for the processor. null: this one cannot be done here */
+  /** The numbers of a formula, for the processor. null: this one cannot be done here. With soon, a picture that hangs on numbers whose shader is not there yet stops here (LATER), and halted says so */
   fetch(n) {
-    const { card, soon } = this, wide = n.shape.at(-1) === 3, size = sizeOf(n.shape) / (wide ? 3 : 1); this.soon = false;
-    try { this.bake(n); } catch (e) { if (!e.message.startsWith(REST)) throw e; return null; } finally { this.soon = soon; }
+    const { card, missing } = this, wide = n.shape.at(-1) === 3, size = sizeOf(n.shape) / (wide ? 3 : 1);
+    try { this.bake(n); } catch (e) { if (!e.message.startsWith(REST)) throw e; return null; }
+    if (this.missing > missing) { this.halted = true; throw LATER; }
     const all = card.numbers(n.baked[0], Math.ceil(size / 2048)), o = new BOX[n.kind](sizeOf(n.shape)); if (wide) for (let i = 0, k = 0; i < size; i++, k += 4) { o[3 * i] = all[k]; o[3 * i + 1] = all[k + 1]; o[3 * i + 2] = all[k + 2]; } else for (let i = 0; i < size; i++) o[i] = all[4 * i]; return o;
   }
   work(size, to, make, row = 0) {

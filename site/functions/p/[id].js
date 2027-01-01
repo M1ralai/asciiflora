@@ -11,6 +11,8 @@ export async function onRequest({ request, env, params }) {
   const put = v => ({ element: e => { e.setAttribute('content', v); } });
   let rewriter = new HTMLRewriter().on('title', { element: e => { e.setInnerContent(`${title} · asciiflora`); } }).on('meta[property="og:title"]', put(title));
   if (picture) rewriter = rewriter.on('meta[property="og:image"]', put(picture));
+  // The page would ask for the recipe only when its scripts are here, so it asks at once and view.js takes the answer. The recipe is not written into the page: a messenger that reads all of it must not find the words of a gift
+  rewriter = rewriter.on('link[rel="stylesheet"]', { element: e => { e.before(`<script>var recipe = fetch('/api/p/${params.id}')</script>\n`, { html: true }); } });
   const out = rewriter.transform(page);
   const headers = new Headers(out.headers);
   headers.delete('etag'); headers.set('cache-control', 'no-cache');                     // the piece behind it can change, or be taken back

@@ -3,7 +3,7 @@
 import { NA, arr, binary, broadcast, f32, matmul, np, record, unit } from './nd.js';
 import { PASS, close, open } from './card.js';
 import { LEVELS, Scene, dice, ease, rgb, span } from './core.js';
-import { Press, recorder, trace } from './trace.js';
+import { Press, recorder, trace, LATER } from './trace.js';
 
 const { min, max, floor } = Math, SHADE = 420;
 const PICK = 'ivec2 c_ = ivec2(gl_VertexID & 2047, gl_VertexID >> 11);';
@@ -135,11 +135,11 @@ function brushFor(piece) {
   if (!brush) { brush = new Brush(card, piece); owner = piece; } return brush;
 }
 
-/** Draws the piece at time t, or gives null when soon is set and a shader is still being translated. The picture is on the card afterwards: show(), pixels() or video() fetch it. -> what frame() keeps in stats */
-export function paint(piece, t, stats, soon = false) {
-  t = piece.moment(t); const b = brushFor(piece), here = b.ready(soon), { card, P, G, press } = b, { gl } = card, { W, H, type } = piece, { w, h } = piece.view(t), look = piece.look, f = look.finish, palette = { ...look.materials }, scene = piece.view(t, Quick); scene.patch = [type.cw / 2 / w * 10, type.ch / 2 / w * 10];
-  press.turn(); press.soon = soon; press.missing = here ? 0 : 1; trace.forced = 0; const before = record(null); scene.brush = b; if (here) scene.begin(b, look.light); trace.press = press; record(recorder); try { for (const a of piece.actors) piece._show(scene, a, t, palette); scene.flush(); } finally { record(before); trace.press = null; press.done(); }
-  if (press.missing) return null;
+/** Draws the piece at time t, or gives null when soon is set and a shader is still being translated. The picture is on the card afterwards: show(), pixels() or video() fetch it. only: nothing but to ask for the shaders. -> what frame() keeps in stats */
+export function paint(piece, t, stats, soon = false, only = false) {
+  t = piece.moment(t); const b = brushFor(piece); b.card.late = []; const here = b.ready(soon), { card, P, G, press } = b, { gl } = card, { W, H, type } = piece, { w, h } = piece.view(t), look = piece.look, f = look.finish, palette = { ...look.materials }, scene = piece.view(t, Quick); scene.patch = [type.cw / 2 / w * 10, type.ch / 2 / w * 10];
+  press.turn(); press.soon = soon; press.halted = false; press.missing = here ? 0 : 1; trace.forced = 0; const before = record(null); scene.brush = b; if (here) scene.begin(b, look.light); trace.press = press; record(recorder); try { for (const a of piece.actors) piece._show(scene, a, t, palette); scene.flush(); } catch (e) { if (e !== LATER) throw e; } finally { record(before); trace.press = null; press.done(); }
+  if (press.missing || only) return null;
   const amount = piece._presence(t), late = piece.ending.mode, last = [piece.seconds - piece.ending.seconds, piece.seconds - .1], undo = late === 'undevelop' ? span(t, ...last) : 0, { light } = look, drawn = type.edge === 'drawn';
   card.run(P.light, b.lit, { a: G.a, b: G.b, c: G.c, dark: b.dark, key: scene.key, fill: scene.fill, view: scene.view.data, A: scene.lamp.A, B: scene.lamp.B, C: scene.lamp.C, s: scene.lamp.s, soft: light.softness ?? .1, shadow: light.shadow, ambient: light.ambient, diffuse: light.diffuse, through: light.through, near: scene.distance + 8, zoom: scene.zoom });
   b.blur(b.lit, b.f1, b.r3, 3); b.blur(b.lit, b.f1, b.r10, 10);
@@ -192,25 +192,46 @@ export function video(b) { if (!b.packed) return null; const { W, H } = owner; b
 /** ... or as a compressed picture */
 export function picture(b, how) { const { W, H } = owner, c = b.card.gl.canvas; if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } b.card.run(b.P.show, null, { t: b.out }); return c.convertToBlob(how); }
 
+/** When everything in a piece has arrived */
+const complete = p => { const all = p.actors.map(a => a.arrival?.[1] ?? 0), end = p.seconds - (p.ending.mode === 'none' ? 0 : p.ending.seconds) - .2; return max(0, min(end, max(...all, p.opening.mode === 'develop' ? p.opening.span[1] : 0) + .3)); };
 /** Does the card draw what the processor draws? Asked once, at a moment when everything has arrived: a first picture is often still empty, and two empty ones
-    always agree. Only what the thing itself covers counts, otherwise the paper around it would hide a mistake. -> true, false, or null when there is too little to see */
-function agrees(p) {
-  const all = p.actors.map(a => a.arrival?.[1] ?? 0), end = p.seconds - (p.ending.mode === 'none' ? 0 : p.ending.seconds) - .2, t = max(0, min(end, max(...all, p.opening.mode === 'develop' ? p.opening.span[1] : 0) + .3)), a = {}, b = {}, right = p.frame(t, a), mine = pixels(paint(p, t, b)), { w } = p.view(t); let n = 0, only = 0, far = 0;
-  for (let i = 0; i < a.cover.length; i++) { const on = a.cover[i] > 0, too = b.cover[i] > 0; if (on !== too) only++; if (!on) continue; n++; const x = i % w, k = 4 * (2 * ((i - x) / w) * p.W + 2 * x); far += (Math.abs(right[k] - mine[k]) + Math.abs(right[k + 1] - mine[k + 1]) + Math.abs(right[k + 2] - mine[k + 2])) / 3; }
-  if (n < a.cover.length * .01) return only < a.cover.length * .01 ? null : false; far /= n; const good = far < 8 && only < n * .05; if (!good) console.warn(`the card is ${far.toFixed(1)} off, ${only} of ${n} places differ, at ${t.toFixed(1)} s`); return good;
+    always agree. Only what the thing itself covers counts, otherwise the paper around it would hide a mistake. seen: what the processor has drawn of it. -> true, false, or null when there is too little to see */
+export function agrees(p, seen = null) {
+  if (!seen) { const t = complete(p), a = {}; seen = { t, rgba: p.frame(t, a), cover: a.cover }; }
+  const { t, rgba: right, cover } = seen, b = {}, mine = pixels(paint(p, t, b)), { w } = p.view(t); let n = 0, only = 0, far = 0;
+  for (let i = 0; i < cover.length; i++) {
+    const x = 2 * (i % w), y = 2 * ((i / w) | 0), on = cover[i] > 0, too = b.cover[i] > 0; if (x >= p.W || y >= p.H) continue;      // the last characters of a row or a column may reach over the edge of the picture
+    if (on !== too) only++; if (!on) continue; n++; const k = 4 * (y * p.W + x); far += (Math.abs(right[k] - mine[k]) + Math.abs(right[k + 1] - mine[k + 1]) + Math.abs(right[k + 2] - mine[k + 2])) / 3; }
+  if (n < cover.length * .01) return only < cover.length * .01 ? null : false; far /= n; const good = far < 8 && only < n * .05; if (!good) console.warn(`the card is ${far.toFixed(1)} off, ${only} of ${n} places differ, at ${t.toFixed(1)} s`); return good;
 }
-let sure = false;
+const rest = ms => new Promise(r => setTimeout(r, ms));
+let sure = false, seen = null, took = 0, plan = { left: [] };
+/** Another thread has compared the two on this card */
+export const trust = () => { sure = true; seen = null; };
+/** Asks for the shaders of one later moment of a piece, so that they are there when it comes. A moment that hangs on numbers from the card takes its turn again when it can go on */
+function ahead(piece) {
+  if (plan.piece !== piece) plan = { piece, left: Array.from({ length: 8 }, (_, i) => [(i + .5) / 8 * piece.seconds, []]) };
+  const { card } = brush; if (!plan.left.length || !card.beside) return; const [t, late] = plan.left.shift();
+  if (card.busy(late)) plan.left.push([t, late]); else if (!piece.unpaired(piece.moment(t))) { paint(piece, t, null, true, true); if (press.halted) plan.left.push([t, card.late]); }
+}
 /** One drawing, by the card or by the processor, whichever can. As long as a shader is being translated the processor goes on alone.
-    want: 'rgba', 'yuv' or 'blob'. film: rather wait for the card than mix the two. check: gives a small copy of the piece to compare the two with */
-export async function drawing(piece, t, want, { film = false, how, slow = false, check = () => piece } = {}) {
-  if (!slow && ready()) {
+    want: 'rgba', 'yuv' or 'blob'. film: rather wait for the card than mix the two. check: gives a small copy of the piece to compare the two with. row: one of many drawings of a piece, one after the other.
+    Then the card is asked early for what the later ones need, and it gets as much time for it as the processor would take for the drawing: with water or a full vase that one would only hold things up */
+export async function drawing(piece, t, want, { film = false, row = false, how, slow = false, check = () => piece } = {}) {
+  const mine = !slow && ready();
+  if (mine) {
     try {
-      if (paint(piece, t, null, !film)) {
-        if (!sure) { const good = agrees(check()); if (good === false) throw new Error('it draws something else'); sure = !!good; paint(piece, t); }
-        const b = brush, r = want === 'blob' ? { blob: await picture(b, how) } : want === 'yuv' && b.packed ? { yuv: video(b) } : { rgba: pixels(b) }; if (b.card.lost) throw new Error('it was taken away'); return { ...r, card: true };
+      let there = paint(piece, t, null, !film);
+      if (row) for (let end = performance.now() + took, { late } = brush.card; !there && performance.now() < end;) if (brush.card.busy(late)) { ahead(piece); await rest(2); } else { there = paint(piece, t, null, true); ({ late } = brush.card); }
+      if (there) {
+        if (!sure && !seen) await rest(0);                              // perhaps trust() is waiting at the door
+        if (!sure) { const good = (seen && agrees(seen.piece, seen)) ?? agrees(check()); if (good === false) throw new Error('it draws something else'); sure = !!good; if (sure) seen = null; paint(piece, t); }
+        const b = brush, r = want === 'blob' ? { blob: picture(b, how) } : want === 'yuv' && b.packed ? { yuv: video(b) } : { rgba: pixels(b) }; if (row) ahead(piece); if (r.blob) r.blob = await r.blob; if (b.card.lost) throw new Error('it was taken away'); return { ...r, card: true, sure };
       }
-    } catch (e) { close(e.message); brush = press = grain = null; }
+    } catch (e) { close(e.message); brush = press = grain = seen = null; }
   }
-  const rgba = piece.frame(t); if (want !== 'blob') return { rgba };
+  const a = {}, from = performance.now(), rgba = piece.frame(t, a); took = performance.now() - from;
+  if (mine && !sure && t >= complete(piece)) seen = { piece, t, rgba: rgba.slice(), cover: a.cover.slice() };      // to compare the card with, once it is ready
+  if (want !== 'blob') return { rgba };
   const c = new OffscreenCanvas(piece.W, piece.H); c.getContext('2d').putImageData(new ImageData(rgba, piece.W, piece.H), 0, 0); return { blob: await c.convertToBlob(how) };
 }

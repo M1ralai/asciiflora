@@ -1,7 +1,7 @@
 // A shared piece: read it from the link, let the engine draw it again, play it.
 // Out of a form or in an envelope it is a gift: it plays once and stays open, and the note comes up from below. Every other piece goes round and round, with its buttons underneath.
 // Whoever has just made it sees the flower first. Then the envelope: a name, a note, and the link goes out. history.state says where they are: 'write' on the envelope, 'look' at it as the other person will.
-import D from './data.js';
+import facts from './engine/facts.js';
 import { DRAFT, Engine, Player, info, save, show, filename } from './engine.js';
 import { showQR } from './qr.js';
 import { isMine, made, pack, unpack } from './share.js';
@@ -57,13 +57,13 @@ try {
   const brief = /^\/p\/([^/]+)/.exec(location.pathname);
   if (!brief && location.hash.length < 2) { location.replace(editor()); throw new Error('No piece in this link.'); }
   if (brief) {
-    const r = await fetch(`/api/p/${brief[1]}`), answer = await r.json().catch(() => ({}));
+    const r = await (globalThis.recipe || fetch(`/api/p/${brief[1]}`)), answer = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(answer.error || 'This link cannot be opened just now. Try again in a moment.');
     S = answer.piece;
   } else S = await unpack(location.hash);
   const written = gift(S), mine = !!S.gift && !brief && isMine(location.hash), preview = mine && history.state?.step === 'look';
   given = !!S.gift; present = mine && !preview ? null : written; if (S.gift) lang = S.gift.lang === 'tr' ? 'tr' : 'en'; delete S.gift;
-  const ink = inks(S, D.looks), says = SAYS[lang], { seconds, cadence } = info(S);
+  const ink = inks(S, facts.looks), says = SAYS[lang], { seconds, cadence } = info(S);
   document.body.style.setProperty('--ground', ink.ground);
   document.body.style.setProperty('--text', ink.text);
   $('title').textContent = String(S.piece?.title || 'Untitled').slice(0, 60);
@@ -77,7 +77,7 @@ try {
   }
 
   // A gift ends before its letters dissolve. A video of it still has that ending, and so do pieces that go round.
-  const end = Object.fromEntries(['mode', 'seconds'].map(k => [k, S.ending?.[k] ?? D.sections.ending[k].default])), until = given ? Math.max(seconds / 2, end.mode === 'cut' ? seconds - .05 : seconds - end.seconds) : 0;
+  const end = Object.fromEntries(['mode', 'seconds'].map(k => [k, S.ending?.[k] ?? facts.sections.ending[k]])), until = given ? Math.max(seconds / 2, end.mode === 'cut' ? seconds - .05 : seconds - end.seconds) : 0;
   fit();
 
   // While the engine loads: the name of the piece. Then its finished picture. Then, once enough is drawn to run without stopping, the piece.

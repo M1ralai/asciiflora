@@ -53,6 +53,13 @@ if (location.hash.startsWith('#to=')) {
 again();
 addEventListener('pageshow', e => e.persisted && setTimeout(again));   // Safari empties such fields when somebody comes back, right after this event
 form.onsubmit = e => { e.preventDefault(); make(); };
+/** The engine comes while the sentence is being written, so that the flower need not wait for it. The page it opens on names everything it needs at its top (early() in site/build.py). */
+let ahead = async () => {
+  ahead = () => {}; if (navigator.connection?.saveData) return;
+  const door = at(turkish ? 'cicek/' : 'v/');
+  try { for (const [, to] of (await (await fetch(door)).text()).matchAll(/<link rel="(?:module)?preload" href="([^"]+)"/g)) fetch(new URL(to, door), { priority: 'low' }).catch(() => {}); } catch { /* then it comes with the flower */ }
+};
+for (const sign of ['focusin', 'change']) form.addEventListener(sign, () => ahead());      // writing in the field, or choosing another flower: in Safari a tap on a choice gives it no focus
 for (const a of document.querySelectorAll('.doors a:is([href*="editor/"], [href*="cicek-editoru/"])')) a.addEventListener('click', e => { if ((text.value.trim() || kinds[0]?.checked === false) && !e.metaKey && !e.ctrlKey && !e.shiftKey) { e.preventDefault(); make('edit'); } });   // what is already written or chosen comes along
 if (form.dataset.early) make();                                        // the button was pressed before this script had arrived
 if (calm) for (const v of document.querySelectorAll('video')) { v.removeAttribute('autoplay'); v.pause(); if (v.closest('.kinds, .hero')) v.load(); else v.controls = true; }

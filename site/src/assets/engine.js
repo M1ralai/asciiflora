@@ -4,13 +4,19 @@ import { record } from './mp4.js';
 
 export const DRAFT = 540;
 
+/** What the engine needs is on its way since the page began (early() in site/build.py). Safari fetches once more whatever a thread asks for while it is still coming, so the first thread waits until it is here. */
+const arrived = () => {
+  const links = document.createElement('link').relList.supports('modulepreload') ? [...document.querySelectorAll('link[rel=modulepreload], link[rel=preload][as=font]')].filter(l => !performance.getEntriesByName(l.href).length) : [];
+  return Promise.race([Promise.all(links.map(l => new Promise(ok => { l.onload = l.onerror = ok; }))), new Promise(ok => setTimeout(ok, 3000))]);
+};
+
 export class Engine {
   constructor({ step, broken } = {}) {
     this.workers = []; this.queue = []; this.waiting = new Map(); this.id = 0;
     this.step = step || (() => {}); this.broken = broken || (() => {});
     const memory = navigator.deviceMemory || 4, phone = matchMedia('(pointer: coarse)').matches;
     this.most = Math.max(1, Math.min(phone || memory < 4 ? 2 : 4, (navigator.hardwareConcurrency || 2) - 1));
-    this.hire();
+    arrived().then(() => { this.hire(); if (this.many) this.more(); });
   }
 
   hire() {
@@ -22,12 +28,14 @@ export class Engine {
       if (data.step) { if (first) this.step(data.step); return; }
       if (data.ready) { me.ready = true; if (first) this.step(null); return this.next(); }
       if (data.broken) return this.lose(me, first, data.broken);
+      if (data.sure && !this.sure) { this.sure = true; for (const x of this.workers) if (x !== me) x.w.postMessage({ kind: 'sure' }); }      // the card draws what the processor draws. Compared once, that holds for every thread
       const { resolve, reject } = me.job;
       me.job = null;
       data.error ? reject(new Error(data.error)) : resolve(data);
       this.next();
     };
     w.onerror = e => this.lose(me, first, e.message || 'the engine could not be loaded');
+    if (this.sure) w.postMessage({ kind: 'sure' });
     this.workers.push(me);
   }
 
@@ -38,7 +46,7 @@ export class Engine {
     if (first || !this.workers.length) this.broken(why);
   }
 
-  more() { while (this.workers.length && this.workers.length < this.most) this.hire(); }
+  more() { this.many = true; while (this.workers.length && this.workers.length < this.most) this.hire(); }
 
   /** urgent jobs go to the front. signal: an AbortSignal, waiting jobs are dropped when it fires. */
   run(job, { urgent = false, signal } = {}) {

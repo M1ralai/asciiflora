@@ -1,11 +1,12 @@
 // Sets pictures in type on its own thread. With a graphics card one thread does a whole film. Without one the page starts a thread for every core, and
 // each of them sets its own pictures without knowing of the others. The page hands over the pictures, nothing leaves the device.
-import { addFont, fileOf } from './engine/font.js';
+import { fetchFont } from './engine/font.js';
 import { Ascii, measure } from './ascii.js';
 import { Gpu, ready } from './ascii-gpu.js';
 import { record } from './mp4.js';
 
-const font = (async r => { const f = await fetch(new URL(`../fonts/${fileOf(r)}.ttf`, import.meta.url)); if (!f.ok) throw new Error('The letters could not be loaded. Reload the page to try again.'); addFont(fileOf(r), await f.arrayBuffer()); })('mono-bold');
+const font = text => fetchFont('mono-bold', new URL('../', import.meta.url), text).catch(() => { throw new Error('The letters could not be loaded. Reload the page to try again.'); });
+font().catch(() => {});
 let film = null, kept = {};
 const plain = e => String(e?.message || e), card = !/slow/.test(self.name) && ready();
 postMessage({ card });
@@ -16,7 +17,7 @@ onmessage = async ({ data: q }) => {
   if (q.kind === 'stop') { film?.stop.abort(); film = null; return; }
   if (q.kind === 'frame') { film?.id === q.id && film.waiting.get(q.k)?.(q.data); return; }
   try {
-    await font;
+    await font(q.look?.set);
     if (q.kind === 'measure') return postMessage({ id: q.id, measured: measure(q.frames, q.w, q.h) });
     if (q.kind === 'still') { const s = setter(q.look, q.measured), rgba = card ? s.still(q.data) : s.frame(q.data, q.last); return postMessage({ id: q.id, rgba }, [rgba.buffer]); }
     if (q.kind === 'film') {
