@@ -25,7 +25,7 @@ async function make(where) {
   if (turkish || where !== 'edit') piece.gift = { to: '', note: '', from: '', lang: turkish ? 'tr' : 'en' };       // a flower to send ends open, with or without an envelope (view.js)
   const code = '#' + await pack(piece);
   made(code); keep();                                                 // whoever comes back to correct a word finds the sentence again
-  location.href = at(`${where !== 'edit' ? turkish ? 'cicek' : 'v' : turkish ? 'cicek-editoru' : 'editor'}/${code}`);
+  location.href = at(`${where !== 'edit' ? turkish ? 'cicek' : 'v' : turkish ? 'tr/cicek-editoru' : 'editor'}/${code}`);
 }
 // The tall film shows what is chosen. It is fetched when it comes into sight: on phones it stands below the form, and most people never scroll there
 let seen = false, ready = false;                                       // films wait until the page is there: what is seen first is a picture

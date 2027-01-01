@@ -16,7 +16,7 @@ const TR = { Pause: 'Durdur', Play: 'Oynat', 'Download video': 'Videoyu indir', 
   'This link does not lead to a piece any more. Whoever made it has taken it back.': 'Bu link artık bir yere götürmüyor. Yapan kişi geri almış.', 'This link cannot be opened just now. Try again in a moment.': 'Bu link şu an açılamıyor. Birazdan tekrar dene.', 'There is nothing at this address.': 'Bu adreste bir şey yok.' };
 /* An envelope has a language of its own, and so have its two addresses and the one of a Turkish flower. A piece without one speaks the language in which this device reads the site (account.js). */
 let lang = (() => { try { return /^\/(gift|hediye|cicek)\//.test(location.pathname) ? document.documentElement.lang : localStorage.getItem('asciiflora.lang'); } catch { return 'en'; } })() === 'tr' ? 'tr' : 'en';
-const say = s => lang === 'tr' && TR[s] || s, editor = () => lang === 'tr' ? '../cicek-editoru/' : '../editor/';
+const say = s => lang === 'tr' && TR[s] || s, editor = () => lang === 'tr' ? '../tr/cicek-editoru/' : '../editor/';
 const LABELS = ['remix', 'play', 'get', 'step'].map(id => [$(id), $(id).textContent]), speak = () => { document.documentElement.lang = lang; for (const [e, s] of LABELS) e.textContent = say(s); $('remix').href = editor(); };
 speak();
 

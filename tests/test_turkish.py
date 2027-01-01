@@ -35,12 +35,12 @@ def sentences(text, before=""):
 @unittest.skipUnless(shutil.which("node"), "needs node")
 class Turkish(unittest.TestCase):
     def test_both_languages_are_one_page(self):
-        pairs = [(f"src/{one}/index.html", f"src/{other}/index.html") for one, other in (("me", "ciceklerim"), ("editor", "cicek-editoru"), ("video-to-ascii", "videodan-ascii"), ("ascii-flowers", "ascii-cicekler"), ("mcp", "yapay-zeka"), ("privacy", "gizlilik"))]
-        for one, other in (*pairs, ("example.html", "ornek.html"), ("src/404.html", "src/404-tr.html")):
+        pairs = [(f"src/{one}/index.html", f"src/{other}/index.html") for one, other in (("me", "tr/ciceklerim"), ("editor", "tr/cicek-editoru"), ("video-to-ascii", "tr/videodan-ascii"), ("ascii-flowers", "tr/ascii-cicekler"), ("mcp", "tr/yapay-zeka"), ("privacy", "tr/gizlilik"))]
+        for one, other in (*pairs, ("example.html", "ornek.html"), ("src/404.html", "src/tr/404.html")):
             en, tr = (read(page).partition("<body")[2] for page in (one, other))
             for what in (r'\bid="([^"]*)"', r'class="([^"]*)"', r'value="([^"]*)"', r'data-to="([^"]*)"', r"<(\w+)"):
                 self.assertEqual(re.findall(what, en), re.findall(what, tr), one)
-        self.assertIn('content="noindex"', read("src/ciceklerim/index.html"))
+        self.assertIn('content="noindex"', read("src/tr/ciceklerim/index.html"))
 
     def test_the_shelf(self):
         """Every sentence of me.js and account.js has a Turkish one, and none is left over from a sentence that somebody has changed, here or on the server."""

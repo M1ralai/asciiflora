@@ -1,0 +1,17 @@
+# The Turkish pages stood in the root until 1 January 2027. Whoever has an old address, search engines too, is led on for good.
+# Cloudflare keeps what follows the ?, and the browser keeps what follows the #. /hediye/ and /cicek/ did not move: they are in links that people have sent.
+/cicek-editoru /tr/cicek-editoru/ 301
+/cicek-editoru/ /tr/cicek-editoru/ 301
+/videodan-ascii /tr/videodan-ascii/ 301
+/videodan-ascii/ /tr/videodan-ascii/ 301
+/ascii-cicekler /tr/ascii-cicekler/ 301
+/ascii-cicekler/ /tr/ascii-cicekler/ 301
+/ciceklerim /tr/ciceklerim/ 301
+/ciceklerim/ /tr/ciceklerim/ 301
+/sevgililer-gunu /tr/sevgililer-gunu/ 301
+/sevgililer-gunu/ /tr/sevgililer-gunu/ 301
+/yapay-zeka /tr/yapay-zeka/ 301
+/yapay-zeka/ /tr/yapay-zeka/ 301
+/gizlilik /tr/gizlilik/ 301
+/gizlilik/ /tr/gizlilik/ 301
+/ornekler/* /tr/ornekler/:splat 301

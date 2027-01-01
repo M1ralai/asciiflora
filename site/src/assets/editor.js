@@ -8,7 +8,7 @@ import { button, carry, desk, post, small as links, way } from './send.js';
 import { showQR } from './qr.js';
 import { PALETTES, build, conform, legibility, refit, surprise } from './palettes.js';
 
-const $ = id => document.getElementById(id);
+const $ = id => document.getElementById(id), ROOT = new URL('../', import.meta.url).href;       // where the site begins: the Turkish editor stands one folder deeper than the English one
 const copy = x => structuredClone(x);
 const round = (v, n = 2) => +(+v).toFixed(n);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -739,7 +739,7 @@ const shelf = (act, first, can = () => true) => D.collections.map(c => {
   const list = c.things.filter(x => can(x.make));
   return el('details', { name: first, open: c === D.collections[0] }, el('summary', { title: say(c.note) }, say(c.title), el('small', {}, String(list.length))), tiles(list, x => act(x.make)));
 });
-const thumb = x => x.file ? el('img', { src: `../media/things/${x.file}.webp`, alt: '', loading: 'lazy' }) : el('i', {});
+const thumb = x => x.file ? el('img', { src: `${ROOT}media/things/${x.file}.webp`, alt: '', loading: 'lazy' }) : el('i', {});
 const tiles = (list, act, now_) => el('div', { class: 'things' }, list.map(x => el('button', { type: 'button', title: say(x.label), ...(now_ ? { 'aria-pressed': String(x === now_) } : {}), onclick: () => act(x) }, thumb(x), say(x.label))));
 /** A window with things to choose from. */
 function choice(title, ...content) {
@@ -1173,7 +1173,7 @@ $('play').onclick = () => player.playing ? stop() : start();
 
 // ---------- done ----------
 /** A link to the piece, in this envelope or without one. The whole piece is in it. */
-const linkTo = async g => { const p = { ...S, gift: g || undefined }, u = new URL(`../${doorOf(p, LANG)}/`, location.href); u.hash = await pack(p); return u.href; };
+const linkTo = async g => { const p = { ...S, gift: g || undefined }, u = new URL(`${ROOT}${doorOf(p, LANG)}/`); u.hash = await pack(p); return u.href; };
 const video = () => button('b', SAYS[LANG].video, () => out('mp4'));
 /** One way out for everything that can be done with a finished piece. */
 async function done() {
@@ -1263,7 +1263,7 @@ addEventListener('keydown', e => {
   const d = { ArrowLeft: [-.1, 0], ArrowRight: [.1, 0], ArrowUp: [0, .1], ArrowDown: [0, -.1] }[e.key];
   if (d && sel?.i != null && !e.target.matches('input, .pad')) { e.preventDefault(); const k = e.shiftKey ? 5 : 1; set(sel, 'at', plus(get(sel, 'at'), d[0] * k, d[1] * k)); changed(); }
 });
-$('scenes').append(...D.presets.map(p => el('button', { title: p.title, 'aria-label': say('Start from #', p.title), onclick: () => startFrom(p) }, el('img', { src: `../media/${p.name}.webp`, alt: '', loading: 'lazy' }))));
+$('scenes').append(...D.presets.map(p => el('button', { title: p.title, 'aria-label': say('Start from #', p.title), onclick: () => startFrom(p) }, el('img', { src: `${ROOT}media/${p.name}.webp`, alt: '', loading: 'lazy' }))));
 $('things').append(...shelf(add, 'things'), el('button', { class: 'b turns', onclick: addCode }, up(say(CODE))));
 
 // ---------- on a phone ----------

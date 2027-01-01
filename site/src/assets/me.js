@@ -1,5 +1,5 @@
 // My pieces: one shelf, the newest first. Under each thing stands where it is: on this device, in the account, or behind an open link. The account itself is one line at the end.
-// ciceklerim/ is the same page in Turkish (me-tr.js).
+// tr/ciceklerim/ is the same page in Turkish (me-tr.js).
 import { ago, api, door, drafts, el, field, form, proof, say } from './account.js';
 
 const $ = id => document.getElementById(id), box = $('box');

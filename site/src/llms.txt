@@ -23,10 +23,10 @@ The recipe then has to use the full settings ("type", "species") instead of the 
 
 - [Editor](https://asciiflora.com/editor/): place things on the picture, write your own words, set events on a timeline, export
 - [Video to ASCII](https://asciiflora.com/video-to-ascii/): turn a video or photo into characters or into one's own words, in the browser, and download an MP4
-- [ASCII flowers to copy](https://asciiflora.com/ascii-flowers/): rose, tulip, daisy, sunflower, lily, poppy, cosmos, anemone, a bouquet, butterflies and a moth as plain text, 24, 40 and 60 characters wide. [Türkçe](https://asciiflora.com/ascii-cicekler/)
+- [ASCII flowers to copy](https://asciiflora.com/ascii-flowers/): rose, tulip, daisy, sunflower, lily, poppy, cosmos, anemone, a bouquet, butterflies and a moth as plain text, 24, 40 and 60 characters wide. [Türkçe](https://asciiflora.com/tr/ascii-cicekler/)
 - [Digital bouquet](https://asciiflora.com/digital-bouquet/): type a sentence, choose a bouquet, a heartbeat that becomes a rose, two tulips, a queen of hearts or the moon, and get it written with that sentence, as a link
 - [Valentine's Day](https://asciiflora.com/valentines-day/): a flower in an envelope with a name, with a note at the end and a QR code to print
-- [Sevgililer Günü](https://asciiflora.com/sevgililer-gunu/): 14 Şubat için aynısı, Türkçe
+- [Sevgililer Günü](https://asciiflora.com/tr/sevgililer-gunu/): 14 Şubat için aynısı, Türkçe
 - [Türkçe](https://asciiflora.com/tr/): kendi cümlenden çiçek yap, link ya da video olarak gönder
-- [Çiçek editörü](https://asciiflora.com/cicek-editoru/), [Videodan ASCII](https://asciiflora.com/videodan-ascii/), [Yapay zekâ ile](https://asciiflora.com/yapay-zeka/): editor, video converter and MCP page in Turkish
+- [Çiçek editörü](https://asciiflora.com/tr/cicek-editoru/), [Videodan ASCII](https://asciiflora.com/tr/videodan-ascii/), [Yapay zekâ ile](https://asciiflora.com/tr/yapay-zeka/): editor, video converter and MCP page in Turkish
 - [Examples](https://asciiflora.com/): seven finished pieces, each with its whole recipe

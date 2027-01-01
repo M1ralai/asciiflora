@@ -13,13 +13,13 @@
 <meta property="og:video" content="{site}{film}">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{data}</script>
-<link rel="stylesheet" href="../../assets/app.css">
-<link rel="icon" href="../../media/things/daisy.webp">
+<link rel="stylesheet" href="../../../assets/app.css">
+<link rel="icon" href="../../../media/things/daisy.webp">
 <body>
 <div class="home">
   <!-- nav -->
   <main class="piece">
-    <video src="../../{film}#t={open}" poster="../../media/{picture}.webp" autoplay muted loop playsinline controls></video>
+    <video src="../../../{film}#t={open}" poster="../../../media/{picture}.webp" autoplay muted loop playsinline controls></video>
     <div>
       <h1>{headline}</h1>
       <form class="words" id="words" onsubmit="this.dataset.early = 1; return false" data-piece="{piece}">
@@ -27,7 +27,7 @@
         <button class="b main">Çiçeği yap</button>
         <p class="hint">Ücretsiz, üyelik yok. Yazdıkların yüklenmez.</p>
       </form>
-      <p class="doors"><a href="../../cicek-editoru/?scene={name}">Editörde değiştir</a><a href="../../{film}" download>Videoyu indir</a></p>
+      <p class="doors"><a href="../../cicek-editoru/?scene={name}">Editörde değiştir</a><a href="../../../{film}" download>Videoyu indir</a></p>
       <div class="text">{body}</div>
       <details><summary>Tarifin tamamı</summary><div><p class="hint">Hepsi bu yazı dosyasından ibaret. Motor her kareyi buradan çizer.</p><pre>{recipe}</pre></div></details>
     </div>
@@ -36,4 +36,4 @@
   <div class="wall">{others}</div>
   <!-- foot -->
 </div>
-<script type="module" src="../../assets/words.js"></script>
+<script type="module" src="../../../assets/words.js"></script>
