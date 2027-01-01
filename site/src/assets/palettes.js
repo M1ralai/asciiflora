@@ -49,6 +49,8 @@ function solve(ground, C, H, want) {
   for (let i = 0; i < 13; i++) { const L = (lo + hi) / 2, far = ratio(light(fit(L, C, H)), under) >= want; far === up ? hi = L : lo = L; }
   return hexOf(up ? hi : lo, C, H);
 }
+/** The same colour, only as light or as dark as it has to be for this contrast. */
+export const lifted = (hex, ground, want) => { const [, C, H] = lch(hex); return solve(ground, C, H, want); };
 const turn = (h, to, by) => { const d = ((to - h + 540) % 360) - 180; return (h + clamp(d, -by, by) + 360) % 360; };
 
 /* Where the stops of a ramp lie between no contrast (0) and the most the ground allows (1), on a logarithmic scale like the eye's.

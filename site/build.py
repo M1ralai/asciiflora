@@ -522,19 +522,27 @@ def plain_card(path):
 
 def assistant(ref, extent):
     """What the MCP server (site/mcp, runs on Cloudflare) has to know about the engine."""
+    import cut
+    from asciiflora import fonts
     from asciiflora.actors import ACTORS, REPEAT, describe
     from asciiflora.actors.flora import SHAPE
     keys = lambda spec: {k: dict(default=d, help=h, low=lo, high=hi, whole=type(d) is int) for k, (d, h, lo, hi) in spec.items()}
     actors = {}
     for name, cls in ACTORS.items():
         actors[name] = {k: {**{n: x for n, x in d.items() if n != "vary"}, **({"keys": keys(d["keys"])} if d.get("keys") else {})} for k, d in describe(cls).items()}
-    data = dict(version=ref["version"], actors=actors, repeat={k: dict(default=d, help=h) for k, (d, h) in REPEAT.items()}, shape=keys(SHAPE), species=list(ref["species"]), reach=extent,
+    letters = {}                                                                                   # which characters a font can draw, as [first, last, first, last, ...]
+    for role, options in fonts.ROLES.items():
+        with open(options[0][0], "rb") as f:
+            letters[role] = [int(x, 16) for r in cut.ranges(cut.characters(f.read())).split(", ") for x in (r[2:].split("-") * 2)[:2]]
+    data = dict(version=ref["version"], letters=letters, actors=actors, repeat={k: dict(default=d, help=h) for k, (d, h) in REPEAT.items()}, shape=keys(SHAPE), species=list(ref["species"]), reach=extent, blossom=blossoms(ref["species"], ref["paints"]["flower"]),
                 **{k: ref[k] for k in ("sections", "caption", "looks", "glyph_sets", "fonts", "materials", "paints", "common", "collections")})
     with open(os.path.join(HERE, "mcp", "guide.md"), encoding="utf-8") as f:
         guide = f.read()
     # ~ marks what an event can change
     text = lambda k, d: f"- {k} = {json.dumps(d['default'])}" + (f" ({' | '.join(d['choices'])})" if d.get("choices") else "") + f": {d['help']}" + ("" if d.get("whole") or isinstance(d["default"], (str, bool)) or k == "enter" else " ~")
     own = actors["flower"]
+    with open(os.path.join(HERE, "mcp", "scenes.json"), encoding="utf-8") as f:                    # every one has been looked at: draw them again after a change
+        guide = guide.replace("{scenes}", "\n\n".join(f"{s['name']}: {s['for']}. {s['story']}.\n{json.dumps(s['recipe'], ensure_ascii=False)}" for s in json.load(f)))
     guide = guide.replace("{things}", "\n".join(f"- {c['title']}: {', '.join(t['label'] for t in c['things'])}" for c in ref["collections"]))
     guide = guide.replace("{looks}", "\n".join(f"- {k} ({v['ground']}): {v['note']}" for k, v in ref["looks"].items()))
     guide = guide.replace("{common}", "\n".join(text(k, own[k]) + "".join(f"\n  - {n} [{x['low']} to {x['high']}]: {x['help']}" for n, x in own[k].get("keys", {}).items()) for k in ref["common"]))
@@ -544,6 +552,23 @@ def assistant(ref, extent):
     for name, value in (("data", data), ("guide", guide)):
         with open(os.path.join(HERE, "mcp", name + ".js"), "w", encoding="utf-8") as f:
             f.write("// Written by site/build.py\nexport default " + json.dumps(value, ensure_ascii=False, separators=(",", ":")) + ";\n")
+
+
+def blossoms(names, paints):
+    """Every blossom as rings along the way it looks, in units of its size: [how far in front of its place, radius]. Seen from the side and filled completely."""
+    import bridge
+    import numpy as np
+    out, size = {}, 2.6
+    for name in names:
+        s = dict(camera=dict(tilt=[0, 0]), piece=dict(width=1080, height=1080, seconds=6, wind=0), look=dict(name="graphite", finish=dict(vignette=0.0, grain=0.0), materials={k: ["#000000"] for k in paints}),
+                 glyphs=dict(cell=[8, 14], set="█"), opening=dict(mode="none"), actor=[dict(type="flower", species=name, size=size, stem="none", leaves=0, entrance="still", alive=False, face=[1, 0, 0])])
+        pixels, w, h = bridge.draw(json.dumps(s), 3, 540)
+        p = pixels.reshape(h, w, 4)[..., :3].astype(int)
+        y, x = np.nonzero(np.abs(p - p[2, 2]).sum(-1) > 200)
+        deep, wide = (x / w * 10 - 5) / size, np.abs(5 - y / h * 10) / size
+        edges = np.linspace(deep.min(), deep.max(), 8)
+        out[name] = [[round(float((a + b) / 2), 2), round(float(np.percentile(wide[(deep >= a) & (deep <= b)], 98)), 2)] for a, b in zip(edges, edges[1:])]
+    return out
 
 
 def measure(pixels, w, h, a, far):

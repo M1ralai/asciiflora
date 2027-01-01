@@ -2,6 +2,7 @@
 import json
 import os
 import random
+import re
 import shutil
 import subprocess
 import sys
@@ -13,6 +14,8 @@ MCP = os.path.join(ROOT, "site", "mcp")
 sys.path[:0] = [ROOT, os.path.join(ROOT, "site")]
 RUN = """import { readFileSync } from 'node:fs'; import { check } from './check.js';
 console.log(JSON.stringify(JSON.parse(readFileSync(0, 'utf8')).map(x => { try { return check(x); } catch (e) { return { crash: e.stack }; } })));"""
+
+MERGED = ["You and me", "Sen ve ben"]
 
 
 def verdicts(recipes):
@@ -55,11 +58,51 @@ class Check(unittest.TestCase):
     def test_the_guide_is_right(self):
         with open(os.path.join(MCP, "guide.md"), encoding="utf-8") as f:
             text = f.read()
-        recipe = json.loads(text.split("## A complete example")[1].split("## Space")[0])
+        recipe = json.loads(text.split("## A complete example")[1].split("## Scenes")[0])
         got = verdicts([recipe])[0]
         self.assertEqual(got["problems"], [])
         self.assertIsNone(self.engine(got["piece"]))
         self.bridge.draw(json.dumps(got["piece"]), 6, 270)
+
+    def test_scenes(self):
+        with open(os.path.join(MCP, "scenes.json"), encoding="utf-8") as f:
+            scenes = json.load(f)
+        with open(os.path.join(MCP, "guide.md"), encoding="utf-8") as f:
+            example = json.loads(f.read().split("## A complete example")[1].split("## Scenes")[0])
+        recipes = [s["recipe"] for s in scenes] + [example]
+        for given, got in zip(recipes, verdicts(recipes)):
+            with self.subTest(title=given["piece"]["title"]):
+                self.assertEqual(got["problems"], [])
+                self.assertEqual([n for n in got["notes"] if "takes up" not in n and "stands at the" not in n and "has left the picture" not in n], [])             # what an assistant copies must not be criticised
+                self.assertIsNone(self.engine(got["piece"]))
+
+    def test_composition_and_pace(self):
+        rose = lambda **more: dict(dict(thing="rose", at=[0, 1], size=3, enter=[0, 3]), **more)
+        make = lambda *actors, seconds=9, **more: dict(piece=dict(seconds=seconds), actor=list(actors), **more)
+        bad = {"on top of": make(rose(), rose(at=[.3, 1.2])), "in a row": make(rose(places=[[-3, 0], [0, 0], [3, 0]], size=1.4)),
+               "written across": make(rose(at=[0, 0]), caption=[dict(text="i miss you so much", at=[.2, .5], size=60, enter=[4, 5])]),
+               "that is a jump": make(rose(enter=[0, .3])), "nobody sees how": make(rose(then=[dict(time=[5, 5.2], into=dict(thing="blue morpho"))])),
+               "units in": make(rose(then=[dict(time=[5, 5.5], at=[4, 12, 1])])), "nothing happens": make(rose(), seconds=30), "too small": make(rose(size=.4))}
+        for (says, given), got in zip(bad.items(), verdicts(list(bad.values()))):
+            with self.subTest(says=says):
+                self.assertEqual(got["problems"], [])
+                self.assertIn(says, "\n".join(got["notes"]))
+        moved = json.loads(json.dumps(bad["on top of"]))
+        hint = next(n for n in verdicts([moved])[0]["notes"] if "on top of" in n)
+        spots = [json.loads(f"[{x.split(']')[0]}]") for x in hint.split("Side by side: ")[1].split("[")[1:3]]
+        sizes = hint.split("with sizes ")[1].split(".  ")[0].split(" For")[0].rstrip(".").split(" and ")
+        for a, at, size in zip(moved["actor"], spots, sizes):
+            a.update(at=at, size=float(size))
+        self.assertNotIn("on top of", "\n".join(verdicts([moved])[0]["notes"]))                    # the advice is good advice
+        folder = os.path.join(ROOT, "site", "pieces")
+        pieces = []
+        for name in sorted(n for n in os.listdir(folder) if n.endswith(".json")):
+            with open(os.path.join(folder, name), encoding="utf-8") as f:
+                pieces.append(json.load(f))
+        for given, got in zip(pieces, verdicts(pieces)):
+            with self.subTest(title=given["piece"]["title"]):
+                merged = given["piece"]["title"] in MERGED                                         # two tulips that do run into each other at the end: seen in the drawing as well
+                self.assertEqual([n for n in got["notes"] if "takes up" not in n and "stands at the" not in n and not (merged and "run into each other" in n)], [])
 
     def test_boats_lie_on_the_water(self):
         boat = lambda y, to: dict(actor=[dict(thing="still water", at=[0, -3.4, 0]), dict(thing="paper boat", at=[-6, y, 1], then=[dict(time=[5, 8], at=[0, to, 1])])])
@@ -75,6 +118,108 @@ class Check(unittest.TestCase):
         for got in signs:
             self.assertEqual(got["problems"], [])
             self.assertIsNone(self.engine(got["piece"]))
+
+    def test_nothing_is_invisible(self):
+        rose = lambda look, petal=None, **more: dict(look=look, actor=[dict(thing="rose", **(dict(colors=dict(petal=petal)) if petal else {}), **more)])
+        pale, paper, night = ["#d8d2c4", "#ece7db", "#faf7f0"], dict(name="herbarium", ground="#ffffff"), dict(name="nocturne")
+        lost = [rose(paper, pale), rose(dict(name="herbarium"), ["#f5f0e6", "#ffffff"]), rose(night, ["#0d1218", "#1e252d"]),
+                rose(paper, then=[dict(time=[5, 7], into=dict(thing="blue morpho", colors=dict(wing=pale)))]), rose({**paper, "materials": dict(petal=pale)}), rose(paper, each=[dict(at=[0, 1]), dict(at=[2, 3], colors=dict(petal=pale))])]
+        for given, got in zip(lost, verdicts(lost)):
+            with self.subTest(recipe=json.dumps(given)):
+                self.assertIn("cannot be seen", "\n".join(got["problems"]))
+        better = [json.loads("[" + v["problems"][0].split('"petal": [')[1].split("]")[0] + "]") for v in verdicts(lost[:3])]
+        fine = [rose(g["look"], c) for g, c in zip(lost, better)] + [rose(night, pale), rose(paper), rose(night, ["#1a0508", "#3a0c12", "#8b0000"])]
+        fine += [dict(look=dict(name=look), actor=[dict(thing=n)]) for look in self.data["looks"] for n in self.things]
+        for given, got in zip(fine, verdicts(fine)):
+            with self.subTest(recipe=json.dumps(given)):
+                self.assertEqual(got["problems"], [])
+                self.assertNotIn("contrast", "\n".join(got["notes"]))
+        wrong_way, other_way, words, fading = verdicts([rose(dict(name="nocturne", ground="#ffffff")), rose(dict(name="herbarium", ground="#101010")),
+                                                        {**rose(dict(name="herbarium", text="#eeeeee")), "caption": [dict(text="hello")]}, rose(paper, then=[dict(time=[5, 7], colors=dict(petal=pale))])])
+        self.assertIn('"herbarium"', wrong_way["problems"][0])
+        self.assertIn('"nocturne"', other_way["problems"][0])
+        self.assertIn("captions", words["problems"][0])
+        self.assertEqual(fading["problems"], [])
+        self.assertIn("hardly be seen from then on", "\n".join(fading["notes"]))
+
+    def test_what_a_font_lacks(self):
+        caption = lambda text, **more: dict(actor=[dict(thing="tulip")], caption=[dict(text=text, **more)])
+        petals = lambda text: dict(actor=[dict(thing="tulip", glyphs=dict(petal=text))])
+        card = lambda **more: dict(actor=[dict(thing="theme card", **more)])
+        bad = [caption("люблю тебя"), caption("for you ♥"), caption("愛してる", font="mono"), caption("أحبك", font="mono"), caption("hi 🌷"), petals("text:愛してる "), petals("text:   "), petals("  "),
+               card(title="люблю"), card(words="愛: 5"), dict(actor=[dict(thing="boat with a name", words="Мама")]), dict(actor=[dict(thing="rose")], glyphs=dict(set=""))]
+        for given, got in zip(bad, verdicts(bad)):
+            with self.subTest(recipe=json.dumps(given, ensure_ascii=False)):
+                self.assertTrue(got.get("problems"), got)
+        good = [caption("люблю тебя", font="mono"), caption("for you ♥", font="mono"), caption("iyi ki doğdun, İpek’im… şğüöçı"), petals("text:люблю "), petals("text:ağaç ♥ "), petals("letters"), petals("·+x#"), card(title="İpek", words="çay: 9")]
+        for given, got in zip(good, verdicts(good)):
+            with self.subTest(recipe=json.dumps(given, ensure_ascii=False)):
+                self.assertEqual(got.get("problems"), [])
+                self.assertIsNone(self.engine(got["piece"]))
+
+    def test_names_every_object_has(self):
+        for got in verdicts([dict(actor=[dict(type=n)]) for n in ("toString", "constructor")] + [dict(look=dict(name="constructor"), actor=[dict(thing="rose")])]):
+            self.assertNotIn("crash", got)
+            self.assertTrue(got["problems"])
+
+    def test_it_knows_where_things_are(self):
+        """The place it names, against the drawing: depth, camera and angle included."""
+        import numpy as np
+        card = lambda at, **more: dict(piece=dict(seconds=10, wind=0), ending=dict(mode="cut"), actor=[dict(thing="the lovers", at=at, size=2.5, enter=[0, 4], entrance="still", **more.pop("own", {}))], **more)
+        recipes = [card([.5, 1]), card([2, 3, 4]), card([2, 3, -4]), card([0, 1], own=dict(angle=90)), card([.5, 1], camera=dict(zoom=[1.5, 1.5], center=[1, 2])), card([-1, 4, 2], camera=dict(tilt=[25, 25], yaw=[10, 10]))]
+        for given, got in zip(recipes, verdicts(recipes)):
+            with self.subTest(recipe=json.dumps(given)):
+                said = [int(x) for x in re.findall(r"-?\d+", got["notes"][0].split("takes up about")[1])[:4]]
+                empty = json.loads(json.dumps(got["piece"]))
+                empty["actor"] = [dict(type="motes", at=[90, 90, 0], count=1)]
+                a, b = (self.bridge.load(json.dumps(p), 270).frame(1).astype(int) for p in (got["piece"], empty))
+                y, x = np.nonzero(np.abs(a - b).sum(-1) > 12)
+                drawn = [100 * x.min() / a.shape[1], 100 * x.max() / a.shape[1], 100 * y.min() / a.shape[0], 100 * y.max() / a.shape[0]]
+                for p, q in zip(said, drawn):
+                    self.assertLess(abs(min(max(p, 0), 100) - q), 5, (said, drawn))
+
+    def test_the_tools(self):
+        run = """import { answer } from './server.js'; import { readFileSync } from 'node:fs';
+        const find = async () => JSON.stringify({ actor: [{ type: 'flower' }], gift: { to: 'Mia', note: 'between us' } }), out = [];
+        for (const [name, args] of JSON.parse(readFileSync(0, 'utf8'))) out.push((await (await answer(new Request('https://asciiflora.com/mcp', { method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }) }), find)).json()).result);
+        console.log(JSON.stringify(out));"""
+        topics = ["time", "camera", "scenes", "bouquet", "space", "motion", "rose", "nocturne", "glyphs"]
+        calls = [["read_guide", dict(topics=[t])] for t in topics] + [["read_guide", dict(topics=["constructor"])], ["open_piece", dict(link="https://asciiflora.com/p/aaaaaaaaaa")]]
+        got = json.loads(subprocess.run(["node", "--no-warnings", "--input-type=module", "-e", run], input=json.dumps(calls), capture_output=True, text=True, cwd=MCP, check=True).stdout)
+        for topic, r in zip(topics, got):
+            with self.subTest(topic=topic):
+                self.assertNotIn("Nothing has this name", r["content"][0]["text"])
+        self.assertIn("Nothing has this name", got[-2]["content"][0]["text"])
+        self.assertNotIn("between us", got[-1]["content"][0]["text"])                                # what two people write to each other is not for an assistant
+        self.assertNotIn("Mia", got[-1]["content"][0]["text"])
+        self.assertIn("envelope", got[-1]["content"][0]["text"])
+
+    def test_what_a_real_assistant_got_wrong(self):
+        """Found with tests/assistant.py: requests answered by a model that had only the three tools."""
+        tulips = lambda x: dict(piece=dict(seconds=14), look=dict(name="herbarium"), actor=[dict(thing="tulip", enter=[0, 4], each=[
+            dict(at=[-2.1, 1.2], size=2.1, face=[-.1, .92, .36], then=[dict(time=[6.5, 8.5], at=[-1.4, 1], face=[.45, .8, .4])]), dict(at=[2.3, 2.9, -.4], size=2.6, face=[-.25, .9, .35], then=[dict(time=[6.8, 8.8], at=[x, 2.7, -.4], face=[-.45, .8, .4])])])])
+        white = lambda *c: dict(look=dict(name="herbarium", ground="#ffffff"), actor=[dict(thing="peony", at=[0, 1.5], size=3, colors=dict(petal=list(c)))])
+        words = dict(look=dict(name="risograph"), camera=dict(zoom=[1, 1.05], yaw=[-10, 8]), actor=[dict(thing="tulip", at=[.5, 1.4], size=4, face=[-.15, .9, .35])], caption=[dict(text="спасибо, бабушка.", at=[.08, .1], size=56, font="mono")])
+        card = dict(actor=[dict(thing="theme card", title="us", words="his punctuality: 0\nlove: 10", size=6.6)])
+        merged, apart, pale, folds, across, tiny, typed = verdicts([tulips(1.6), tulips(3.2), white("#5e594d", "#ece7db", "#faf7f0"), white("#4a463c", "#8f8877", "#ebe6da"), words, card, dict(actor=[dict(thing="flower", species="lily")])])
+        self.assertIn("run into each other", "\n".join(merged["notes"]))
+        self.assertNotIn("run into each other", "\n".join(apart["notes"]))
+        self.assertIn("too pale", "\n".join(pale["problems"]))
+        self.assertFalse(folds["problems"] + typed["problems"])
+        self.assertIn("written across", "\n".join(across["notes"]))
+        self.assertIn("at the top of the picture", "\n".join(across["notes"]))
+        self.assertIn('"his punctuality" is too long', "\n".join(tiny["notes"]))
+
+    def test_a_link_survives_a_slip(self):
+        """An assistant writes a link out again, character by character. One wrong character must neither break it nor lead to another piece."""
+        run = """import { pack, seal, unpack } from '../src/assets/share.js';
+        const piece = { piece: { title: 'For Mia' }, actor: [{ type: 'flower', species: 'rose', at: [0.5, 1.4, 0], size: 3.4 }] }, old = await pack(piece), code = seal(old), want = JSON.stringify(piece), bad = [];
+        const other = c => c === 'a' ? 'Z' : 'a', same = async c => { try { return JSON.stringify(await unpack(c)) === want; } catch { return false; } };
+        for (let i = 1; i < code.length; i++) for (const c of [code.slice(0, i) + other(code[i]) + code.slice(i + 1), code.slice(0, i) + code.slice(i + 1), code.slice(0, i) + 'q' + code.slice(i), code.slice(0, i) + (code[i + 1] || '') + code[i] + code.slice(i + 2)]) if (!await same(c)) bad.push([i, c]);
+        const cut = await unpack(code.slice(0, -9)).then(() => 'opened', () => 'refused');
+        console.log(JSON.stringify({ old: await same(old), whole: await same('#' + code), bad, cut }));"""
+        got = json.loads(subprocess.run(["node", "--no-warnings", "--input-type=module", "-e", run], capture_output=True, text=True, cwd=MCP, check=True).stdout)
+        self.assertEqual(got, dict(old=True, whole=True, bad=[], cut="refused"))
 
     def value(self, rng, d):
         """Something for a parameter: often right, often not."""

@@ -32,9 +32,44 @@ export async function pack(state) {
   return '1' + btoa(s).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
 }
 
+// An assistant does not copy a link, it writes it out again, five hundred characters, and now and then one of them is wrong. So its links begin with a 2 and
+// six characters that are calculated from the rest: with them unpack() finds the one character that was changed, lost, added or swapped with its neighbour.
+const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', PRIME = 67108859, BASES = [31415927, 27182819];      // small enough for exact products
+const digits = v => ABC[v >> 12 & 63] + ABC[v >> 6 & 63] + ABC[v & 63], add = (h, c, base) => (h * base + c.charCodeAt(0)) % PRIME;
+const sum = s => BASES.map(b => { let h = 0; for (const c of s) h = add(h, c, b); return digits(h); }).join('');
+export const seal = code => '2' + sum(code.slice(1)) + code.slice(1);
+
+/** What stands behind the 2 -> the code as it was sealed, or null */
+function mend(body) {
+  const want = body.slice(0, 6), s = body.slice(6), n = s.length;
+  if (sum(s) === want) return '1' + s;
+  const tables = BASES.map(b => {                                                                       // of everything before and after each character, so that a guess costs one step
+    const before = [0], after = Array(n + 1).fill(0), power = [1];
+    for (let i = 0; i < n; i++) { before.push(add(before[i], s[i], b)); power.push(power[i] * b % PRIME); }
+    for (let i = n - 1; i >= 0; i--) after[i] = (s.charCodeAt(i) * power[n - 1 - i] + after[i + 1]) % PRIME;
+    return [b, before, after, power, want.slice(b === BASES[0] ? 0 : 3).slice(0, 3)];
+  });
+  const fits = (i, put, j) => tables.every(([b, before, after, power, goal]) => { let h = before[i]; for (const c of put) h = add(h, c, b); return digits((h * power[n - j] + after[j]) % PRIME) === goal; });
+  for (let i = 0; i <= n; i++) {
+    const tries = [...(i < n ? [['', i + 1]] : []), ...(i < n - 1 ? [[s[i + 1] + s[i], i + 2]] : [])];
+    for (const c of ABC) { tries.push([c, i]); if (i < n) tries.push([c, i + 1]); }
+    for (const [put, j] of tries) if (fits(i, put, j)) return '1' + s.slice(0, i) + put + s.slice(j);
+  }
+  for (const k of [6, 5, 7]) {                                                                          // or the slip is in the six characters themselves
+    const rest = body.slice(k), given = body.slice(0, k), right = sum(rest);
+    let a = 0, z = 0;
+    while (a < Math.min(k, 6) && given[a] === right[a]) a++;
+    while (z < Math.min(k, 6) - a && given[k - 1 - z] === right[5 - z]) z++;
+    if (a + z >= (k === 6 ? 4 : Math.min(k, 6))) return '1' + rest;
+  }
+  const turned = body[5] + body.slice(7);                                                              // the last of the six and the first after them, swapped
+  return sum(turned) === body.slice(0, 5) + body[6] ? '1' + turned : null;
+}
+
 export async function unpack(code) {
   code = code.replace(/^#/, '');
-  if (!/^1[\w-]{8,}$/.test(code)) throw new Error('This link is incomplete. Ask for it again, it may have been cut off.');
+  if (!/^[12][\w-]{8,}$/.test(code)) throw new Error('This link is incomplete. Ask for it again, it may have been cut off.');
+  if (code[0] === '2') code = mend(code.slice(1)) || '1';
   try {
     const s = atob(code.slice(1).replaceAll('-', '+').replaceAll('_', '/'));
     const json = new TextDecoder().decode(await through(new DecompressionStream('deflate-raw'), Uint8Array.from(s, c => c.charCodeAt(0)), MAX));
