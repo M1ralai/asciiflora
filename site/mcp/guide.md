@@ -26,6 +26,8 @@ All of them have been drawn and looked at. Change the words, the things, the loo
 
 {scenes}
 
+More to start from: topic "examples" lists the finished pieces of the editor.
+
 ## Space
 
 - At zoom 1 the frame is 10 units wide and 17.8 tall (1080x1920), origin in the centre: x -5 to 5, y -8.9 to 8.9, z towards the viewer. 1080x1080 is 10 by 10, 1920x1080 is 10 by 5.6.
@@ -51,6 +53,8 @@ Every thing has these. ~ marks what an event can change.
 ## Colour and light: look.name
 
 {looks}
+
+Or a palette: "look": {"palette": "Midnight rose"}. 38 of them, each with a ground and colours for everything that go together and can be seen; topic "palettes" lists them all. Night: Midnight rose, Iris, Marigold, Lagoon, Ember, Candlelight. Paper: Pressed rose, Blue china, Lilac letter, Saffron, Pencil. Colour: Bordeaux, Petrol, Blush, Butter, Mint, Sky. "surprise" makes a new one. With a "ground" of your own beside it the colours are fitted to that ground. A palette also colours butterflies and everything else; a thing with its own "colors" keeps them. Flowers are all written in its first colour: give some of them "material": "petal_alt" for the second one, so that several flowers do not look alike. Words for these go into "petal_alt" as well.
 
 Change single colours with "colors": {"petal": ["#5a1524", "#a83f4d", "#eab8a0"]} on the thing, dark to light, hex only.
 
@@ -114,12 +118,37 @@ Arrive: "enter": [start, end]. Live: "motion", keeps going. Change: "then", a li
 | dissolves | then: "visible": 0 |
 | turns round | then: "angle": 360. Cards: "yaw": 360 |
 | turns into something else | then: "into": {"thing": "full moon", "size": 2.6}, two seconds. Only time and ease stand beside it. Later events belong to the new thing |
+| a butterfly folds its wings | then: "rest": 1.35, "breathe": 0.05 |
+| glides like a big one | "flap" 1, "roam" 1.5, "glide" 0.65, "beat" 1.6, "stroke" 120 |
+| dreamy | motion: float 0.25, turn 8, speed 0.5 |
+| a moon wanes, grows full | then: "phase": 0.08, or 1 |
+| a heartbeat goes flat | then: "amplitude": 0 |
+| an hourglass runs out | then: "run": 1, "ease": "linear" |
+| a compass needle swings | then: "needle": 140, "ease": "spring" |
+| yin and yang come apart | then: "apart": 1.2, "back": true |
+| a swan opens its wings, bows | then: "wings": 1, or "neck": 0.3, "bow": 0.9 |
+| water gets rough, calms down | then: "waves": 0.8, or 0.04 |
+| snow stays on the ground | then: "settled": 2.4, "ease": "linear" |
+| an angel loses feathers, falls | then: "lost": 0.7, or "at": [x, y - 9], "angle": 150 |
 | an angel raises an arm, spreads its wings | then: "pose": {"arm_right": 110}, "spread": 1.1 |
 
 - "back": true goes there and back within the time. "ease" is soft, linear, snap or spring.
 - Numbers, positions, colors and single keys of shape, motion and pose can change. Words, true/false and whole numbers cannot.
 - Start the first event a second after everything has arrived. End the last one three seconds before the piece ends, because the picture dissolves in the last 1.4 seconds ("ending": {"mode": "cut"} switches that off).
 - One or two kinds of movement and one to three events are plenty.
+
+## A present: gift
+
+{"gift": {"to": "Mia", "note": "open it before your coffee gets cold", "from": "Leo"}, "actor": [...]}
+
+The link then opens on a closed envelope woven from the name. A tap opens it, the flower grows and stays, and the note comes up from below, with a button to answer with a flower.
+
+- Use it when the piece is for somebody: a birthday, an anniversary, thanks, an apology, "send this to my mother". Not for a website, an album or the person themselves.
+- "to" and "from" up to 40 characters, "note" up to 400. Each may be missing; {"gift": {}} is an envelope with nothing written on it.
+- The note is the person's own message. Use their words. If they gave none, leave it out and offer to add one, or offer a short draft and say that it is yours.
+- The note is read after the flower. Do not repeat it in a caption, and do not give the surprise away in "to".
+- Everything is in the link and nothing is stored, so a long note makes a long link.
+- The envelope speaks English or Turkish: make_piece has "lang" for that. Name and note can be in any language.
 
 ## Taste
 

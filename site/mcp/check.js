@@ -2,7 +2,8 @@
 // tests/test_mcp.py compares the verdicts with the real engine. data.js is written by site/build.py.
 import D from './data.js';
 import { EMOJI } from '../src/assets/share.js';
-import { contrast, lifted } from '../src/assets/palettes.js';
+import { PALETTES, build, conform, contrast, lifted, refit, surprise } from '../src/assets/palettes.js';
+import { MOST } from '../src/assets/gift.js';
 
 const EASES = ['soft', 'linear', 'snap', 'spring'], FIXED = ['seed', 'enter', 'entrance', 'alive'], REPEAT = Object.keys(D.repeat);
 const SIZES = ['1080x1920', '1080x1350', '1080x1080', '1920x1080'];
@@ -34,12 +35,13 @@ function near(word, words) {
 /** The names on the menu: { thing: "blue morpho", size: 2 } -> { type: "butterfly", kind_of: "blue morpho", ..., size: 2 } */
 export const THINGS = Object.fromEntries(D.collections.flatMap(c => c.things.map(t => [t.label, t.make])));
 
-function expand(a, wrong, where, inside = false) {
+function expand(a, wrong, where, paint, inside = false) {
   if (!isTable(a) || !has(a, 'thing')) return a;
   const { thing, ...rest } = a, name = Object.keys(THINGS).find(n => n.toLowerCase() === String(thing).toLowerCase());
   if (!name && own(D.actors, thing)) return { type: thing, ...rest };                            // open_piece shows a type, and the two are easily mixed up
   if (!name) { const hint = near(thing, Object.keys(THINGS)); wrong(`${where}: there is no thing ${say(thing)}${hint ? `, did you mean ${say(hint)}?` : '. read_guide lists all of them'}`); return a; }
   const make = structuredClone(THINGS[name]);
+  if (paint) conform({ actor: [make] }, paint);                                                    // as in the editor: what comes from the menu takes the colours of the palette, colours somebody wrote stay
   if (inside) for (const k of ['places', 'each', 'stagger', 'vary', 'then', 'enter', 'at']) delete make[k];
   if (has(rest, 'at') || has(rest, 'places')) { delete make.places; delete make.each; if (has(rest, 'places')) delete make.at; }
   return { ...make, ...rest };
@@ -92,7 +94,7 @@ export function check(given) {
   if (typeof given === 'string') { try { given = JSON.parse(given); } catch { return { problems: ['piece must be a JSON object'], notes: [] }; } }
   if (!isTable(given)) return { problems: ['piece must be a JSON object with at least "actor": [...]'], notes: [] };
   const s = structuredClone(given);
-  known(s, [...Object.keys(D.sections), 'look', 'caption', 'actor', 'species'], 'piece');
+  known(s, [...Object.keys(D.sections), 'look', 'caption', 'actor', 'species', 'gift'], 'piece');
 
   // sections
   s.piece ??= {}; s.look ??= {}; s.glyphs ??= {};
@@ -102,6 +104,29 @@ export function check(given) {
   const P = s.piece, size = `${P.width ?? 1080}x${P.height ?? 1920}`;
   if (!SIZES.includes(size)) wrong(`piece.width and piece.height: ${size} is not one of ${SIZES.join(', ')}`);
   range(P.seconds, 2, 30, 'piece.seconds'); range(P.cadence, 5, 15, 'piece.cadence'); range(P.wind, 0, 2, 'piece.wind');
+  let paint = null;
+  if (isTable(s.look) && has(s.look, 'palette')) {
+    const { palette, light, finish, text, ground, ...more } = s.look, all = Object.values(PALETTES).flat(), want = String(palette).trim().toLowerCase(), p = want === 'surprise' ? surprise() : all.find(x => x.title.toLowerCase() === want);
+    const look = Object.keys(D.looks).find(k => k === want), hint = near(palette, all.map(x => x.title)), extra = Object.keys(more);
+    if (!p) wrong(`look.palette: ${say(palette)} is not one of them. ${look ? `It is a look: {"name": ${say(look)}}` : hint ? `Did you mean ${say(hint)}?` : 'read_guide with the topic "palettes" lists them'}`);
+    else if (extra.length) wrong(`look: a palette brings its own ${extra.join(', ')}. Leave ${extra.length > 1 ? 'them' : 'it'} out, or leave palette out. Single things may still have "colors"`);
+    paint = build(p || all[0]);
+    if (ground !== undefined) { if (/^#[0-9a-f]{6}$/i.test(ground)) paint = refit(paint.materials, ground.toLowerCase()); else wrong('look.ground must be a colour like "#11304f"'); }      // the hues stay, how light they are is calculated again
+    s.look = { ...paint, ...(text === undefined ? {} : { text }), ...(light === undefined ? {} : { light }), ...(finish === undefined ? {} : { finish }) };
+  }
+  if (has(s, 'gift')) {
+    if (!isTable(s.gift)) wrong('gift must be a table, like {"to": "Mia", "note": "open it before your coffee gets cold", "from": "Leo"}');
+    else {
+      for (const k of known(s.gift, [...Object.keys(MOST), 'lang', 'wrap'], 'gift')) {
+        const v = s.gift[k];
+        if (k === 'wrap') { if (v !== true) wrong('gift.wrap can only be true. Leave gift out for a link without an envelope'); }
+        else if (k === 'lang') { if (!['en', 'tr'].includes(v)) wrong(`gift.lang must be "en" or "tr", the two languages of the envelope, got ${say(v)}. The name and the note can be in any language`); }
+        else if (typeof v !== 'string') wrong(`gift.${k} must be text, got ${say(v)}`);
+        else if (v.trim().length > MOST[k]) wrong(`gift.${k} is ${v.trim().length} characters long, ${MOST[k]} are the most`);
+      }
+      s.gift = { to: '', note: '', from: '', ...s.gift, wrap: true };
+    }
+  }
   if (isTable(s.look)) {
     known(s.look, ['name', 'ground', 'text', 'mode', 'materials', 'light', 'finish'], 'look');
     s.look.name ??= 'nocturne';
@@ -203,7 +228,7 @@ export function check(given) {
       if (has(e, 'into')) {
         const extra = Object.keys(e).filter(k => !['into', 'time', 'ease'].includes(k));
         if (extra.length) wrong(`${at}: write ${say(extra[0])} inside into, an event with into has only time and ease beside it`);
-        e.into = expand(e.into, wrong, `${at}.into`, true);
+        e.into = expand(e.into, wrong, `${at}.into`, paint, true);
         if (!isTable(e.into) || !has(e.into, 'type')) { wrong(`${at}: into needs a thing or a type, like {"thing": "blue morpho"}`); return; }
         if (e.time[0] < busy) wrong(`${at}: this change starts at ${e.time[0]} s, before the last one has ended at ${busy} s`);
         busy = e.time[1];
@@ -246,7 +271,7 @@ export function check(given) {
   let total = 0;
   s.actor = s.actor.map((given, i) => {
     let where = `actor ${i + 1}`;
-    const a = expand(given, wrong, where);
+    const a = expand(given, wrong, where, paint);
     if (!isTable(a)) { wrong(`${where} must be a table`); return a; }
     if (has(a, 'thing')) return a;                                                                 // already reported
     const { type, ...raw } = a, doc = docOf(type);

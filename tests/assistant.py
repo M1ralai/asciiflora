@@ -29,6 +29,9 @@ ASKED = {
     "story": "A rose opens, turns into a blue butterfly, and the butterfly flies away. Then the words: open the window.",
     "russian": "Сделай анимацию с цветком для моей бабушки, с подписью «спасибо, бабушка».",
     "card": "Make a card about me and my best friend Deniz. We have known each other for 12 years, he is always late, I always win at cards.",
+    "gift": "Make a present for my friend Mia: daisies, in an envelope with her name on it. The note: open it before your coffee gets cold. From Leo.",
+    "zarf": "Annem Ayşe'ye anneler günü hediyesi olarak bir lale gönderecegim, zarfın içinde olsun. Notu: iyi ki varsın, pazar günü geliyorum. Oğlun Can.",
+    "palette": "Three different flowers in a soft pink and green palette, on a pale ground. Square, for a website.",
     "sadder": "Here is my piece, make it sadder: {link}",
 }
 SERVER = """import http from 'node:http'; import { answer } from './server.js';

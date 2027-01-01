@@ -520,7 +520,7 @@ def plain_card(path):
     img.save(path, quality=90)
 
 
-def assistant(ref, extent):
+def assistant(ref, extent, examples):
     """What the MCP server (site/mcp, runs on Cloudflare) has to know about the engine."""
     import cut
     from asciiflora import fonts
@@ -534,7 +534,7 @@ def assistant(ref, extent):
     for role, options in fonts.ROLES.items():
         with open(options[0][0], "rb") as f:
             letters[role] = [int(x, 16) for r in cut.ranges(cut.characters(f.read())).split(", ") for x in (r[2:].split("-") * 2)[:2]]
-    data = dict(version=ref["version"], letters=letters, actors=actors, repeat={k: dict(default=d, help=h) for k, (d, h) in REPEAT.items()}, shape=keys(SHAPE), species=list(ref["species"]), reach=extent, blossom=blossoms(ref["species"], ref["paints"]["flower"]),
+    data = dict(version=ref["version"], examples=examples, letters=letters, actors=actors, repeat={k: dict(default=d, help=h) for k, (d, h) in REPEAT.items()}, shape=keys(SHAPE), species=list(ref["species"]), reach=extent, blossom=blossoms(ref["species"], ref["paints"]["flower"]),
                 **{k: ref[k] for k in ("sections", "caption", "looks", "glyph_sets", "fonts", "materials", "paints", "common", "collections")})
     with open(os.path.join(HERE, "mcp", "guide.md"), encoding="utf-8") as f:
         guide = f.read()
@@ -668,7 +668,7 @@ def build():
         given.append(dict(title=made["piece"]["title"], caption=made.get("caption", []), says=made["glyphs"]["materials"]["petal"]))
     with open(os.path.join(DIST, "assets", "data.js"), "w", encoding="utf-8") as f:
         f.write("// Written by site/build.py from the engine itself.\nexport default " + json.dumps(dict(version=__version__, presets=presets, given=given, **ref), ensure_ascii=False) + ";\n")
-    assistant(dict(version=__version__, **ref), extent)
+    assistant(dict(version=__version__, **ref), extent, presets)
     pages(presets, bridge)
     for path in glob.glob(os.path.join(DIST, "media", "*.webp")):
         with Image.open(path) as big:

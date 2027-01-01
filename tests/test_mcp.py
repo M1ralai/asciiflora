@@ -221,6 +221,59 @@ class Check(unittest.TestCase):
         got = json.loads(subprocess.run(["node", "--no-warnings", "--input-type=module", "-e", run], capture_output=True, text=True, cwd=MCP, check=True).stdout)
         self.assertEqual(got, dict(old=True, whole=True, bad=[], cut="refused"))
 
+    def test_whatever_the_editor_can_do(self):
+        """Envelope, palettes, finished pieces, the events of its menu and the page in the right language: an assistant can do it too."""
+        run = """import { readFileSync } from 'node:fs'; import D from './data.js'; import { check, THINGS } from './check.js'; import { answer } from './server.js'; import { unpack } from '../src/assets/share.js';
+        import { PALETTES, build } from '../src/assets/palettes.js'; import { doorOf, gift } from '../src/assets/gift.js';
+        const make = async (args, name = 'make_piece') => (await (await answer(new Request('https://asciiflora.com/mcp', { method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }) }), async () => null)).json()).result;
+        const out = { bad: [], drawn: [] }, fine = (what, p) => { const r = check(p); if (r.problems.length) out.bad.push([what, r.problems]); return r.piece; };
+        // colours
+        for (const p of [...Object.values(PALETTES).flat()]) for (const thing of ['rose', 'tulip', 'blue morpho', 'theme card', 'white swan', 'full moon']) {
+          if (!THINGS[thing]) { out.bad.push(['no such thing', thing]); continue; }
+          const made = fine(`${p.title}, ${thing}`, { look: { palette: p.title }, actor: [{ thing }], caption: [{ text: 'words' }] });
+          if (JSON.stringify(made.look) !== JSON.stringify(build(p))) out.bad.push(['another palette', p.title]);
+          if (thing === 'blue morpho') { if (made.actor[0].colors) out.bad.push(['keeps its own colours', p.title]); if (p.title === 'Iris') out.drawn.push(made); }
+        }
+        out.kept = fine('own colours', { look: { palette: 'Iris' }, actor: [{ thing: 'rose', colors: { petal: ['#5a1524', '#eab8a0'] } }] }).actor[0].colors;
+        for (const ground of ['#ffffff', '#101014', '#f6f1ea', '#1d3b2a', '#f4c9d6']) for (const p of Object.values(PALETTES).flat()) if (fine(`${p.title} on ${ground}`, { look: { palette: p.title, ground }, actor: [{ thing: 'rose' }, { thing: 'rose', at: [2, 5], material: 'petal_alt' }] }).look.ground !== ground) out.bad.push(['another ground', p.title]);
+        fine('surprise', { look: { palette: 'surprise', finish: { grain: 0.01 } }, actor: [{ thing: 'rose' }] });
+        out.refused = [{ look: { palette: 'Midnight rosé' } }, { look: { palette: 'oxblood' } }, { look: { palette: 'Iris', mode: 'ink' } }, { gift: { to: 'x'.repeat(41) } }, { gift: { lang: 'de' } }, { gift: { too: 'Mia' } }, { gift: 'Mia' }].map(x => check({ actor: [{ thing: 'rose' }], ...x }).problems.join(' '));
+        // what its menus hold
+        for (const e of D.examples) fine(e.name, e.state);
+        const source = readFileSync('../src/assets/editor.js', 'utf8'), menu = source.slice(source.indexOf('const EVENTS = {'), source.indexOf("const OWN = ['time', 'back', 'ease'];"));
+        const params = a => ({ ...Object.fromEntries(Object.entries(D.actors[a.type]).map(([k, d]) => [k, d.default])), ...a });
+        const EVENTS = new Function('round', 'get', 'inside', 'paintOf', 'palette', 'kindDoc', 'table', `${menu}; return EVENTS;`)(v => Math.round(v * 100) / 100, (s, k) => params(s)[k], (s, k) => s[k] || {}, s => D.paints[s.type][0], () => null, a => D.actors[a.type], s => s);
+        out.events = 0;
+        for (const [type, list] of Object.entries(EVENTS)) for (const [name, event] of Object.entries(list)) {
+          const a = type === 'any' ? { type: 'flower', at: [0, 1, 0], size: 2 } : { ...Object.values(THINGS).find(t => t.type === type && !t.each), at: [0, 1, 0] };
+          if (!('at' in D.actors[a.type])) delete a.at;
+          fine(`${type} ${name}`, { piece: { seconds: 14 }, actor: [{ ...a, then: [{ time: [6, 8], ...event(a) }] }] }); out.events++;
+        }
+        // where the link leads
+        out.links = [];
+        for (const args of [{ piece: { actor: [{ thing: 'rose' }] } }, { piece: { actor: [{ thing: 'rose' }] }, lang: 'tr' }, { piece: { actor: [{ thing: 'rose' }], caption: [{ text: 'iyi ki doğdun.' }] } }, { piece: { actor: [{ thing: 'rose' }], gift: { to: 'Mia', note: 'between us', from: 'Leo' } } },
+          { piece: { actor: [{ thing: 'rose' }], gift: {} }, lang: 'tr' }, { actor: [{ thing: 'rose' }], lang: 'tr' }]) {
+          const r = await make(args), url = new URL(r.structuredContent.link), piece = await unpack(url.hash);
+          out.links.push([url.pathname, gift(piece)]);
+          if (url.pathname !== `/${doorOf(piece, args.lang || (args.piece?.caption ? 'tr' : 'en'))}/`) out.bad.push(['another door', url.pathname]);
+        }
+        out.topics = []; for (const t of ['palettes', 'examples', `example ${D.examples[0].name}`, 'gift', 'envelope']) out.topics.push((await make({ topics: [t] }, 'read_guide')).content[0].text.slice(0, 400));
+        console.log(JSON.stringify(out));"""
+        done = subprocess.run(["node", "--no-warnings", "--input-type=module", "-e", run], capture_output=True, text=True, cwd=MCP)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        got = json.loads(done.stdout)
+        self.assertEqual(got["bad"], [])
+        self.assertGreater(got["events"], 35)
+        self.assertEqual(got["kept"], dict(petal=["#5a1524", "#eab8a0"]))
+        for text, part in zip(got["refused"], ['"Midnight rose"', '{"name": "oxblood"}', "brings its own mode", "41 characters", "gift.lang", '"to"', "must be a table"]):
+            self.assertIn(part, text)
+        self.assertEqual([p for p, _ in got["links"]], ["/v/", "/cicek/", "/cicek/", "/gift/", "/hediye/", "/cicek/"])
+        self.assertEqual(got["links"][3][1], dict(to="Mia", note="between us", **{"from": "Leo"}, lang="en"))
+        self.assertEqual(got["links"][4][1], dict(to="", note="", **{"from": ""}, lang="tr"))
+        for text in got["topics"]:
+            self.assertNotIn("Nothing has this name", text)
+        self.engine(dict(got["drawn"][0], gift=dict(to="Mia")))
+
     def value(self, rng, d):
         """Something for a parameter: often right, often not."""
         if rng.random() < .25:
