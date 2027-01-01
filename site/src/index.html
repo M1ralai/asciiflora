@@ -46,13 +46,4 @@
   </main>
   <!-- foot -->
 </div>
-<script>
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) for (const a of document.querySelectorAll('.wall a')) a.addEventListener('pointerenter', e => {
-    if (e.pointerType !== 'mouse') return;                          // a finger only pushes the row along
-    const f = a.querySelector('figure'), v = document.createElement('video');
-    if (f.querySelector('video')) return;
-    Object.assign(v, { src: `media/${a.dataset.name}.mp4`, muted: true, loop: true, playsInline: true });
-    f.append(v); v.play().catch(() => {});
-  });
-</script>
 <script type="module" src="assets/words.js"></script>

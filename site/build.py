@@ -26,9 +26,9 @@ sys.path[:0] = [HERE, ROOT]
 ORDER = ["three", "monarch", "vase", "pressed", "moth", "sunprint", "candle"]
 SHOWN = ["monarch", "candle", "sunprint", "three", "vase", "moth", "pressed"]                                # on the front page: first what differs most from the red tulip above
 POSTER = {"monarch": 8.6}
-CROP = {"three": .13, "monarch": .30, "vase": .35, "pressed": .16}         # which part of the poster the preview shows, 0 top .. 1 bottom
+CROP = {"three": .17, "monarch": .30, "vase": .35, "pressed": .16}         # which part of the poster the preview shows, 0 top .. 1 bottom
 SITE = "https://asciiflora.com/"
-DAY = "2026-12-26"                                                   # when the examples were published
+DAY, TAG = "2026-12-26", "2027-01-01"                                # when the examples were published, and when they were in Turkish
 # The menu of every page that has one: things to do first, then what is one's own. Links are (kind, address, words, the line under them on phones).
 # "big" = a thing to do, "own" = the shelf (# = how many this device keeps), "more" = only in the opened menu on phones. A page about one day has no place here: it is in FOOT all year and in SEASON when its time has come
 BAR = {
@@ -37,9 +37,9 @@ BAR = {
         ("own", "me/", "My pieces", "# on this device"),
         ("more", "mcp/", "For AI assistants", ""), ("more", "#examples", "Examples", ""), ("more", "privacy/", "What we store", "")]),
     "tr": dict(home="tr/", words=("Menü", "Kapat", "buradasın"), links=[
-        ("big", "tr/", "Çiçek gönder", "bir cümle, bir zarf, bir link"), ("big", "cicek-editoru/", "Editör", "kendin kur"), ("big", "video-to-ascii/", "Videodan ASCII", "filmini harflere çevir, sayfa İngilizce"),
+        ("big", "tr/", "Çiçek gönder", "bir cümle, bir zarf, bir link"), ("big", "cicek-editoru/", "Editör", "kendin kur"), ("big", "videodan-ascii/", "Videodan ASCII", "videonu harflere çevir"),
         ("own", "ciceklerim/", "Çiçeklerim", "bu cihazda #"),
-        ("more", "mcp/", "Yapay zekâ ile", ""), ("more", "tr/#ornekler", "Örnekler", ""), ("more", "privacy/", "Ne saklıyoruz", "")]),
+        ("more", "yapay-zeka/", "Yapay zekâ ile", ""), ("more", "tr/#ornekler", "Örnekler", ""), ("more", "gizlilik/", "Ne saklıyoruz", "")]),
 }
 SOURCE = "https://github.com/M1ralai/asciiflora"
 FOOT = {                                                             # the end of the same pages: language -> heading, [address, words, their language if it is another one]
@@ -47,10 +47,10 @@ FOOT = {                                                             # the end o
            ("Occasions", [("valentines-day/", "Valentine’s Day"), ("sevgililer-gunu/", "14 Şubat", "tr")]),
            ("AI assistants", [("mcp/", "Connect an assistant"), ("mcp/#ask", "Things to ask for")]),
            ("About", [("privacy/", "What we store"), (SOURCE, "Source on GitHub")])],
-    "tr": [("Yap", [("tr/", "Dijital çiçek"), ("cicek-editoru/", "Editör"), ("video-to-ascii/", "Videodan ASCII")]),
+    "tr": [("Yap", [("tr/", "Dijital çiçek"), ("cicek-editoru/", "Editör"), ("videodan-ascii/", "Videodan ASCII")]),
            ("Özel günler", [("sevgililer-gunu/", "14 Şubat"), ("valentines-day/", "Valentine’s Day", "en")]),
-           ("Yapay zekâ", [("mcp/", "Asistanını bağla"), ("mcp/#ask", "Ne isteyebilirsin")]),
-           ("Hakkında", [("privacy/", "Ne saklıyoruz"), (SOURCE, "Kaynak kod GitHub’da")])],
+           ("Yapay zekâ", [("yapay-zeka/", "Asistanını bağla"), ("yapay-zeka/#ask", "Ne isteyebilirsin")]),
+           ("Hakkında", [("gizlilik/", "Ne saklıyoruz"), (SOURCE, "Kaynak kod GitHub’da")])],
 }
 KINDS = {                                                            # what a sentence can become, for every form that asks (<!-- kinds bouquet queen -->). Language -> the question, then piece: (its small film, how far down a phone cuts the tall one, its name, what one sees)
     "en": ("Which one?", {
@@ -71,8 +71,6 @@ SEASON = [                                                           # a line on
     ((1, 15), (2, 14), {"en": ("valentines-day/", "For Valentine’s Day: a heartbeat that becomes a rose"), "tr": ("sevgililer-gunu/", "14 Şubat için: güle dönüşen bir kalp atışı")}),
 ]
 NARROW = 360                                                         # the smaller width of the pictures in a row, in pixels. The large one is 540
-TWIN = {"": "tr/", "editor/": "cicek-editoru/", "me/": "ciceklerim/", "valentines-day/": "sevgililer-gunu/"}                           # the same page in English and in Turkish. The rest are English and lead to the Turkish front page
-TWIN |= {tr: en for en, tr in TWIN.items()}
 ABOUT = {                                                            # headline, one line for search results, the paragraphs of the page, and the sentence in its empty field
     "three": ("Animated ASCII tulips written with your own sentence", "Three red ASCII art tulips rise from below. Every petal repeats one sentence. Watch the video, or put in your own words.",
               ["Three tulips come up one after another. From a distance they are flowers, up close every line of the petals reads: one for you, one for me, one for the table.",
@@ -92,19 +90,69 @@ ABOUT = {                                                            # headline,
     "candle": ("ASCII flower close-up in candlelight", "A dark red flower too large for the frame opens in warm light and drops a few petals. ASCII art animation as an MP4.",
                ["One ranunculus, too large for the picture, opens in the light of a candle and lets a few petals go.", "Nothing here is a photo: the folds and shadows are only the choice and colour of letters."], "stay a little"),
 }
+ORNEK = {                                                            # the same for the Turkish page of each example, its address first. The words in the pictures are those of the Turkish editor (in_turkish)
+    "three": ("uc-lale", "Kendi cümlenle yazılan ASCII laleler", "Üç kırmızı ASCII lale alttan yükseliyor. Her yaprak bir cümleyi tekrar ediyor. Videoyu izle ya da kendi sözlerini koy.",
+              ["Üç lale birbiri ardına yükseliyor. Uzaktan bakınca çiçek, yakından bakınca her satırında şu yazıyor: biri sana, biri bana, biri masaya.",
+               "Senin olsun istersen alana başka bir cümle yaz. Üç lale de onu söyler."], "biri sana, biri bana, biri masaya"),
+    "monarch": ("kral-kelebegi", "ASCII kelebek animasyonu: vazoya gelen kral kelebeği", "Harflerden oluşan bir kral kelebeği uçup geliyor, bir papatyaya konuyor, kanat çırpıyor ve gidiyor. Değiştirmesi de indirmesi de ücretsiz.",
+                ["Önce bir vazo beliriyor, içinde üç papatya büyüyor. Sonra bir kral kelebeği gelip en uzununa konuyor. İki kez kanat çırpıyor, papatyalardan biri yaprak döküyor, kelebek de uçup gidiyor.",
+                 "Bunların her biri zaman çizelgesinde ayrı bir olay. Editörde başka bir kelebek seçebilir, ne hızla ve ne kadar kanat çırpacağına karar verebilirsin."], "biraz daha kaldın"),
+    "vase": ("vazo", "Harflerden bir vazo dolusu çiçek: ASCII buket", "Vazoda şakayık, zambak, gelincik ve papatyalardan bir buket. Hepsi harflerden çizildi, sakin bir yeşilin önünde hareket ediyor.",
+             ["Altı ayrı çiçek aynı vazoda. Sapları, elde bağlanmış bir buketteki gibi vazonun boynunda kesişiyor.", "Sapların buluştuğu noktayı oynatırsan bütün buket peşinden gelir."], "bir kişilik daha yer vardı"),
+    "pressed": ("kurutulmus-lale", "Kâğıtta harflerden bir lale, kurutulmuş çiçek gibi", "Tekrar eden bir cümleden oluşan kırmızı bir lale, eski bir kâğıdın üstünde açıyor. İçine kendi mektubunu yazabilirsin.",
+                ["Eski kâğıt renginde tek bir lale açıyor, üstünde küçük bir satır var: iki sayfanın arasında saklandı. Yapraklarında şu yazıyor: bazı günler ışık gittikten sonra da açık kalır.",
+                 "En sade örnek bu. Birine mektup yazmak için de en uygunu."], "bazı günler ışık gittikten sonra da açık kalır"),
+    "moth": ("guve", "Gece vakti bir gelinciğin üstünde ASCII güve", "Harflerden oluşan soluk bir güve, bir gelinciğin üstünde kanatlarını açıyor. Karanlık ve yavaş bir ASCII animasyon, değiştirmesi ücretsiz.",
+             ["Bir güve, ay ışığında tek bir gelinciğin üstünde kanatlarını açıyor. Kanatlarındaki damarlar, damarın yönünü izleyen çok küçük karakterlerden oluşuyor.", "Yavaş yavaş nefes alıyor. Editörde onu huzursuz yapabilir ya da başka bir yere uçurabilirsin."], "ışığı açık bırak"),
+    "sunprint": ("mavi-baski", "Mavi baskı gibi ASCII kozmos ve eğrelti otu", "Beyaz kozmos çiçekleri ve bir eğrelti otu, güneş baskısındaki gibi koyu mavinin üstünde büyüyor. Hepsi harflerden çizildi.",
+                 ["Kozmos çiçekleri ve bir eğrelti otu, siyanotipin mavisi üstünde büyüyor. Siyanotip, bitkilerin izini güneş ışığıyla kâğıda çıkarmanın eski bir yolu.", "Eğrelti otu alttan kıvrıla kıvrıla açılırken çiçekler de üstünde açıyor."], "o yaz hiç planımız yoktu"),
+    "candle": ("mum-isigi", "Mum ışığında yakından bir ASCII çiçek", "Kareye sığmayan koyu kırmızı bir çiçek sıcak ışıkta açıyor ve birkaç yaprak döküyor. MP4 olarak inen bir ASCII animasyon.",
+               ["Resme sığmayacak kadar büyük bir düğün çiçeği, mum ışığında açıyor ve birkaç yaprağını bırakıyor.", "Burada fotoğraf yok: kıvrımlar da gölgeler de sadece harflerin seçiminden ve renginden oluşuyor."], "biraz daha kal"),
+}
+TWIN = {"": "tr/", "editor/": "cicek-editoru/", "video-to-ascii/": "videodan-ascii/", "me/": "ciceklerim/", "valentines-day/": "sevgililer-gunu/", "mcp/": "yapay-zeka/", "privacy/": "gizlilik/",
+        **{f"examples/{n}/": f"ornekler/{ORNEK[n][0]}/" for n in ORDER}}                   # the same page in English and in Turkish. Digital bouquet is only English: in Turkish the front page is the gift page
+TURKISH = {*TWIN.values(), "404-tr.html", "hediye/", "cicek/"}
+TWIN |= {tr: en for en, tr in TWIN.items()}
+LISTED = ["", "tr/", "digital-bouquet/", *(p for en in ("valentines-day/", "video-to-ascii/", "editor/", "mcp/", "privacy/") for p in (en, TWIN[en])), *(f"examples/{n}/" for n in ORDER), *(TWIN[f"examples/{n}/"] for n in ORDER)]      # what search engines are told about: not the shelf and not the pages behind a link
 
 
-def card(path, state):
-    """The picture that messengers show next to a link: the piece on its own ground, 1200 x 630."""
+def card(path, state, name):
+    """The picture that messengers show next to a link: the piece on its own ground, 1200 x 630. name: of the example."""
     from PIL import Image
 
     from asciiflora.looks import LOOKS
     ground = state.get("look", {}).get("ground") or LOOKS[state["look"]["name"]]["ground"]
     img, poster = Image.new("RGB", (1200, 630), ground), Image.open(path + ".webp").convert("RGB")
     crop = poster.resize((760, round(760 * poster.height / poster.width)), Image.LANCZOS)
-    top = round((crop.height - 630) * CROP.get(os.path.basename(path), .3))
-    img.paste(crop.crop((0, top, 760, top + 630)), (440 if path.endswith("candle") else 220, 0))
+    top = round((crop.height - 630) * CROP.get(name, .3))
+    img.paste(crop.crop((0, top, 760, top + 630)), (440 if name == "candle" else 220, 0))
     img.save(path + ".jpg", quality=86)
+
+
+@functools.cache
+def sentences():
+    """What the Turkish editor says, by the English sentence (site/src/assets/*-tr.js)."""
+    plain, out = lambda x: x.replace("\\'", "'").replace("\\n", "\n"), {}
+    for name in ("palettes-tr", "editor-tr"):
+        with open(os.path.join(HERE, "src", "assets", name + ".js"), encoding="utf-8") as f:
+            out |= {plain(quoted or bare): plain(tr) for quoted, bare, tr in re.findall(r"(?:'((?:[^'\\\n]|\\.)*)'|\b(\w+)): '((?:[^'\\\n]|\\.)*)'", f.read())}
+    return out
+
+
+def in_turkish(piece, key=""):
+    """-> an example as the Turkish editor shows it: its title, its lines, and the words in its petals (the first lines of editor.js)"""
+    if isinstance(piece, dict):
+        return {k: in_turkish(v, k) for k, v in piece.items()}
+    if isinstance(piece, list):
+        return [in_turkish(v, key) for v in piece]
+    if isinstance(piece, str) and piece.startswith("text:"):
+        return f"text:{sentences().get(piece[5:].strip(), piece[5:].strip())} "
+    return sentences().get(piece, piece) if isinstance(piece, str) and key in ("title", "text") else piece
+
+
+def speaks(piece):
+    """-> whether words can be read in the picture of an example. Then it has another film and another picture in Turkish."""
+    return in_turkish(piece) != piece | {"piece": in_turkish(piece["piece"])}
 
 
 MENU = ["flowers", "butterflies", "figures", "cards", "symbols", "sky", "water", "weather"]         # the order on the page
@@ -143,7 +191,7 @@ FAQ = {                                                              # shown on 
         ("Ücretli mi?", "Hayır. Üyelik, filigran ya da video sınırı yok."),
         ("Karşıdakinin uygulama indirmesi gerekiyor mu?", "Hayır. Link telefonun tarayıcısında açılır."),
         ("Instagram’da paylaşabilir miyim?", "Evet. Video 1080 × 1920 boyutunda iner, Reels, hikâye ve TikTok için hazırdır. Müziği orada eklersin."),
-        ("Fotoğrafımı ya da videomu ASCII’ye çevirir mi?", "Evet, ayrı bir sayfada: https://asciiflora.com/video-to-ascii/. Video cihazından çıkmaz. Editör ise kendi çiçeklerini, kelebeklerini ve kartlarını çizer."),
+        ("Fotoğrafımı ya da videomu ASCII’ye çevirir mi?", "Evet, ayrı bir sayfada: https://asciiflora.com/videodan-ascii/. Video cihazından çıkmaz. Editör ise kendi çiçeklerini, kelebeklerini ve kartlarını çizer."),
         ("Yazdıklarımı başkası görür mü?", "Yalnızca linki verdiğin kişiler. Cümlen linkin içindedir. Hesap açıp kaydedersen eser bizde saklanır, ama sen link vermedikçe gizli kalır."),
     ],
     "valentines-day": [
@@ -170,6 +218,16 @@ FAQ = {                                                              # shown on 
         ("Which files can it open?", "Whatever your browser plays: MP4 and MOV from phones nearly always, WebM mostly. Photos as JPEG, PNG or WebP."),
         ("What size is the result?", "1080 pixels on the short side: 1080 by 1920 for a video held upright, which fits Reels, TikTok and Shorts."),
     ],
+    "videodan-ascii": [
+        ("Videom bir yere yükleniyor mu?", "Hayır. Videoyu kendi tarayıcın okur, çevirir ve yazar. Ne video ne de sonucu bize ulaşır."),
+        ("Ücretli mi?", "Hayır. Üyelik de yok, filigran da."),
+        ("Video ne kadar uzun olabilir?", "Bir seferde en fazla 60 saniyesi çevrilir. Nereden başlayacağını ve ne kadar süreceğini sen seçersin."),
+        ("Görüntüyü kendi sözlerimle yazabilir mi?", "Evet. “Harfler”i aç ve sözlerini yaz. Cümlen görüntünün içinde satır satır akar. Harfler büyük olunca daha kolay okunur."),
+        ("Kendi renkleri kalabilir mi?", "Evet. Renklerin ilki videonun çekildiği hâlidir. Bir palet seçersen videodaki her şey, birbirine yakışsın diye hesaplanmış birkaç renge geçer."),
+        ("Sesi kalıyor mu?", "Tarayıcın ses yazabiliyorsa evet: güncel Chrome, Edge ve Safari yazabiliyor. Yazamıyorsa MP4 sessiz iner, sayfa da bunu söyler. Sesi istemiyorsan “Çerçeve”nin altındaki “sesi kalsın” işaretini kaldır."),
+        ("Hangi dosyaları açar?", "Tarayıcın neyi oynatıyorsa onu: telefonların MP4 ve MOV dosyalarını neredeyse her zaman, WebM’i çoğu zaman. Fotoğraflarda JPEG, PNG ya da WebP."),
+        ("Hangi boyutta iniyor?", "Kısa kenarı 1080 piksel. Dik çekilmiş bir video 1080’e 1920 iner, bu da Reels, TikTok ve Shorts’a uyar."),
+    ],
     "mcp": [
         ("What is the MCP address of asciiflora?", "https://asciiflora.com/mcp. It uses Streamable HTTP and needs no key and no sign-in."),
         ("What does it cost?", "Nothing. Your assistant may have its own plan and limits."),
@@ -179,33 +237,37 @@ FAQ = {                                                              # shown on 
         ("How do I change a piece I already have?", "Give its link to the assistant and say what should be different. Or press “Make your own” below the piece and change it by hand in the editor."),
         ("Does it make videos or images from photos?", "No. It draws its own flowers, butterflies, figures and cards with text characters, and has no sound."),
     ],
+    "yapay-zeka": [
+        ("asciiflora’nın MCP adresi ne?", "https://asciiflora.com/mcp. Streamable HTTP kullanır, anahtar da giriş de istemez."),
+        ("Ücretli mi?", "Hayır. Yalnız asistanının kendi planı ve sınırları olabilir."),
+        ("Çizim nerede yapılıyor?", "Linki açan kişinin tarayıcısında. Asistan bir sayfa kadar bir tarif yazar, sunucu onu denetler, tarifin tamamı da linkin içinde durur."),
+        ("Yazdıklarıma ne oluyor?", "Asistanından ve asciiflora sunucusundan geçer. Sunucu tarifi denetler, hiçbir şey saklamaz. Tarif bundan sonra linkin içindedir, yani linki bilen herkes okuyabilir."),
+        ("Asistan sonucu görebiliyor mu?", "Henüz değil. Ona ölçümler döner, çiçeğin resmin ne kadarını doldurduğu gibi, ama resmin kendisi dönmez. Göndermeden önce bir de sen izle ve neyin değişeceğini asistana söyle."),
+        ("Elimdeki bir çizimi nasıl değiştiririm?", "Linkini asistana ver ve neyin farklı olmasını istediğini söyle. Ya da çizimin altındaki “Sen de yap” düğmesine bas, editörde elinle değiştir."),
+        ("Fotoğraftan video ya da resim yapıyor mu?", "Hayır. Kendi çiçeklerini, kelebeklerini, figürlerini ve kartlarını harflerle çizer. Sesi yoktur."),
+    ],
 }
 
 
 def questions(name):
     """-> the questions as HTML, each closed until someone wants its answer, and as data"""
-    def way(m):                                                      # an address of ours leads there, except on its own page
+    def way(m):                                                      # an address of ours leads there, except on its own page and on the same page in the other language
         to = m[1].strip("/")
-        return m[0] if to == name else f'<a href="{"" if name == "home" else "../"}{to}/">{m[0]}</a>'
+        return m[0] if name in (to, TWIN.get(to + "/", "").strip("/")) else f'<a href="{"" if name == "home" else "../"}{to}/">{m[0]}</a>'
     rows = "".join(f"<details><summary>{html.escape(q)}</summary><div><p>{re.sub(re.escape(SITE) + '([a-z/-]+)', way, html.escape(a))}</p></div></details>" for q, a in FAQ[name])
     return f'<div class="ways">{rows}</div>', {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in FAQ[name]]}
 
 
-@functools.cache
 def tongue(to):
     """-> the language of the page at this address"""
-    path = os.path.join(HERE, "src", to.partition("#")[0], "index.html")
-    if not os.path.exists(path):
-        return "en"
-    with open(path, encoding="utf-8") as f:
-        return re.search(r'<html lang="(\w+)"', f.read())[1]
+    return "tr" if to.partition("#")[0] in TURKISH else "en"
 
 
 def link(page, up, to, words, lang="", kind=""):
     """A link on the page at this address. up = the way from there to the front page: "", "../", or "/". lang: the words are in another language than the page.
-    A page in another language is announced. Pages that are only English lead whoever reads the site in Turkish back to the Turkish front page, editor and shelf (data-tr, account.js)."""
-    there = "" if "//" in to or tongue(to) == tongue(page) else tongue(to)
-    back = TWIN[to] if page not in TWIN and to in ("", "editor/", "me/") else ""
+    A page in another language is announced. A page that is only there in English leads whoever reads the site in Turkish back to the Turkish pages (data-tr, account.js)."""
+    (path, _, place), there = to.partition("#"), "" if "//" in to or tongue(to) == tongue(page) else tongue(to)
+    back = "" if page in TWIN or path not in TWIN or "tr" in (tongue(page), tongue(to)) else TWIN[path] + (place and "#" + {"examples": "ornekler"}.get(place, place))
     return ("<a" + (f' class="{kind}"' if kind else "") + f' href="{to if "//" in to else up + to or "./"}"' + (f' data-tr="{up}{back}"' if back else "") + (' aria-current="page"' if to == page else "")
             + (f' hreflang="{there}"' if there else "") + (f' lang="{lang}"' if lang else "") + f">{words}</a>")
 
@@ -275,6 +337,14 @@ def first(text):
     return text.replace('<link rel="stylesheet"', f'<link rel="preload" as="image" fetchpriority="high" href="{poster}">\n<link rel="stylesheet"', 1)
 
 
+def pair(page, text):
+    """A page that is there in both languages names the other one for search engines, below its own address. Some say it themselves."""
+    if page not in TWIN or "hreflang" in text.partition("<body")[0]:
+        return text
+    en, tr = (page, TWIN[page]) if tongue(page) == "en" else (TWIN[page], page)
+    return re.sub('<link rel="canonical"[^>]*>\n', lambda m: m[0] + "".join(f'<link rel="alternate" hreflang="{code}" href="{SITE}{to}">\n' for code, to in (("en", en), ("tr", tr), ("x-default", en))), text, count=1)
+
+
 def menus():
     """Menu and end for every page that asks for them with <!-- nav --> and <!-- foot -->, and what is near for <!-- season -->."""
     for path in glob.glob(os.path.join(DIST, "**", "*.html"), recursive=True):
@@ -283,10 +353,10 @@ def menus():
         if "<!-- nav -->" not in text:
             continue
         page = os.path.relpath(path, DIST).replace(os.sep, "/").removesuffix("index.html")
-        up = "/" if page == "404.html" else "../" * page.count("/")                      # the page for wrong addresses is shown at any depth
+        up = "/" if page.startswith("404") else "../" * page.count("/")                  # the page for wrong addresses is shown at any depth
         lang = re.search(r'<html lang="(\w+)"', text)[1]
         with open(path, "w", encoding="utf-8") as f:
-            f.write(first(narrow(text)).replace("<!-- nav -->", menu(page, lang, up)).replace("<!-- foot -->", foot(page, lang, up)).replace("<!-- season -->", season(lang, up)))
+            f.write(pair(page, first(narrow(text))).replace("<!-- nav -->", menu(page, lang, up)).replace("<!-- foot -->", foot(page, lang, up)).replace("<!-- season -->", season(lang, up)))
 
 
 def pages(presets, bridge):
@@ -300,48 +370,56 @@ def pages(presets, bridge):
         """-> the piece as it stands in a link (site/src/assets/share.js)"""
         return "1" + base64.urlsafe_b64encode(zlib.compress(json.dumps(piece, ensure_ascii=False, separators=(",", ":")).encode(), 9, -15)).decode().rstrip("=")
 
-    def wall(up, names):
-        return "".join(f'<a href="{up}examples/{n}/" data-name="{n}"><figure><img src="{up}media/{n}.webp" alt="{html.escape(ABOUT[n][0])}" loading="lazy" width="540" height="960"></figure><span>{html.escape(titles[n])}</span></a>' for n in names)
-    titles = {p["name"]: p["title"] for p in presets}
-    with open(os.path.join(HERE, "example.html"), encoding="utf-8") as f:
-        sheet = f.read()
+    made = {}                                                         # (language, example) -> its address, its words, the piece, its film and its picture
     for p in presets:
-        n, (headline, summary, body, say) = p["name"], ABOUT[p["name"]]
-        url = f"{SITE}examples/{n}/"
-        data = ld({"@type": "VideoObject", "name": headline, "description": summary, "uploadDate": DAY + "T12:00:00+03:00", "duration": f"PT{int(p['state']['piece']['seconds'])}S",
-                   "thumbnailUrl": f"{SITE}media/{n}.jpg", "contentUrl": f"{SITE}media/{n}.mp4"})
-        values = dict(name=n, url=url, site=SITE, headline=html.escape(headline), summary=html.escape(summary), data=data, body="".join(f"<p>{html.escape(x)}</p>" for x in body),
-                      open=f"{POSTER.get(n, p['state']['piece']['seconds'] * .72):.1f}", say=html.escape(say), piece=packed(p["state"]), recipe=html.escape(bridge.toml(json.dumps(p["state"]))), others=wall("../../", [x for x in ORDER if x != n]))
-        os.makedirs(os.path.join(DIST, "examples", n))
-        with open(os.path.join(DIST, "examples", n, "index.html"), "w", encoding="utf-8") as f:
-            f.write(re.sub(r"\{(\w+)\}", lambda m: values[m[1]], sheet))
+        n, state = p["name"], p["state"]
+        made["en", n] = f"examples/{n}/", ABOUT[n], state, f"media/{n}.mp4", n
+        there, *about = ORNEK[n]
+        made["tr", n] = (f"ornekler/{there}/", about, in_turkish(state), *((f"clips/{there}.mp4", there) if speaks(state) else (f"media/{n}.mp4", n)))
+
+    def wall(lang, up, names):
+        return "".join(f'<a href="{up}{to}" data-film="{up}{film}"><figure><img src="{up}media/{picture}.webp" alt="{html.escape(about[0])}" loading="lazy" width="540" height="960"></figure><span>{html.escape(state["piece"]["title"])}</span></a>'
+                       for to, about, state, film, picture in (made[lang, n] for n in names))
+    sheets = {}
+    for lang, name in (("en", "example"), ("tr", "ornek")):
+        with open(os.path.join(HERE, name + ".html"), encoding="utf-8") as f:
+            sheets[lang] = f.read()
+    for (lang, n), (to, (headline, summary, body, say), state, film, picture) in made.items():
+        data = ld({"@type": "VideoObject", "name": headline, "description": summary, "inLanguage": lang, "uploadDate": (DAY if lang == "en" else TAG) + "T12:00:00+03:00", "duration": f"PT{int(state['piece']['seconds'])}S",
+                   "thumbnailUrl": f"{SITE}media/{picture}.jpg", "contentUrl": SITE + film})
+        values = dict(name=n, url=SITE + to, site=SITE, film=film, picture=picture, headline=html.escape(headline), summary=html.escape(summary), data=data, body="".join(f"<p>{html.escape(x)}</p>" for x in body),
+                      open=f"{POSTER.get(n, state['piece']['seconds'] * .72):.1f}", say=html.escape(say), piece=packed(state), recipe=html.escape(bridge.toml(json.dumps(state))), others=wall(lang, "../../", [x for x in ORDER if x != n]))
+        os.makedirs(os.path.join(DIST, to))
+        with open(os.path.join(DIST, to, "index.html"), "w", encoding="utf-8") as f:
+            f.write(re.sub(r"\{(\w+)\}", lambda m: values[m[1]], sheets[lang]))
     with open(os.path.join(DIST, "sitemap.xml"), "w", encoding="utf-8") as f:
         f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-                + "".join(f"<url><loc>{SITE}{u}</loc></url>\n" for u in ["", "tr/", "digital-bouquet/", "valentines-day/", "sevgililer-gunu/", "video-to-ascii/", "editor/", "cicek-editoru/", "mcp/", "privacy/", *(f"examples/{n}/" for n in ORDER)]) + "</urlset>\n")
+                + "".join(f"<url><loc>{SITE}{u}</loc></url>\n" for u in LISTED) + "</urlset>\n")
     with open(os.path.join(HERE, "mcp", "example.json"), encoding="utf-8") as f:                   # made by an assistant with the MCP server
-        made = json.load(f)
-    pixels, w, h = bridge.draw(json.dumps(made), 9, 1080)
+        assistant_ = json.load(f)
+    pixels, w, h = bridge.draw(json.dumps(assistant_), 9, 1080)
     poster = Image.fromarray(pixels.reshape(h, w, 4)).convert("RGB")
     poster.resize((540, 960), Image.LANCZOS).save(os.path.join(DIST, "media", "assistant.webp"), quality=84)
     share = Image.new("RGB", (1200, 630), poster.getpixel((2, 2)))
     share.paste(poster.resize((760, 1351), Image.LANCZOS).crop((0, 330, 760, 960)), (220, 0))
     share.save(os.path.join(DIST, "media", "assistant.jpg"), quality=86)
-    page, code = os.path.join(DIST, "mcp", "index.html"), packed(made)
-    ask, asked = questions("mcp")
-    data = [ld({"@type": "SoftwareApplication", "name": "asciiflora MCP server", "url": SITE + "mcp/", "applicationCategory": "MultimediaApplication", "operatingSystem": "Any",
-                "description": "Remote MCP server that lets AI assistants make animated ASCII art from a description and returns a link that plays it.", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}), ld(asked)]
-    with open(page, encoding="utf-8") as f:
-        text = f.read()
-    text = text.replace("<!-- faq -->", ask).replace("<!-- data -->", "\n".join(f'<script type="application/ld+json">{d}</script>' for d in data)).replace("{piece}", code)
-    with open(page, "w", encoding="utf-8") as f:
-        f.write(text)
+    for name, what in (("mcp", "Remote MCP server that lets AI assistants make animated ASCII art from a description and returns a link that plays it."),
+                       ("yapay-zeka", "Yapay zekâ asistanlarının bir tariften hareketli ASCII çizimler yapmasını sağlayan ve onu oynatan bir link veren uzak MCP sunucusu.")):
+        page, (ask, asked) = os.path.join(DIST, name, "index.html"), questions(name)
+        data = [{"@type": "SoftwareApplication", "name": "asciiflora MCP server", "url": f"{SITE}{name}/", "applicationCategory": "MultimediaApplication", "operatingSystem": "Any", "description": what,
+                 "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {**asked, "inLanguage": tongue(name + "/")}]
+        with open(page, encoding="utf-8") as f:
+            text = f.read()
+        text = text.replace("<!-- faq -->", ask).replace("<!-- data -->", "\n".join(f'<script type="application/ld+json">{ld(d)}</script>' for d in data)).replace("{piece}", packed(assistant_))
+        with open(page, "w", encoding="utf-8") as f:
+            f.write(text)
     codes = {}
     for path in sorted(glob.glob(os.path.join(HERE, "pieces", "*.json"))):                          # the pieces on the landing pages
         n = os.path.basename(path)[:-5]
         with open(path, encoding="utf-8") as f:
-            made = json.load(f)
-        codes[n] = packed(made)
-        pixels, w, h = bridge.draw(json.dumps(made), made["piece"]["seconds"] - 2.4, 1080)
+            piece = json.load(f)
+        codes[n] = packed(piece)
+        pixels, w, h = bridge.draw(json.dumps(piece), piece["piece"]["seconds"] - 2.4, 1080)
         poster = Image.fromarray(pixels.reshape(h, w, 4)).convert("RGB")
         poster.resize((540, 960), Image.LANCZOS).save(os.path.join(DIST, "media", n + ".webp"), quality=84)
         share = Image.new("RGB", (1200, 630), poster.getpixel((2, 2)))
@@ -350,34 +428,38 @@ def pages(presets, bridge):
     about = "Free generator for animated ASCII art: flowers, butterflies, angels and cards. Draws with text characters or your own words and exports MP4."
     app = {"@type": "SoftwareApplication", "name": "asciiflora", "url": SITE, "description": about, "applicationCategory": "MultimediaApplication", "operatingSystem": "Any, in the browser",
            "image": SITE + "media/card.jpg", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}
-    for name in ("home", "tr", "digital-bouquet", "valentines-day", "sevgililer-gunu", "video-to-ascii"):
-        ask, asked = questions(name)
+    for name in ("home", "tr", "digital-bouquet", "valentines-day", "sevgililer-gunu", "video-to-ascii", "videodan-ascii"):
+        (ask, asked), lang = questions(name), tongue(name + "/")
         page = os.path.join(DIST, "" if name == "home" else name, "index.html")
         with open(page, encoding="utf-8") as f:
             text = f.read()
-        data = [app] * (name == "home") + [{**asked, "inLanguage": "tr" if name in ("tr", "sevgililer-gunu") else "en"}]
-        text = text.replace("<!-- faq -->", ask).replace("<!-- wall -->", wall("", SHOWN)).replace("<!-- data -->", "\n".join(f'<script type="application/ld+json">{ld(d)}</script>' for d in data))
-        text = re.sub(r"(</summary>)?<!-- kinds ([\w -]+) -->", lambda m: (m[1] or "") + kinds("tr" if '<html lang="tr">' in text else "en", m[2].split(), bool(m[1])), text)
+        data = [app] * (name == "home") + [{**asked, "inLanguage": lang}]
+        text = text.replace("<!-- faq -->", ask).replace("<!-- wall -->", wall(lang, "" if name == "home" else "../", SHOWN)).replace("<!-- data -->", "\n".join(f'<script type="application/ld+json">{ld(d)}</script>' for d in data))
+        text = re.sub(r"(</summary>)?<!-- kinds ([\w -]+) -->", lambda m: (m[1] or "") + kinds(lang, m[2].split(), bool(m[1])), text)
         text = re.sub(r"\{piece:([\w-]+)\}", lambda m: codes[m[1]], text)
         with open(page, "w", encoding="utf-8") as f:
             f.write(text)
-    page = os.path.join(DIST, "404.html")
-    with open(page, encoding="utf-8") as f:
+    for page in (os.path.join(DIST, name) for name in ("404.html", "404-tr.html")):
+        with open(page, encoding="utf-8") as f:
+            text = f.read()
+        with open(page, "w", encoding="utf-8") as f:
+            f.write(re.sub(r"\{piece:([\w-]+)\}", lambda m: codes[m[1]], text))
+    with open(os.path.join(DIST, "v", "index.html"), encoding="utf-8") as f:                         # the same page as an envelope and in Turkish, for the preview in messengers (doorOf in gift.js)
         text = f.read()
-    with open(page, "w", encoding="utf-8") as f:
-        f.write(text.replace("{piece:umbrella}", codes["umbrella"]))
-    with open(os.path.join(DIST, "v", "index.html"), encoding="utf-8") as f:                         # the same page as an envelope, for the preview in messengers
-        text = f.read()
-    for name, lang, title, line in (("gift", "en", "Something for you", "Tap to open."), ("hediye", "tr", "Sana bir şey var", "Açmak için dokun.")):
-        page = text.replace("Someone made you a flower out of letters", title).replace("Open it to watch it grow.", line).replace("media/card.jpg", "envelope.jpg").replace('<html lang="en">', f'<html lang="{lang}">').replace("<title>asciiflora</title>", f"<title>{title} · asciiflora</title>")
+    for name, lang, title, line, picture in (("gift", "en", "Something for you", "Tap to open.", "envelope.jpg"), ("hediye", "tr", "Sana bir şey var", "Açmak için dokun.", "envelope.jpg"),
+                                             ("cicek", "tr", "Biri sana harflerden bir çiçek yaptı", "Aç da büyüsün.", "media/card-tr.jpg")):
+        page = text.replace("Someone made you a flower out of letters", title).replace("Open it to watch it grow.", line).replace("media/card.jpg", picture).replace('<html lang="en">', f'<html lang="{lang}">')
+        if "envelope" in picture:
+            page = page.replace("<title>asciiflora</title>", f"<title>{title} · asciiflora</title>")
         os.makedirs(os.path.join(DIST, name))
         with open(os.path.join(DIST, name, "index.html"), "w", encoding="utf-8") as f:
             f.write(page)
     wide = {"piece": {"width": 1920, "height": 1080, "seconds": 11}, "look": {"name": "risograph"}, "glyphs": {"cell": [8, 14], "font": "mono-bold", "materials": {"petal": "text:one for you, one for me, one for the table . "}},
             "camera": {"zoom": [.62, .62]}, "opening": {"mode": "none"},
             "actor": [{"type": "flower", "species": "tulip", "face": [-.2, .93, .32], "leaf_shape": "lance", "leaf_size": 4, "seed": 2, "size": 2.3, "enter": [0, 3], "places": [[.6, 1.3], [-3.4, -.2], [4.4, -1.4]]}]}
-    pixels, w, h = bridge.draw(json.dumps(wide), 7, 1920)
-    Image.fromarray(pixels.reshape(h, w, 4)).convert("RGB").resize((1200, 675), Image.LANCZOS).crop((0, 22, 1200, 652)).save(os.path.join(DIST, "media", "card.jpg"), quality=88)
+    for name, piece in (("card", wide), ("card-tr", in_turkish(wide))):
+        pixels, w, h = bridge.draw(json.dumps(piece), 7, 1920)
+        Image.fromarray(pixels.reshape(h, w, 4)).convert("RGB").resize((1200, 675), Image.LANCZOS).crop((0, 22, 1200, 652)).save(os.path.join(DIST, "media", name + ".jpg"), quality=88)
 
 
 def assistant(ref, extent):
@@ -489,9 +571,10 @@ def build():
         with open(os.path.join(ROOT, "examples", name, "piece.toml"), "rb") as f:
             state = bridge.clean(tomllib.load(f))
         state["piece"].pop("fps", None)
-        pixels, w, h = bridge.draw(json.dumps(state), POSTER.get(name, state["piece"]["seconds"] * .72), 1080)
-        Image.fromarray(pixels.reshape(h, w, 4)).convert("RGB").resize((540, 960), Image.LANCZOS).save(os.path.join(DIST, "media", name + ".webp"), quality=84)
-        card(os.path.join(DIST, "media", name), state)
+        for file, piece in ((name, state), *([(ORNEK[name][0], in_turkish(state))] if speaks(state) else [])):
+            pixels, w, h = bridge.draw(json.dumps(piece), POSTER.get(name, state["piece"]["seconds"] * .72), 1080)
+            Image.fromarray(pixels.reshape(h, w, 4)).convert("RGB").resize((540, 960), Image.LANCZOS).save(os.path.join(DIST, "media", file + ".webp"), quality=84)
+            card(os.path.join(DIST, "media", file), piece, name)
         shutil.copy(os.path.join(ROOT, "examples", name, name + ".mp4"), os.path.join(DIST, "media", name + ".mp4"))
         presets.append(dict(name=name, title=state["piece"]["title"], state=state))
     given = []                                                                                       # what the pieces of the forms bring along. In the editor their title and line go when the sentence changes, as they do in the form

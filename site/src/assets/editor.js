@@ -1173,7 +1173,7 @@ $('play').onclick = () => player.playing ? stop() : start();
 
 // ---------- done ----------
 /** A link to the piece, in this envelope or without one. The whole piece is in it. */
-const linkTo = async g => { const p = { ...S, gift: g || undefined }, u = new URL(`../${doorOf(p)}/`, location.href); u.hash = await pack(p); return u.href; };
+const linkTo = async g => { const p = { ...S, gift: g || undefined }, u = new URL(`../${doorOf(p, LANG)}/`, location.href); u.hash = await pack(p); return u.href; };
 const video = () => button('b', SAYS[LANG].video, () => out('mp4'));
 /** One way out for everything that can be done with a finished piece. */
 async function done() {

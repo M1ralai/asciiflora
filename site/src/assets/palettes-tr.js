@@ -1,0 +1,13 @@
+// The names of the palettes in Turkish, by the English ones. The editor (editor-tr.js) and the page for films (video-tr.js) both show them.
+import { speak } from './account.js';
+
+speak({
+  Night: 'Gece', Paper: 'Kâğıt', Colour: 'Renkli', Originals: 'Klasikler', 'Surprise me': 'Şaşırt beni',
+  'complementary harmony': 'zıt renk uyumu', 'analogous harmony': 'komşu renk uyumu', 'split harmony': 'yumuşak zıtlık uyumu', 'triadic harmony': 'üçlü renk uyumu', 'mono harmony': 'tek renk uyumu',
+  'Midnight rose': 'Gece yarısı gülü', 'Peach and ink': 'Şeftali ve mürekkep', Iris: 'Süsen', Marigold: 'Kadife çiçeği', Lagoon: 'Lagün', Ember: 'Kor', Jade: 'Yeşim', Orchid: 'Orkide', Moonstone: 'Ay taşı', Candlelight: 'Mum ışığı', 'Cherry cola': 'Vişneli kola', Aurora: 'Kutup ışığı',
+  'Pressed rose': 'Kurutulmuş gül', 'Tulip market': 'Lale pazarı', 'Blue china': 'Mavi porselen', 'Lilac letter': 'Leylak rengi mektup', 'Olive grove': 'Zeytinlik', Apricot: 'Kayısı', 'Sea glass': 'Deniz camı', 'Berry jam': 'Böğürtlen reçeli', Saffron: 'Safran', Pencil: 'Kurşun kalem', 'Violet ink': 'Mor mürekkep', 'Forest floor': 'Orman zemini',
+  'Sun print': 'Güneş baskısı', Bordeaux: 'Bordo', 'Bottle green': 'Şişe yeşili', Aubergine: 'Patlıcan', Petrol: 'Petrol mavisi', Royal: 'Saks mavisi', Rust: 'Pas', Moss: 'Yosun', Blush: 'Allık', Butter: 'Tereyağı', Mint: 'Nane', Sky: 'Gökyüzü', Lavender: 'Lavanta', 'Peach fuzz': 'Şeftali tüyü',
+  cyanotype: 'siyanotip', 'Sun-print botanical plate: one blue, paper white. Quiet, scientific, tender.': 'Güneşte basılmış bir bitki levhası: tek mavi, kâğıt beyazı. Sessiz, ölçülü, şefkatli.', herbarium: 'herbaryum', 'Pressed flower on ivory paper, madder and sage inks. Literary, daylight.': 'Fildişi kâğıtta kurutulmuş çiçek, kökboya ve adaçayı mürekkebi. Edebî, gün ışığında.',
+  oxblood: 'vişneçürüğü', 'Dutch still life by one candle: oxblood, clay, bone. Intimate and heavy.': 'Tek mumla aydınlanan bir Hollanda natürmortu: vişneçürüğü, kil, kemik. Yakın ve ağır.', nocturne: 'noktürn', 'Moonlit slate with a single candle accent. Still, a little lonely.': 'Ay ışığında arduvaz, tek bir mum parıltısı. Durgun, biraz yalnız.',
+  risograph: 'risograf', 'Two-colour print, vermilion and navy on warm stock. Graphic, modern, cheerful.': 'İki renkli baskı, sıcak bir kâğıtta al ve lacivert. Grafik, modern, neşeli.', celadon: 'seladon', 'Glasshouse at dusk: white flowers, grey-green. Fresh and calm.': 'Akşam vakti bir sera: beyaz çiçekler, gri yeşil. Taze ve sakin.', graphite: 'grafit', 'Pencil study with at most one red note. Austere; relies on form.': 'Kurşun kalem çalışması, en fazla bir kırmızı. Yalın, gücünü biçimden alıyor.',
+});

@@ -269,6 +269,7 @@ progress::-moz-progress-bar { background: var(--red) }
 .foot div { display: contents } .foot h2 { margin: 0 0 4px; font-size: 14px }
 .foot a { display: block; padding: 4px 0; color: var(--soft); text-decoration: none } .foot a:hover { color: var(--ink); text-decoration: underline } .foot [aria-current] { color: var(--ink) }
 @media (max-width: 760px) { .foot { display: flex } .foot div { display: block } .foot section + section { margin-top: 24px } .foot a { min-height: 44px; padding: 12px 0 } }
+@media (pointer: coarse) { .foot a { min-height: 44px; padding: 12px 0 } }
 
 /* for assistants */
 .guide { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 320px); gap: 48px; align-items: start; margin-bottom: 64px }
@@ -366,7 +367,7 @@ html:has(.studio.on) { scroll-padding: 24px 0 112px } .studio { margin-bottom: 6
 .studio .tools { display: grid; gap: 24px; align-content: start } .studio .tools h2 { font-size: 14px; margin: 0 } .studio .tools h2 small { margin-left: 8px; font-size: 12px; font-weight: 400; color: var(--soft) }
 .studio .paints header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px } .studio .paints .chips { margin-bottom: 8px } .studio .paints .looks { margin: 0; gap: 8px; grid-template-columns: repeat(5, 1fr) } .studio .paints .looks button { height: 48px; overflow: hidden } .studio .paints canvas { width: 100%; height: 100%; object-fit: cover }
 .studio .tabs { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--rule); border-width: 1px 0 } .studio .tabs button { min-height: 48px; border: 0; background: none; font-size: 14px } .studio .tabs button + button { border-left: 1px solid var(--rule) } .studio .tabs button:hover { background: var(--tint) } .studio .tabs [aria-expanded=true] { font-weight: 700; box-shadow: inset 0 -2px var(--ink) }
-.studio .leaves > :not(.tabs) { display: grid; gap: 8px; padding-top: 12px } .studio .leaves select { border-color: var(--edge) } .studio .leaves output { text-align: right } .studio .leaves .ask { font-size: 12px }
+.studio .leaves > :not(.tabs) { display: grid; gap: 8px; padding-top: 12px } .studio .leaves select { border-color: var(--edge) } .studio .leaves output { text-align: right } .studio .leaves .ask { font-size: 12px } .studio .leaves .pair { display: flex }
 .studio .acts { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 0; background: var(--paper) } .studio .acts .b { flex: 1 1 auto; justify-content: center; min-height: 48px; font-size: 14px } .studio .acts progress { flex-basis: 100%; height: 3px; margin: 0 } .studio .acts p { flex-basis: 100%; font-size: 12px } .studio .acts p:empty { display: none }
 @media (max-width: 760px) {
   .studio .start { grid-template-columns: minmax(0, 1fr); gap: 16px } .drop { min-height: 144px; padding: 16px } .studio .sample video { aspect-ratio: 8 / 5 }

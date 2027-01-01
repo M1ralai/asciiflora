@@ -1,4 +1,4 @@
-"""The shelf and the editor are one page in two languages, and one script serves both. Whatever it says is looked up in a table by its English sentence (site/src/assets/*-tr.js)."""
+"""Nearly every page of the site is there in English and in Turkish, and one script serves both. Whatever it says is looked up in a table by its English sentence (site/src/assets/*-tr.js)."""
 import json
 import os
 import re
@@ -35,8 +35,9 @@ def sentences(text, before=""):
 @unittest.skipUnless(shutil.which("node"), "needs node")
 class Turkish(unittest.TestCase):
     def test_both_languages_are_one_page(self):
-        for one, other in (("me", "ciceklerim"), ("editor", "cicek-editoru")):
-            en, tr = (read(f"src/{page}/index.html") for page in (one, other))
+        pairs = [(f"src/{one}/index.html", f"src/{other}/index.html") for one, other in (("me", "ciceklerim"), ("editor", "cicek-editoru"), ("video-to-ascii", "videodan-ascii"), ("mcp", "yapay-zeka"), ("privacy", "gizlilik"))]
+        for one, other in (*pairs, ("example.html", "ornek.html"), ("src/404.html", "src/404-tr.html")):
+            en, tr = (read(page).partition("<body")[2] for page in (one, other))
             for what in (r'\bid="([^"]*)"', r'class="([^"]*)"', r'value="([^"]*)"', r'data-to="([^"]*)"', r"<(\w+)"):
                 self.assertEqual(re.findall(what, en), re.findall(what, tr), one)
         self.assertIn('content="noindex"', read("src/ciceklerim/index.html"))
@@ -50,14 +51,24 @@ class Turkish(unittest.TestCase):
             self.assertEqual(en.count("#"), tr.count("#"), en)
 
     def test_what_the_editor_says(self):
-        words, script = table("account-tr", "editor-tr"), read("src/assets/editor.js")
+        words, script = table("account-tr", "palettes-tr", "editor-tr"), read("src/assets/editor.js")
         said = sentences(script, r"\bsay\(") | {s for s in sentences(script) if re.match("[A-Z][a-z]", s)}
         self.assertEqual(sorted(said - set(words) - {"AbortError", "Backspace", "Escape"}), [])
         self.assertEqual([en for en, tr in words.items() if tr is not None and en.count("#") != tr.count("#")], [])
 
+    def test_what_the_page_for_films_says(self):
+        """Every sentence of video.js and its threads, the names of all palettes, and nothing left over."""
+        words, own, script, colours = table("palettes-tr", "video-tr"), table("video-tr"), read("src/assets/video.js"), read("src/assets/palettes.js")
+        here = script + read("src/assets/mp4.js") + read("src/assets/video-worker.js")
+        said = sentences(here, r"\bsay\(") | {s for s in sentences(here) if re.match("[A-Z][a-z]+ [a-z]", s)} | sentences(re.search(r"SHAPES = \{(.*?)\};", script)[1]) | sentences(script, "title: ")
+        said |= {title for title, _ in re.findall(r"\bP\('([^']+)'[^']*'(\w+)'", colours)} | set(re.findall(r"^  (\w+): \[$", colours, re.M)) | {"Originals", *build.reference()["looks"]}
+        self.assertEqual(sorted(said - set(words)), [])
+        self.assertEqual([s for s in own if f"'{s}'" not in here], [])
+        self.assertEqual([en for en, tr in words.items() if en.count("#") != tr.count("#")], [])
+
     def test_what_the_engine_has_a_name_for(self):
         """A new setting, a new thing, a new palette or a new sentence in an example needs its Turkish one, or it stands in the Turkish editor in English."""
-        words, script, colours, ref, missing = table("account-tr", "editor-tr"), read("src/assets/editor.js"), read("src/assets/palettes.js"), build.reference(), set()
+        words, script, colours, ref, missing = table("account-tr", "palettes-tr", "editor-tr"), read("src/assets/editor.js"), read("src/assets/palettes.js"), build.reference(), set()
 
         def says(*all_):                                                                   # say() in account.js
             missing.update(s for s in all_ if s and s not in words)

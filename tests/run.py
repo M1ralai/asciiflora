@@ -21,8 +21,8 @@ ENGINE = ["asciiflora/**/*.py", "plugins/*.py"]
 DRAWN = [*ENGINE, "examples/*/piece.toml", "site/bridge.py", "site/fonts/*"]
 unit = lambda name: [sys.executable, "-m", "unittest", f"tests.test_{name}"]
 GROUPS = {                                                    # name: (command, the files it depends on), quick ones first
-    "menu": (unit("menu"), ["tests/test_menu.py", "site/build.py", "site/example.html", "site/pieces/*.json", "site/src/clips/*", "site/src/**/*.html"]),
-    "turkish": (unit("turkish"), ["tests/test_turkish.py", "site/build.py", "site/src/assets/*.js", "site/src/editor/*", "site/src/cicek-editoru/*", "site/src/me/*", "site/src/ciceklerim/*", "site/api/app.js", *DRAWN]),
+    "menu": (unit("menu"), ["tests/test_menu.py", "site/build.py", "site/*.html", "site/pieces/*.json", "site/src/clips/*", "site/src/**/*.html", "site/src/assets/*-tr.js", "examples/*/piece.toml"]),
+    "turkish": (unit("turkish"), ["tests/test_turkish.py", "site/build.py", "site/*.html", "site/src/assets/*.js", "site/src/**/*.html", "site/api/app.js", *DRAWN]),
     "gift": (unit("gift"), ["tests/test_gift.py", *DRAWN]),
     "palettes": (unit("palettes"), ["tests/test_palettes.py", "site/src/assets/palettes.js", *DRAWN]),
     "mcp": (unit("mcp"), ["tests/test_mcp.py", "site/mcp/*", *DRAWN]),
@@ -30,7 +30,7 @@ GROUPS = {                                                    # name: (command, 
     "engine": (unit("asciiflora"), ["tests/test_asciiflora.py", "llms.txt", *DRAWN]),
     "card": (unit("card"), ["tests/test_card.py", "site/js/*.js", "site/js/*.py", *DRAWN]),
     "compiled": ([sys.executable, "site/js/bench.py"], ["site/js/*.js", "site/js/*.mjs", "site/js/*.py", "site/pieces/*.json", *DRAWN]),
-    "browser": (["node", "tests/browser.mjs"], ["tests/browser.mjs", "site/js/*.js", "site/js/compile.py", "site/js/kernels.py", "site/build.py", "site/src/assets/*.js", "site/src/assets/app.css", "site/src/index.html", "site/src/tr/*", "site/src/digital-bouquet/*", "site/src/editor/*", "site/src/v/*", "site/src/video-to-ascii/*", "site/src/me/*", "site/src/ciceklerim/*", "site/src/clips/poppy.mp4", "site/pieces/*.json", *DRAWN]),
+    "browser": (["node", "tests/browser.mjs"], ["tests/browser.mjs", "site/js/*.js", "site/js/compile.py", "site/js/kernels.py", "site/build.py", "site/src/assets/*.js", "site/src/assets/app.css", "site/*.html", "site/src/**/*.html", "site/src/clips/poppy.mp4", "site/pieces/*.json", *DRAWN]),
 }
 
 

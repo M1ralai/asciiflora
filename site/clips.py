@@ -1,11 +1,14 @@
 """Films the pieces that people choose from in the forms, and those that are there from the start: site/src/clips. Run it when one of them changes, needs ffmpeg.
 
     python site/clips.py                 <name>.mp4 is the whole piece, <name>-small.mp4 a quick silent loop for the button, <name>-small.webp its first picture
-    python site/clips.py umbrella lale   only these"""
+    python site/clips.py umbrella lale   only these
+    python site/clips.py uc-lale         an example whose picture has words in it, in Turkish: as large as the English one (examples/three/three.mp4), because people download it"""
 import json
 import os
 import subprocess
 import sys
+import tempfile
+import tomllib
 from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
@@ -53,8 +56,27 @@ def film(job):
     return f"{os.path.basename(path)}.mp4 {os.path.getsize(path + '.mp4') // 1024} KB"
 
 
+def examples(names):
+    """The Turkish films of the examples, drawn like the English ones with python -m asciiflora render."""
+    import bridge
+    import build
+    bridge.start(os.path.join(HERE, "fonts"), os.path.join(HERE, "..", "plugins"))
+    for name in build.ORDER:
+        with open(os.path.join(HERE, "..", "examples", name, "piece.toml"), "rb") as f:
+            piece, there = bridge.clean(tomllib.load(f)), build.ORNEK[name][0]
+        if build.speaks(piece) and there in (names or [there]):
+            with tempfile.TemporaryDirectory() as folder:
+                with open(os.path.join(folder, "piece.toml"), "w", encoding="utf-8") as f:
+                    f.write(bridge.toml(json.dumps(build.in_turkish(piece))))
+                film = os.path.join(folder, "film.mp4")
+                subprocess.run([sys.executable, "-m", "asciiflora", "render", folder, "--out", film], check=True, cwd=os.path.join(HERE, ".."), stdout=subprocess.DEVNULL)
+                subprocess.run(["ffmpeg", "-nostdin", "-y", "-v", "error", "-i", film, "-c:v", "libx264", "-preset", "slower", "-crf", "28", "-pix_fmt", "yuv420p", "-movflags", "+faststart", os.path.join(OUT, there + ".mp4")], check=True)       # a graphics card writes quickly, but five times as much
+            print(f"{there}.mp4 {os.path.getsize(os.path.join(OUT, there + '.mp4')) // 1024} KB", flush=True)
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
+    examples(sys.argv[1:])
     with ProcessPoolExecutor(6) as pool:
         for line in pool.map(film, [(n, small) for small, names in ((True, SMALL), (False, [*FRONT, *WHOLE])) for n in names if n in (sys.argv[1:] or [n])]):
             print(line, flush=True)

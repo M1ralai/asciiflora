@@ -7,8 +7,8 @@ export function gift(piece) {
   const g = piece?.gift, r = g && typeof g === 'object' ? { to: cut(g.to, MOST.to).replace(/\s+/g, ' '), note: cut(g.note, MOST.note), from: cut(g.from, MOST.from).replace(/\s+/g, ' '), lang: g.lang === 'tr' ? 'tr' : 'en' } : null;
   return r && (r.to || r.note || r.from || g.wrap === true) ? r : null;
 }
-/** Which page a link leads to. All three are the same page, but a messenger previews a gift as an envelope, in its language. */
-export const doorOf = piece => { const g = gift(piece); return g ? g.lang === 'tr' ? 'hediye' : 'gift' : 'v'; };
+/** Which page a link leads to. All four are the same page, but a messenger previews a gift as an envelope and everything else as a flower, each in its language. lang: of a piece that says nothing about it. */
+export const doorOf = (piece, lang) => { const tr = (piece?.gift?.lang || lang) === 'tr'; return gift(piece) ? tr ? 'hediye' : 'gift' : tr ? 'cicek' : 'v'; };
 export const SAYS = {
   en: { waits: 'Something for you', open: 'Tap to open', grows: 'It is still growing', soon: n => `It is still growing, about ${n} s`, name: n => n ? `Something for ${n}` : 'Something for you',
     note: 'The note', read: 'Read the note', hide: 'Put the note away', answer: 'Answer with a flower', again: 'Watch again', keep: 'Save as video',

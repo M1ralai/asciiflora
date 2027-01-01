@@ -2,6 +2,7 @@
 // A word that means two things carries its place: 'shape/heart' is the heart of a flower. A function gets what else stands in the sentence and may bend it, as Turkish does.
 import { speak } from './account.js';
 import './account-tr.js';
+import './palettes-tr.js';
 
 /* Numbers. "Üçünden ikisi": two of three. */
 const N = { bir: 'biri', iki: 'ikisi', üç: 'üçü', dört: 'dördü', beş: 'beşi', altı: 'altısı', yedi: 'yedisi', sekiz: 'sekizi', dokuz: 'dokuzu', on: 'onu', 'on bir': 'on biri', 'on iki': 'on ikisi' };
@@ -33,15 +34,8 @@ speak({
   '#, value': '#, değer', start: 'başlangıç', end: 'bitiş', '# s': '# sn', '#%': '%#', fully: 'tam', closed: 'kapalı', automatic: 'kendiliğinden', seconds: 'saniye', 'start and end': 'başlangıç ve bitiş',
 
   // colours
-  Night: 'Gece', Paper: 'Kâğıt', Colour: 'Renkli', Originals: 'Klasikler', 'Surprise me': 'Şaşırt beni', 'Colours from nature': 'Doğadaki renkleri', 'New colours by the same rules of harmony and contrast': 'Aynı uyum ve kontrast kurallarıyla yeni renkler', ground: 'zemin', 'The colour everything stands on': 'Her şeyin üstünde durduğu renk', 'Your own colours.': 'Kendi renklerin.',
+  'Colours from nature': 'Doğadaki renkleri', 'New colours by the same rules of harmony and contrast': 'Aynı uyum ve kontrast kurallarıyla yeni renkler', ground: 'zemin', 'The colour everything stands on': 'Her şeyin üstünde durduğu renk', 'Your own colours.': 'Kendi renklerin.',
   'These colours are hard to see on this ground.': 'Bu renkler bu zeminde zor seçiliyor.', 'Fit the colours to the ground': 'Renkleri zemine uydur', 'dark to light': 'koyudan açığa', dark: 'koyu', middle: 'orta', light: 'açık', colour: 'renk', 'Back to the colours of the palette': 'Paletin renklerine dön',
-  'complementary harmony': 'zıt renk uyumu', 'analogous harmony': 'komşu renk uyumu', 'split harmony': 'yumuşak zıtlık uyumu', 'triadic harmony': 'üçlü renk uyumu', 'mono harmony': 'tek renk uyumu',
-  'Midnight rose': 'Gece yarısı gülü', 'Peach and ink': 'Şeftali ve mürekkep', Iris: 'Süsen', Marigold: 'Kadife çiçeği', Lagoon: 'Lagün', Ember: 'Kor', Jade: 'Yeşim', Orchid: 'Orkide', Moonstone: 'Ay taşı', Candlelight: 'Mum ışığı', 'Cherry cola': 'Vişneli kola', Aurora: 'Kutup ışığı',
-  'Pressed rose': 'Kurutulmuş gül', 'Tulip market': 'Lale pazarı', 'Blue china': 'Mavi porselen', 'Lilac letter': 'Leylak rengi mektup', 'Olive grove': 'Zeytinlik', Apricot: 'Kayısı', 'Sea glass': 'Deniz camı', 'Berry jam': 'Böğürtlen reçeli', Saffron: 'Safran', Pencil: 'Kurşun kalem', 'Violet ink': 'Mor mürekkep', 'Forest floor': 'Orman zemini',
-  'Sun print': 'Güneş baskısı', Bordeaux: 'Bordo', 'Bottle green': 'Şişe yeşili', Aubergine: 'Patlıcan', Petrol: 'Petrol mavisi', Royal: 'Saks mavisi', Rust: 'Pas', Moss: 'Yosun', Blush: 'Allık', Butter: 'Tereyağı', Mint: 'Nane', Sky: 'Gökyüzü', Lavender: 'Lavanta', 'Peach fuzz': 'Şeftali tüyü',
-  cyanotype: 'siyanotip', 'Sun-print botanical plate: one blue, paper white. Quiet, scientific, tender.': 'Güneşte basılmış bir bitki levhası: tek mavi, kâğıt beyazı. Sessiz, ölçülü, şefkatli.', herbarium: 'herbaryum', 'Pressed flower on ivory paper, madder and sage inks. Literary, daylight.': 'Fildişi kâğıtta kurutulmuş çiçek, kökboya ve adaçayı mürekkebi. Edebî, gün ışığında.',
-  oxblood: 'vişneçürüğü', 'Dutch still life by one candle: oxblood, clay, bone. Intimate and heavy.': 'Tek mumla aydınlanan bir Hollanda natürmortu: vişneçürüğü, kil, kemik. Yakın ve ağır.', nocturne: 'noktürn', 'Moonlit slate with a single candle accent. Still, a little lonely.': 'Ay ışığında arduvaz, tek bir mum parıltısı. Durgun, biraz yalnız.',
-  risograph: 'risograf', 'Two-colour print, vermilion and navy on warm stock. Graphic, modern, cheerful.': 'İki renkli baskı, sıcak bir kâğıtta al ve lacivert. Grafik, modern, neşeli.', celadon: 'seladon', 'Glasshouse at dusk: white flowers, grey-green. Fresh and calm.': 'Akşam vakti bir sera: beyaz çiçekler, gri yeşil. Taze ve sakin.', graphite: 'grafit', 'Pencil study with at most one red note. Austere; relies on form.': 'Kurşun kalem çalışması, en fazla bir kırmızı. Yalın, gücünü biçimden alıyor.',
 
   // how it moves
   still: 'durgun', calm: 'sakin', lively: 'canlı', nervous: 'gergin', dreamy: 'dalgın', 'sits still': 'kıpırdamıyor', breathes: 'nefes alıyor', flutters: 'çırpınıyor', 'flaps on the spot': 'olduğu yerde uçuyor', 'flies about': 'uçuşuyor', 'glides like a big one': 'büyükler gibi süzülüyor',

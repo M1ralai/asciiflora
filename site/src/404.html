@@ -3,6 +3,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nothing grows here · asciiflora</title>
+<script>
+  // The address says nothing about the language. Whoever has read the site in Turkish gets the Turkish page here, at the same wrong address, and so does a first visitor whose browser speaks Turkish.
+  // Its scripts get an address of their own: what has run once in a window does not run again, and the ones of this page may have been faster
+  {
+    let lang = navigator.language, all = document.documentElement;
+    try { lang = localStorage.getItem('asciiflora.lang') || lang; } catch { /* blocked: then the browser decides */ }
+    if (/^tr/i.test(lang)) {
+      all.style.visibility = 'hidden';
+      fetch('/404-tr.html').then(r => r.ok ? r.text() : Promise.reject()).then(page => { document.open(); document.write(page.replace(/(menu|words)\.js"/g, '$1.js?tr"')); document.close(); }).catch(() => { all.style.visibility = ''; });
+    }
+  }
+</script>
 <link rel="stylesheet" href="/assets/app.css">
 <link rel="icon" href="/media/things/daisy.webp">
 <body class="home">

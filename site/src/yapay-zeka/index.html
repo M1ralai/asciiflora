@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>asciiflora MCP sunucusu: Claude ve ChatGPT ile ASCII animasyon</title>
+<meta name="description" content="asciiflora’yı Claude’a, ChatGPT’ye ya da başka bir MCP istemcisine bağla. Bir çiçeği, bir anıyı ya da bir şakayı anlat, hareketli ASCII videosunun linkini al. Ücretsiz, anahtar istemez.">
+<link rel="canonical" href="https://asciiflora.com/yapay-zeka/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://asciiflora.com/yapay-zeka/">
+<meta property="og:title" content="Sen anlat, yapay zekâ çizsin">
+<meta property="og:description" content="Bir cümleden hareketli ASCII çiçekler. Claude, ChatGPT ve diğer MCP istemcileriyle çalışır.">
+<meta property="og:image" content="https://asciiflora.com/media/assistant.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<!-- data -->
+<link rel="stylesheet" href="../assets/app.css">
+<link rel="icon" href="../media/things/daisy.webp">
+<body>
+<div class="home">
+  <!-- nav -->
+  <main>
+    <div class="guide">
+      <div>
+        <h1>Sen anlat, yapay zekâ çizsin</h1>
+        <p class="lead">asciiflora, hareketli ASCII çizimler için bir MCP sunucusu. Claude’a, ChatGPT’ye ya da başka bir asistana kime ne söylemek istediğini anlat. Çizimi o hazırlar ve sana her telefonda, her bilgisayarda açılan bir link verir.</p>
+        <div class="address"><input id="address" value="https://asciiflora.com/mcp" readonly aria-label="MCP sunucusunun adresi"><button class="b main" id="copy">Kopyala</button></div>
+        <h2>Bir cümleden bir video</h2>
+        <div class="text">
+          <blockquote>Sevgilim Zeynep için bir şey yap. 14 Şubat’ta yağmurda tanıştık. Telefonundan izleyebileceği bir şey olsun.</blockquote>
+          <p>Claude bu sayfadaki çiçeği böyle bir istekten yaptı: önce yağmur, sonra her yaprağında onun adı yazan bir gül ve üç kısa satır. Işığa, zamanlamaya ve sözlere kendisi karar verdi. Bu örnek İngilizce hazırlandı. Türkçe istersen satırlar da Türkçe olur.</p>
+          <p><a class="b" href="../cicek/#{piece}">İzle</a> <a class="b" href="../cicek-editoru/#{piece}">Editörde aç</a></p>
+        </div>
+      </div>
+      <figure>
+        <video src="../mcp/rain.mp4" poster="../media/assistant.webp" autoplay muted loop playsinline aria-label="Zeynep yazısından oluşan koyu kırmızı bir gül yağmurda açıyor"></video>
+      </figure>
+    </div>
+
+    <h2>Nasıl bağlanır?</h2>
+    <div class="ways">
+      <details open><summary>Claude: web, masaüstü ve telefon</summary><div>
+        <ol>
+          <li><a href="https://claude.ai/customize/connectors">claude.ai/customize/connectors</a> sayfasını aç.</li>
+          <li>“Add”e, sonra “Add custom connector”a bas.</li>
+          <li><code>https://asciiflora.com/mcp</code> adresini yapıştırıp ekle. Giriş yapman gerekmez.</li>
+          <li>Yeni bir sohbet aç ve şöyle başla: asciiflora ile bana … yap.</li>
+        </ol>
+        <p>Her planda çalışır. Ücretsiz planda bir tane özel bağlayıcı eklenebilir. Ekip planlarında bunu yönetici ekler.</p>
+      </div></details>
+      <details><summary>ChatGPT</summary><div>
+        <p>Tarayıcıda ayarları aç, “connectors”, “plugins” ya da “Add custom MCP server” yazan yeri bul, adresi yapıştır ve kimlik doğrulama istemediğini seç. Bunu görüp görmemen planına bağlı, OpenAI bu menülerin adını da ara sıra değiştiriyor.</p>
+      </div></details>
+      <details><summary>Claude Code</summary><div><pre>claude mcp add --transport http asciiflora https://asciiflora.com/mcp</pre></div></details>
+      <details><summary>Cursor ve ayar dosyası olan öbür programlar</summary><div>
+        <pre>{ "mcpServers": { "asciiflora": { "url": "https://asciiflora.com/mcp" } } }</pre>
+        <p>Bağlantı türü Streamable HTTP. Dosyanın ve en dıştaki anahtarın adı programdan programa değişir.</p>
+      </div></details>
+    </div>
+
+    <h2 id="ask">Ne isteyebilirsin?</h2>
+    <ul class="prompts">
+      <li>Albümümüzün tanıtımı için yavaş yavaş solup güveye dönüşen beyaz bir zambak. Kare olsun.</li>
+      <li>Hep geç kalan arkadaşım Mert’e bir doğum günü kartı.</li>
+      <li>Şarkımızı kart yap: adı, kaç kere çaldığımız, hangimizin daha kötü söylediği.</li>
+      <li>Anneme bir lale, yaprakları en sevdiği şiirin ilk dizesinden olsun. Dize şu: …</li>
+      <li>Linkim burada. Biraz daha hüzünlü yap, sonunda kelebek de uçup gitsin.</li>
+    </ul>
+
+    <h2>Asistan neler yapabiliyor?</h2>
+    <div class="ways">
+      <details open><summary>Üç aracı var, hiçbiri sana ait bir şeyi değiştirmez</summary><div>
+        <p><code>read_guide</code> bir çizimin nasıl yazıldığını anlatır, çizilebilen her şeyi bütün ayarlarıyla listeler.</p>
+        <p><code>make_piece</code> tarifi denetler ve linki verir, yanında kompozisyon ve zamanlama üzerine notlarla. Bir yanlış varsa ne olduğunu söyler, asistan da düzeltir.</p>
+        <p><code>open_piece</code> bir linkin içindeki tarifi okur, böylece hazır bir çizim de değiştirilebilir.</p>
+        <p>Rehber düz bir sayfa olarak da duruyor, İngilizce: <a href="../guide.md">asciiflora.com/guide.md</a>.</p>
+      </div></details>
+    </div>
+
+    <h2>Sık sorulanlar</h2>
+    <!-- faq -->
+  </main>
+  <!-- foot -->
+</div>
+<script>
+  document.getElementById('copy').onclick = async e => {
+    const a = document.getElementById('address');
+    try { await navigator.clipboard.writeText(a.value); e.target.textContent = 'Kopyalandı'; } catch { a.select(); }
+  };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { const v = document.querySelector('video'); v.removeAttribute('autoplay'); v.pause(); v.controls = true; }
+</script>

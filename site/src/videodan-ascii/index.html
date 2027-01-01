@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Videoyu ASCII’ye çevir, ücretsiz MP4 indir · asciiflora</title>
+<meta name="description" content="Videonu ya da fotoğrafını ASCII’ye çevir: harflerden ya da kendi sözlerinden. Paletini seç, altı kareyi birden gör, MP4 olarak indir. Hiçbir şey yüklenmez.">
+<link rel="canonical" href="https://asciiflora.com/videodan-ascii/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://asciiflora.com/videodan-ascii/">
+<meta property="og:title" content="Videonu kendi sözlerinle ASCII’ye çevir">
+<meta property="og:description" content="Videonu ya da fotoğrafını ASCII’ye çevir: harflerden ya da kendi sözlerinden. Paletini seç, altı kareyi birden gör, MP4 olarak indir. Hiçbir şey yüklenmez.">
+<meta property="og:image" content="https://asciiflora.com/media/card-tr.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<!-- data -->
+<link rel="stylesheet" href="../assets/app.css">
+<link rel="icon" href="../media/things/daisy.webp">
+<body>
+<div class="home">
+  <!-- nav -->
+  <main>
+    <div class="studio" id="studio">
+      <h1>Videonu kendi sözlerinle ASCII’ye çevir</h1>
+      <button class="again" id="again">Başka video</button>
+      <div class="start">
+        <label class="drop"><input type="file" id="file" accept="video/*,image/*"><b id="ask" aria-live="polite">Bir video ya da fotoğraf seç</b><span>ya da buraya bırak. Cihazından çıkmaz.</span><em class="wrong" id="why" role="alert"></em></label>
+        <div class="sample">
+          <video src="../clips/poppy-both.mp4" poster="../clips/poppy-both.webp" width="720" height="640" autoplay muted loop playsinline aria-label="Rüzgârda bir gelincik, yanında aynı videonun harflerden oluşan hâli"></video>
+          <button class="b" id="try" data-film="../clips/poppy.mp4" onclick="this.dataset.early = 1">Bu videoyla dene</button>
+        </div>
+      </div>
+      <div class="view-of">
+        <div class="shown"><canvas id="canvas" width="16" height="9"></canvas><video id="result" loop muted playsinline controls hidden></video></div>
+        <div class="strip" id="strip"></div>
+      </div>
+      <div class="tools">
+        <section class="paints"><header><h2>Renkler <small id="which"></small></h2><button class="link" id="more" aria-expanded="false" aria-controls="palettes">daha fazla</button></header><div id="palettes"></div></section>
+        <section class="leaves">
+          <div class="tabs" id="tabs"><button aria-expanded="false" aria-controls="letters">Harfler</button><button aria-expanded="false" aria-controls="tones">Işık</button><button aria-expanded="false" aria-controls="frame">Çerçeve</button></div>
+          <div id="letters" hidden></div><div id="tones" hidden></div><div id="frame" hidden></div>
+        </section>
+        <div class="acts">
+          <progress id="bar" max="1" value="0" hidden></progress>
+          <p id="say" class="hint" role="status"></p>
+          <p id="state" class="hint"></p>
+          <button class="b main" id="save" disabled>Videoyu indir</button><button class="b" id="send" hidden>Gönder</button>
+        </div>
+      </div>
+    </div>
+    <h2>Nasıl çalışıyor?</h2>
+    <div class="text"><p>Telefonundan ya da bilgisayarından bir video seç. Önce içinden altı kare çıkar, hepsi harflere dizilmiş olarak: olacak mı olmayacak mı, hemen görürsün. Renkleri, harfleri ya da ışığı değiştir, altısı da değişir. Sen bakarken videonun tamamı arkada hazırlanır.</p><p>Işık tahmin edilmez, videonun içinde ölçülür: önce en koyu ve en parlak yerler bulunur, düz zeminler sakin bırakılır, bir yüzdeki ya da yapraktaki küçük farklar öne çıkarılır. Karakterler biçimine göre seçilir, yani eğik duran bir kenar eğik duran bir karakterle çizilir.</p></div>
+    <h2>Hangi videolar güzel çıkar?</h2>
+    <div class="text"><p>Kameraya yakın, sade bir zeminin önünde hareket eden tek bir şey: bir yüz, bir el, kedin, rüzgârda bir çiçek. Yandan gelen güçlü bir ışık iyi olur. İçinde bir sürü küçük şey olan geniş manzaralar karmakarışık çıkar.</p><p>Kendi sözlerini yazarsan görüntü bir mektuba dönüşür: “Harfler”i aç, kısa bir cümle yaz ve harfleri büyüt. Video olmadan, sadece sözlerden bir çiçek çizmek istersen <a href="../cicek-editoru/">editörü</a> kullan.</p></div>
+    <h2>Sık sorulanlar</h2>
+    <!-- faq -->
+  </main>
+  <!-- foot -->
+</div>
+<script type="module" src="../assets/video-tr.js"></script>

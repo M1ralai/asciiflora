@@ -1,4 +1,6 @@
 // Video to ASCII. The page asks for a film and for nothing else. Then six pictures, to see whether it works, and the whole film behind them while you look.
+// Words come from say(), so that the same file is the Turkish page too: video-tr.js brings its sentences along.
+import { say } from './account.js';
 import { PALETTES, build, surprise } from './palettes.js';
 import { canEncode, canSound } from './mp4.js';
 import facts from './engine/facts.js';
@@ -25,10 +27,12 @@ const S = { shelf: 'Night', pick: null, look: null, own: 0, set: 'engraving', wo
 const CELLS = [[6, 10], [8, 12], [10, 16], [14, 22]], SHAPES = { 'tall 9:16': [1080, 1920], 'portrait 4:5': [1080, 1350], 'square 1:1': [1080, 1080], 'wide 16:9': [1920, 1080] };
 let file = null, video = null, pictures = [], measured = null, shown = 0, blob = null, filming = 0, round = 0, busy = null, wanted = false, silent = null;
 
+/** A number as this language writes it. */
+const plain = v => String(v).replace('.', document.documentElement.lang === 'tr' ? ',' : '.'), print = v => plain(v.toFixed(1)), percent = v => say('# %', Math.round(v * 100));
 const ASK = $('ask').textContent, working = () => $('studio').classList.contains('on'), wide = matchMedia('(min-width: 761px)'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-/** What is going on, and what went wrong. Before there is a film, the field that asks for one says it. */
+/** What is going on, and what went wrong. Before there is a film, the field that asks for one says it. The sentences of the threads come in English and are translated here. */
 const tell = (text, bad) => {
-  const on = working(); $('say').textContent = on ? text : ''; $('say').className = bad ? 'wrong' : 'hint';
+  const on = working(); text = say(text); $('say').textContent = on ? text : ''; $('say').className = bad ? 'wrong' : 'hint';
   $('ask').textContent = !on && !bad && text || ASK; $('why').textContent = !on && bad ? text : '';
 };
 /** The first picture is there: the page that asked for a film becomes the place to work on it. */
@@ -78,7 +82,7 @@ async function picture(k) {
   return d;
 }
 
-const options = () => { const [W, H] = size(); return { W, H, cell: CELLS[S.size], set: S.set === 'own' ? `text:${S.words.trim() || 'your words'} ` : S.set, detail: S.detail, bright: S.bright, empty: S.empty, swap: S.swap, own: S.own, look: S.look }; };
+const options = () => { const [W, H] = size(); return { W, H, cell: CELLS[S.size], set: S.set === 'own' ? `text:${S.words.trim() || say('your words')} ` : S.set, detail: S.detail, bright: S.bright, empty: S.empty, swap: S.swap, own: S.own, look: S.look }; };
 const show = (rgba, W, H) => { const c = $('canvas'); c.width = W; c.height = H; c.getContext('2d').putImageData(new ImageData(rgba, W, H), 0, 0); };
 
 /** New settings: the chosen picture at once, then the other five, then the film. */
@@ -125,8 +129,9 @@ async function heard() {
 const name = () => (file.name.replace(/\.\w+$/, '') || 'film') + '-ascii', result = () => new File([blob], name() + '.mp4', { type: 'video/mp4' });
 function label(p) {
   const b = $('save'), still = !!file && !video && pictures.length === 1; b.disabled = !pictures.length || still && !pictures[0].done; $('bar').hidden = p === undefined; if (p !== undefined) $('bar').value = p;
-  b.textContent = still ? 'Download picture' : wanted && !blob ? `Coming, ${Math.round((p || 0) * 100)} %` : 'Download video';
-  $('state').textContent = still || !pictures.length ? '' : blob ? `The whole film is ready, ${(blob.size / 1e6).toFixed(1)} MB${silent === '' ? ' with its sound' : silent ? `, but silent: ${silent}` : ''}.` : p === undefined ? 'Six pictures first, then the whole film.' : `Making the whole film, ${Math.round(p * 100)} %. You can go on.`;
+  b.textContent = still ? say('Download picture') : wanted && !blob ? say('Coming, #', percent(p || 0)) : say('Download video');
+  $('state').textContent = still || !pictures.length ? '' : !blob ? p === undefined ? say('Six pictures first, then the whole film.') : say('Making the whole film, #. You can go on.', percent(p))
+    : silent === '' ? say('The whole film is ready, # MB with its sound.', print(blob.size / 1e6)) : silent ? say('The whole film is ready, # MB, but silent: #.', print(blob.size / 1e6), say(silent)) : say('The whole film is ready, # MB.', print(blob.size / 1e6));
 }
 function download() {
   wanted = false; const keep = (b, n) => { const a = el('a', { href: URL.createObjectURL(b), download: n }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
@@ -139,7 +144,7 @@ async function capture() {
   for (let i = 0; i < n; i++) { got.push(await jump(S.from + long * (i + .5) / n, async () => { const k = Math.min(1, 1100 / Math.max(video.videoWidth, video.videoHeight)); const c = document.createElement('canvas'); c.width = Math.round(video.videoWidth * k); c.height = Math.round(video.videoHeight * k); c.getContext('2d').drawImage(video, 0, 0, c.width, c.height); return c; })); if (mine !== round) return; }
   slow = (performance.now() - begun) / n; pictures = got; shown = Math.min(shown, n - 1); strip(); await draw({ again: true });
 }
-const strip = () => { $('strip').replaceChildren(...pictures.length > 1 ? pictures.map((_, i) => el('button', { type: 'button', 'aria-label': `picture ${i + 1} of ${pictures.length}`, 'aria-pressed': i === shown, onclick: () => { shown = i; $('result').hidden = true; $('result').pause(); $('canvas').hidden = false; [...$('strip').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i)); const [W, H] = size(); if (pictures[i].done) show(pictures[i].done, W, H); } }, el('canvas', { width: 180, height: 100 }))) : []); };
+const strip = () => { $('strip').replaceChildren(...pictures.length > 1 ? pictures.map((_, i) => el('button', { type: 'button', 'aria-label': say('picture # of #', i + 1, pictures.length), 'aria-pressed': i === shown, onclick: () => { shown = i; $('result').hidden = true; $('result').pause(); $('canvas').hidden = false; [...$('strip').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i)); const [W, H] = size(); if (pictures[i].done) show(pictures[i].done, W, H); } }, el('canvas', { width: 180, height: 100 }))) : []); };
 
 /** -> the film or the picture in a file, ready to be drawn from */
 async function read(f) {
@@ -167,7 +172,7 @@ async function open(f) {
 
 // ---------- settings ----------
 const later = (f, ms = 160) => { let t; return () => { clearTimeout(t); t = setTimeout(f, ms); }; }, redraw = later(() => draw()), recapture = later(() => capture(), 350);
-const range = (words, key, [min, max, step], after = redraw, read = v => v) => { const o = el('output', {}, read(S[key])), i = el('input', { type: 'range', min, max, step, value: S[key], 'aria-label': words, oninput: () => { S[key] = +i.value; o.textContent = read(S[key]); after(); } }); return el('div', { className: 'f' }, el('span', {}, words), i, o); };
+const range = (words, key, [min, max, step], after = redraw, read = plain) => { const o = el('output', {}, read(S[key])), i = el('input', { type: 'range', min, max, step, value: S[key], 'aria-label': words, oninput: () => { S[key] = +i.value; o.textContent = read(S[key]); after(); } }); return el('div', { className: 'f' }, el('span', {}, words), i, o); };
 const choose = (words, key, list, after = redraw) => { const i = el('select', { 'aria-label': words, onchange: () => { S[key] = isNaN(i.value) || i.value === '' ? i.value : +i.value; after(); } }, ...list.map(([v, t]) => el('option', { value: v, selected: v === S[key] }, t))); return el('div', { className: 'f wide' }, el('span', {}, words), i); };
 /** A palette as the converter wants it: ground, two rows of colours, light on dark or not. */
 const look = p => { if (p.look) return p.look; const b = build(p); return { ground: p.ground, dark: facts.looks[b.name].mode === 'light', main: b.materials.petal, other: b.materials.petal_alt }; };
@@ -181,11 +186,11 @@ let byHand = false, all = false;                                                
 function palettes() {
   const list = all ? SHELVES[S.shelf] : suits(), stray = S.pick && !list.includes(S.pick) && (!all || !Object.values(SHELVES).flat().includes(S.pick)), pressed = f => () => { f(); palettes(); draw(); };
   const button = (title, on, act, ...inside) => el('button', { type: 'button', title, 'aria-label': title, 'aria-pressed': on, onclick: pressed(act) }, ...inside);
-  const swatch = p => { const l = look(p), b = button(p.title, !S.own && p === S.pick, () => { S.own = 0; byHand = true; use(p); }, ...[...l.main.slice(-3), l.other.at(-1)].map(c => { const i = el('i'); i.style.background = c; return i; })); b.style.background = l.ground; return b; };
+  const swatch = p => { const l = look(p), b = button(say(p.title), !S.own && p === S.pick, () => { S.own = 0; byHand = true; use(p); }, ...[...l.main.slice(-3), l.other.at(-1)].map(c => { const i = el('i'); i.style.background = c; return i; })); b.style.background = l.ground; return b; };
   const itself = el('canvas', { width: 120, height: 84 }), p = pictures[shown]; if (p) { const k = Math.max(120 / p.width, 84 / p.height); itself.getContext('2d').drawImage(p, (120 - p.width * k) / 2, (84 - p.height * k) / 2, p.width * k, p.height * k); }
-  $('which').textContent = S.own ? 'as filmed' : S.pick?.title || ''; $('more').textContent = all ? 'fewer' : 'more'; $('more').setAttribute('aria-expanded', all);
-  $('palettes').replaceChildren(...all ? [el('div', { className: 'chips' }, ...Object.keys(SHELVES).map(k => el('button', { type: 'button', 'aria-pressed': k === S.shelf, onclick: () => { S.shelf = k; palettes(); } }, k)), el('button', { type: 'button', onclick: pressed(() => { S.own = 0; byHand = true; use({ ...surprise(), title: 'a surprise' }); }) }, 'Surprise me'))] : [],
-    el('div', { className: 'looks' }, button('as filmed', !!S.own, () => { S.own = 1; }, itself), ...[...stray ? [S.pick] : [], ...list].slice(0, all ? 99 : 4).map(swatch)));
+  $('which').textContent = S.own ? say('as filmed') : say(S.pick?.title || ''); $('more').textContent = all ? say('fewer') : say('more'); $('more').setAttribute('aria-expanded', all);
+  $('palettes').replaceChildren(...all ? [el('div', { className: 'chips' }, ...Object.keys(SHELVES).map(k => el('button', { type: 'button', 'aria-pressed': k === S.shelf, onclick: () => { S.shelf = k; palettes(); } }, say(k))), el('button', { type: 'button', onclick: pressed(() => { S.own = 0; byHand = true; use({ ...surprise(), title: 'a surprise' }); }) }, say('Surprise me')))] : [],
+    el('div', { className: 'looks' }, button(say('as filmed'), !!S.own, () => { S.own = 1; }, itself), ...[...stray ? [S.pick] : [], ...list].slice(0, all ? 99 : 4).map(swatch)));
 }
 $('more').onclick = () => { all = !all; palettes(); if (all) bring($('more').closest('section')); };
 
@@ -200,13 +205,13 @@ for (const b of $('tabs').children) b.onclick = () => leaf(b.getAttribute('aria-
 
 let before = 'engraving';                                                                 // what it was drawn with until somebody wrote something
 function letters() {
-  const kind = choose('drawn with', 'set', [['engraving', 'all characters'], ['own', 'your own words'], ['letters', 'letters'], ['numerals', 'numbers'], ['code', 'code'], ['strokes', 'thin strokes'], ['classic', 'classic ASCII'], ['blocks', 'blocks'], ['braille', 'braille dots']], () => { if (S.set === 'own') words.focus(); else before = S.set; draw(); });
-  const words = el('textarea', { rows: 2, maxLength: 200, placeholder: 'for you and only you', value: S.words, oninput: () => { S.words = words.value.replace(/\s+/g, ' '); S.set = S.words.trim() ? 'own' : before; kind.lastChild.value = S.set; redraw(); } });
-  $('letters').replaceChildren(el('label', { className: 'ask' }, el('span', {}, 'Your own words'), words), kind, range('letter size', 'size', [0, 3, 1], redraw, v => ['small', 'fine', 'large', 'huge'][v]));
+  const kind = choose(say('drawn with'), 'set', [['engraving', say('all characters')], ['own', say('your own words')], ['letters', say('letters')], ['numerals', say('numbers')], ['code', say('code')], ['strokes', say('thin strokes')], ['classic', say('classic ASCII')], ['blocks', say('blocks')], ['braille', say('braille dots')]], () => { if (S.set === 'own') words.focus(); else before = S.set; draw(); });
+  const words = el('textarea', { rows: 2, maxLength: 200, placeholder: say('for you and only you'), value: S.words, oninput: () => { S.words = words.value.replace(/\s+/g, ' '); S.set = S.words.trim() ? 'own' : before; kind.lastChild.value = S.set; redraw(); } });
+  $('letters').replaceChildren(el('label', { className: 'ask' }, el('span', {}, say('Your own words')), words), kind, range(say('letter size'), 'size', [0, 3, 1], redraw, v => [say('small'), say('fine'), say('large'), say('huge')][v]));
 }
-function tones() { $('tones').replaceChildren(range('detail', 'detail', [0, 1.6, .1]), range('brightness', 'bright', [-1, 1, .1]), range('empty ground', 'empty', [0, .5, .02], redraw, v => Math.round(v * 200) + ' %'), el('label', { className: 'pair' }, el('input', { type: 'checkbox', checked: S.swap, onchange: e => { S.swap = e.target.checked; draw(); } }), 'swap light and dark')); }
+function tones() { $('tones').replaceChildren(range(say('detail'), 'detail', [0, 1.6, .1]), range(say('brightness'), 'bright', [-1, 1, .1]), range(say('empty ground'), 'empty', [0, .5, .02], redraw, v => percent(2 * v)), el('label', { className: 'pair' }, el('input', { type: 'checkbox', checked: S.swap, onchange: e => { S.swap = e.target.checked; draw(); } }), say('swap light and dark'))); }
 function times() {
-  $('frame').replaceChildren(choose('format', 'shape', [['film', 'as it was filmed'], ...Object.keys(SHAPES).map(k => [k, k])], () => draw({ again: true })), ...video ? [range('starts at', 'from', [0, Math.max(0, Math.floor((video.duration - .5) * 10) / 10), .1], recapture, v => v.toFixed(1) + ' s'), range('length', 'long', [Math.min(1, video.duration), Math.min(60, video.duration), .5], recapture, v => v.toFixed(1) + ' s'), choose('movement', 'cadence', [[15, 'like drawn by hand'], [30, 'as smooth as filmed']], () => draw()), el('label', { className: 'pair' }, el('input', { type: 'checkbox', checked: S.sound, onchange: e => { S.sound = e.target.checked; draw(); } }), 'keep the sound')] : []);
+  $('frame').replaceChildren(choose(say('format'), 'shape', [['film', say('as it was filmed')], ...Object.keys(SHAPES).map(k => [k, say(k)])], () => draw({ again: true })), ...video ? [range(say('starts at'), 'from', [0, Math.max(0, Math.floor((video.duration - .5) * 10) / 10), .1], recapture, v => say('# s', print(v))), range(say('length'), 'long', [Math.min(1, video.duration), Math.min(60, video.duration), .5], recapture, v => say('# s', print(v))), choose(say('movement'), 'cadence', [[15, say('like drawn by hand')], [30, say('as smooth as filmed')]], () => draw()), el('label', { className: 'pair' }, el('input', { type: 'checkbox', checked: S.sound, onchange: e => { S.sound = e.target.checked; draw(); } }), say('keep the sound'))] : []);
 }
 palettes(); letters(); tones(); times(); label();
 
@@ -219,7 +224,7 @@ $('send').onclick = () => navigator.share({ files: [result()] }).catch(() => {})
 $('again').onclick = () => $('file').click();
 /** For whoever has no film at hand: a flower in the wind. It is fetched when somebody wants it. */
 $('try').onclick = async () => {
-  const b = $('try'), words = b.textContent; b.disabled = true; b.textContent = 'One moment …';
+  const b = $('try'), words = b.textContent; b.disabled = true; b.textContent = say('One moment …');
   try { const r = await fetch(b.dataset.film); if (!r.ok) throw r; await open(new File([await r.blob()], 'poppy.mp4', { type: 'video/mp4' })); } catch { tell('No connection. Try again in a moment.', true); }
   b.disabled = false; b.textContent = words;
 };

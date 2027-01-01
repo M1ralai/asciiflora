@@ -25,7 +25,7 @@ async function make(where) {
   if (turkish || where !== 'edit') piece.gift = { to: '', note: '', from: '', lang: turkish ? 'tr' : 'en' };       // a flower to send ends open, with or without an envelope (view.js)
   const code = '#' + await pack(piece);
   made(code); keep();                                                 // whoever comes back to correct a word finds the sentence again
-  location.href = at(`${where !== 'edit' ? 'v' : turkish ? 'cicek-editoru' : 'editor'}/${code}`);
+  location.href = at(`${where !== 'edit' ? turkish ? 'cicek' : 'v' : turkish ? 'cicek-editoru' : 'editor'}/${code}`);
 }
 // The tall film shows what is chosen. It is fetched when it comes into sight: on phones it stands below the form, and most people never scroll there
 let seen = false, ready = false;                                       // films wait until the page is there: what is seen first is a picture
@@ -56,3 +56,8 @@ form.onsubmit = e => { e.preventDefault(); make(); };
 for (const a of document.querySelectorAll('.doors a:is([href*="editor/"], [href*="cicek-editoru/"])')) a.addEventListener('click', e => { if ((text.value.trim() || kinds[0]?.checked === false) && !e.metaKey && !e.ctrlKey && !e.shiftKey) { e.preventDefault(); make('edit'); } });   // what is already written or chosen comes along
 if (form.dataset.early) make();                                        // the button was pressed before this script had arrived
 if (calm) for (const v of document.querySelectorAll('video')) { v.removeAttribute('autoplay'); v.pause(); if (v.closest('.kinds, .hero')) v.load(); else v.controls = true; }
+/* A mouse on the picture of an example plays its film. A finger only pushes the row along. */
+if (!calm) for (const a of document.querySelectorAll('.wall a')) a.addEventListener('pointerenter', e => {
+  const f = a.querySelector('figure'); if (e.pointerType !== 'mouse' || f.querySelector('video')) return;
+  const v = Object.assign(document.createElement('video'), { src: a.dataset.film, muted: true, loop: true, playsInline: true }); f.append(v); v.play().catch(() => {});
+});

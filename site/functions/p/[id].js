@@ -1,11 +1,11 @@
 // A short link, asciiflora.com/p/abc: the page of a shared piece. The page itself asks /api/p/abc for the recipe.
 // Messengers read only the head of a page, so its title and picture are filled in here. A gift shows an envelope and never gives the flower away.
 import { preview } from '../../api/app.js';
-import { SAYS, gift } from '../../src/assets/gift.js';
+import { SAYS, doorOf, gift } from '../../src/assets/gift.js';
 
 export async function onRequest({ request, env, params }) {
   const p = await preview(env.DB, params.id).catch(() => null), g = p && gift(p.piece);
-  const page = await env.ASSETS.fetch(new Request(new URL(g ? g.lang === 'tr' ? '/hediye/' : '/gift/' : '/v/', request.url), { headers: g || !p ? request.headers : {} }));
+  const page = await env.ASSETS.fetch(new Request(new URL(`/${doorOf(p?.piece)}/`, request.url), { headers: g || !p ? request.headers : {} }));
   if (!p || page.status !== 200) return page;
   const title = g ? SAYS[g.lang].name(g.to) : p.title, picture = !g && p.cover ? new URL(`/api/p/${params.id}/cover.jpg`, request.url).href : null;
   const put = v => ({ element: e => { e.setAttribute('content', v); } });
