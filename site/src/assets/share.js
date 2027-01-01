@@ -4,6 +4,9 @@ const MAX = 64 * 1024;                                       // a link that unpa
 /** The title a sentence gives a piece. */
 export const titled = words => words.length > 40 ? words.slice(0, 40).replace(/\s\S*$/, '') + ' …' : words;
 
+/** What a phone puts into a sentence as a coloured picture. The font has none of these. The few behind ?! it does have, and a heart, a star or a note is a sign like any other */
+export const EMOJI = /(?![\u25fd\u25fe\u2614\u2615\u2648-\u2653\u267f\u2693\u26a1])\p{Emoji_Presentation}|[\u{1f000}-\u{1ffff}]/u;
+
 /** The links this tab has made itself. Whoever opens one of them here has not received it but is about to send it (view.js). */
 const own = () => { try { return (sessionStorage.getItem('made') || '').split('\n'); } catch { return []; } };
 export const isMine = hash => own().includes(hash);

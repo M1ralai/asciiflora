@@ -52,7 +52,7 @@ def _walk(v, key="", depth=0):
     if isinstance(v, list):
         return [_walk(x, key, depth + 1) for x in v[:60]]
     if isinstance(v, str):
-        return "".join(ch for ch in v[:2000] if ch in "\n\t" or ch.isprintable())
+        return "".join(ch for ch in v[:2000] if ch in "\n\t" or ch.isprintable() and ch not in "\ufe0e\ufe0f")      # those two are invisible: they only tell a phone whether ❤ shall be red
     if isinstance(v, bool) or v is None:
         return bool(v)
     if isinstance(v, (int, float)):

@@ -56,6 +56,12 @@ class Turkish(unittest.TestCase):
         self.assertEqual(sorted(said - set(words) - {"AbortError", "Backspace", "Escape"}), [])
         self.assertEqual([en for en, tr in words.items() if tr is not None and en.count("#") != tr.count("#")], [])
 
+    def test_letters_the_font_does_not_have(self):
+        """The engine says it to somebody who wrote a sentence, in the editor as on the page of a link."""
+        says = re.search(r"LACKING = '(.+?)';", read("js/core.js"))[1]
+        self.assertIn(says, table("editor-tr"))
+        self.assertIn(f"'{says}': '", read("src/assets/view.js"))
+
     def test_what_the_page_for_films_says(self):
         """Every sentence of video.js and its threads, the names of all palettes, and nothing left over."""
         words, own, script, colours = table("palettes-tr", "video-tr"), table("video-tr"), read("src/assets/video.js"), read("src/assets/palettes.js")

@@ -131,10 +131,12 @@ const missing = (chars, role) => { const f = font(role, 20); return chars.filter
 const DICE = new Map();
 export const dice = n => { if (!DICE.has(n)) DICE.set(n, Float32Array.from(new Generator(4).random([997, n]).data)); return DICE.get(n); };
 
+/** What a visitor reads whose sentence needs letters that the font does not have. Here nobody can choose another font, so it says less than the command line does */
+export const LACKING = 'Emoji and some alphabets cannot be drawn. Please write it with other letters.';
 class GlyphSet {
   constructor(spec, role, cw, ch, variation) {
     this.text = spec.startsWith('text:') ? [...spec.slice(5)] : null; this.w = cw; this.h = ch;
-    const size = min(ch * .92, cw / .602), need = chars => { const gone = missing(chars, role); if (gone.length) throw new Error(`font '${role}' has no glyph for ${gone.join(' ')}: remove them or set glyphs.font to a font file that has them`); };
+    const size = min(ch * .92, cw / .602), need = chars => { if (missing(chars, role).length) throw new Error(LACKING); };
     if (this.text) {
       if (!this.text.join('').trim()) throw new Error("a 'text:' glyph set needs some text");
       this.chars = [...new Set(this.text)].sort((a, b) => a.codePointAt(0) - b.codePointAt(0)); need(this.chars);

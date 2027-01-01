@@ -1,7 +1,7 @@
 // Every form that makes a flower: a sentence typed by the visitor goes into the petals of the piece on the page, and the result opens as a link. The pages of the examples and the page for wrong addresses have one too.
 // It asks for the sentence and for nothing else. Whom it is for is asked when the flower is open (view.js).
 import { MOST, noted } from './gift.js';
-import { made, pack, titled, unpack } from './share.js';
+import { EMOJI, made, pack, titled, unpack } from './share.js';
 
 const form = document.getElementById('words'), text = document.getElementById('sentence'), label = form.querySelector('.ask span'), asks = label.textContent, turkish = document.documentElement.lang === 'tr';
 const kinds = [...form.querySelectorAll('[name=kind]')], chosen = () => kinds.find(k => k.checked);
@@ -18,6 +18,7 @@ function tell(piece, words) {
   }
 }
 async function make(where) {
+  text.setCustomValidity(!EMOJI.test(text.value) ? '' : turkish ? 'Emoji kullanmayalım, burada her şey harflerle çiziliyor.' : 'No emoji, please. Everything here is drawn with letters.'); if (!text.reportValidity()) return;
   const words = text.value.trim().replace(/\s+/g, ' ') || text.placeholder, piece = await unpack((chosen() || form).dataset.piece);
   tell(piece, `text:${words} `);
   (piece.piece ||= {}).title = titled(words);
@@ -53,6 +54,7 @@ if (location.hash.startsWith('#to=')) {
 again();
 addEventListener('pageshow', e => e.persisted && setTimeout(again));   // Safari empties such fields when somebody comes back, right after this event
 form.onsubmit = e => { e.preventDefault(); make(); };
+text.addEventListener('input', () => text.setCustomValidity(''));      // as long as a field has something against it, the browser sends nobody on
 /** The engine comes while the sentence is being written, so that the flower need not wait for it. The page it opens on names everything it needs at its top (early() in site/build.py). */
 let ahead = async () => {
   ahead = () => {}; if (navigator.connection?.saveData) return;

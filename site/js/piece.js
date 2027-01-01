@@ -5,7 +5,7 @@ import { NA, arr, binary, f32, make, matmul, np, record, unit } from './nd.js';
 import { Generator } from './random.js';
 import { font, roles } from './font.js';
 import { Image, ImageDraw, letters, stencil } from './draw.js';
-import { LIKE, MATERIALS, SETS, Scene, Scroll, Typesetter, add_material, blur, ease, rgb, span } from './core.js';
+import { LACKING, LIKE, MATERIALS, SETS, Scene, Scroll, Typesetter, add_material, blur, ease, rgb, span } from './core.js';
 import facts from './facts.js';
 import mathx from './c_mathx.js';
 import base from './c_base.js';
@@ -71,7 +71,7 @@ const LIMITS = { leaves: 12, count: 400, pairs: 40, rings: 12, petals: 140, stam
 function walk(v, key = '', depth = 0) {
   if (depth > 12) throw new Error('this link is nested too deeply');
   if (Array.isArray(v)) return v.slice(0, 60).map(x => walk(x, key, depth + 1));
-  if (typeof v === 'string') return [...v].slice(0, 2000).filter(c => c === '\n' || c === '\t' || c === ' ' || !/[\p{C}\p{Z}]/u.test(c)).join('');
+  if (typeof v === 'string') return [...v].slice(0, 2000).filter(c => c === '\n' || c === '\t' || c === ' ' || !/[\p{C}\p{Z}\ufe0e\ufe0f]/u.test(c)).join('');      // the last two are invisible: they only tell a phone whether ❤ shall be red
   if (typeof v === 'boolean' || v === null || v === undefined) return !!v;
   if (isNum(v)) { if (!Number.isFinite(v)) throw new Error(`${key} is not a number`); const top = LIMITS[key] ?? 1e4; return clamp(v, -top, top); }
   const e = Object.entries(v); if (e.length > 60) throw new Error('this link has too many settings');
@@ -228,7 +228,7 @@ export class Piece {
     this.names = [...MATERIALS];
     const c = this.camera, ends = [c.center, c.center_to.length ? c.center_to : c.center], half = 5 / max(min(...c.zoom), .05), tall = half * this.H / this.W; this.stage = new Stage(min(...ends.map(e => e[0])) - half, max(...ends.map(e => e[0])) + half, min(...ends.map(e => e[1])) - tall, max(...ends.map(e => e[1])) + tall);
     this.actors = raw.actor.flatMap((a, i) => this._cast(a, i)); this.source = raw.actor.flatMap((a, i) => Array.from({ length: max(a.places?.length ?? 0, a.each?.length ?? 0, 1) }, (_, j) => [i, j]));
-    try { this.type = new Typesetter(this.W, this.H, g.cell, { default: g.set, ...g.materials }, g, S.piece.seed); } catch (e) { throw new Error(`glyphs: ${e.message}`); }
+    try { this.type = new Typesetter(this.W, this.H, g.cell, { default: g.set, ...g.materials }, g, S.piece.seed); } catch (e) { throw e.message === LACKING ? e : new Error(`glyphs: ${e.message}`); }
     this.behind = S.scroll.show ? new Scroll(S.scroll, this.W, this.H, this.look.text, sources) : null;
     if (this.behind) for (const c of this.captions) if (c.text) { const s = c.size, wide = max(...this._widths(c)[1]), x = c.at[0] * this.W - wide * ({ left: 0, center: .5, right: 1 }[c.align] ?? 0), y = c.at[1] * this.H; this.behind.room([x - s, y - 1.7 * s, x + wide + s, y + (c.text.split('\n').length - 1) * s * c.leading + 1.1 * s], c.enter); }
     const [R, G, B] = rgb(this.look.ground), f = this.look.finish, { W, H } = this; this.ground = new Float32Array(W * H * 3);

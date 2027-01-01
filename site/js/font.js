@@ -5,8 +5,8 @@ export const roles = Object.keys(ROLES), fontFiles = [...new Set(Object.values(R
 export const fileOf = role => ROLES[role], hasFont = name => FILES.has(name);
 /** index: which font of a collection (.ttc) */
 export function addFont(name, buffer, index = 0) { FILES.set(name, new Face(buffer, index)); for (const k of SIZED.keys()) if (k.startsWith(name + '/')) SIZED.delete(k); }
-/** What the small font files hold: Latin with Turkish, and the signs the engine and the pages use. The build cuts them by this line (site/cut.py). */
-export const COMMON = /^[ -~\u00a0-\u017f\u018f\u0218-\u021b\u0259\u2010-\u2015\u2018-\u2022\u2026\u2030\u2032\u2033\u2039\u203a\u20ac\u20ba\u2122←-↓∞─│┌┐└┘├┤┬┴┼╱╲╳█░▒▓■□◆◇○●★☆☺♀♂♠-♧♪♫✓✿❀❤]*$/;
+/** What the small font files hold: Latin with Turkish, and the signs the engine and the pages use. The build cuts them by this line (site/cut.py). The first two are never drawn: a phone puts them behind a heart to make it red */
+export const COMMON = /^[\ufe0e\ufe0f -~\u00a0-\u017f\u018f\u0218-\u021b\u0259\u2010-\u2015\u2018-\u2022\u2026\u2030\u2032\u2033\u2039\u203a\u20ac\u20ba\u2122←-↓∞─│┌┐└┘├┤┬┴┼╱╲╳█░▒▓■□◆◇○●★☆☺♀♂♠-♧♪♫✓✿❀❤]*$/;
 const CUT = ['DejaVuSansMono', 'DejaVuSansMono-Bold'], FEW = new Set(), coming = new Map();
 /** Fetches the font of a role from a folder, once. text: what is going to be set in it. Nearly every text gets by with the small file, a seventh of the whole one */
 export async function fetchFont(role, folder, text = '') {

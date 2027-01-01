@@ -47,7 +47,7 @@ Change single colours with "colors": {"petal": ["#5a1524", "#a83f4d", "#eab8a0"]
 
 ## Characters: glyphs
 
-- "materials": {"petal": "text:her sentence "} writes the petals with a sentence, repeated. Words can be read best with a cell of [8, 14] and few broad petals (tulip, cosmos, poppy). End the text with a space.
+- "materials": {"petal": "text:her sentence "} writes the petals with a sentence, repeated. Words can be read best with a cell of [8, 14] and few broad petals (tulip, cosmos, poppy). End the text with a space. No emoji: the font has ♥ ★ ☀ ♪, but no 🌷.
 - Without text the default set draws finer. "cell": [6, 10] is normal, [4, 8] for wings and ferns.
 - "glyphs" on a single thing does the same for that thing only: "glyphs": {"petal": "text:..."}.
 

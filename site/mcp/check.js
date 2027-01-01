@@ -1,6 +1,7 @@
 // Checks a recipe with the rules of the engine (asciiflora/piece.py, timeline.py, morph.py) and of the website (bridge.py), without drawing it.
 // tests/test_mcp.py compares the verdicts with the real engine. data.js is written by site/build.py.
 import D from './data.js';
+import { EMOJI } from '../src/assets/share.js';
 
 const EASES = ['soft', 'linear', 'snap', 'spring'], FIXED = ['seed', 'enter', 'entrance', 'alive'], REPEAT = Object.keys(D.repeat);
 const SIZES = ['1080x1920', '1080x1350', '1080x1080', '1920x1080'];
@@ -58,7 +59,7 @@ export function check(given) {
     if (!isTable(v)) return wrong(`${where} must be a table such as {"petal": ["#5a1524", "#c2706b"]}`);
     for (const k of known(v, allowed, where)) if (!Array.isArray(v[k]) || !v[k].length || !v[k].every(c => /^#[0-9a-f]{6}$/i.test(c))) wrong(`${where}.${k} must be a list of colours, dark to light, like ["#5a1524", "#c2706b"], got ${say(v[k])}`);
   };
-  const sets = (v, where) => { if (isTable(v)) for (const k of known(v, D.materials, where)) if (typeof v[k] !== 'string' || !v[k] || v[k] === 'text:') wrong(`${where}.${k} must be a character set, like "text:your words "`); };
+  const sets = (v, where) => { if (isTable(v)) for (const k of known(v, D.materials, where)) if (typeof v[k] !== 'string' || !v[k] || v[k] === 'text:') wrong(`${where}.${k} must be a character set, like "text:your words "`); else if (EMOJI.test(v[k])) wrong(`${where}.${k}: emoji cannot be drawn, everything here is made of letters. ♥ ★ ☀ ♪ can`); };
   const position = (p, where) => { if (!Array.isArray(p) || p.length < 2 || p.length > 3 || !p.every(isNumber)) { wrong(`${where} must be [x, y] or [x, y, z], got ${say(p)}`); return false; } return true; };
   const keyed = (v, spec, where) => {
     if (!isTable(v)) return wrong(`${where} must be a table, got ${say(v)}`);

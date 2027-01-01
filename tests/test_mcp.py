@@ -68,6 +68,14 @@ class Check(unittest.TestCase):
         self.assertIn("under water", late)
         self.assertNotIn("water is at", right)
 
+    def test_emoji(self):
+        says = lambda words: dict(actor=[dict(thing="tulip")], glyphs=dict(materials=dict(petal=f"text:{words} ")))
+        tulip, *signs = verdicts([says("iyi ki varsın 🌷"), says("seni seviyorum ❤️"), says("♥ ★ ☀ ♪ ☕")])      # a phone puts something invisible behind the heart
+        self.assertIn("emoji cannot be drawn", "\n".join(tulip["problems"]))
+        for got in signs:
+            self.assertEqual(got["problems"], [])
+            self.assertIsNone(self.engine(got["piece"]))
+
     def value(self, rng, d):
         """Something for a parameter: often right, often not."""
         if rng.random() < .25:
