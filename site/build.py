@@ -43,11 +43,11 @@ BAR = {
 }
 SOURCE = "https://github.com/M1ralai/asciiflora"
 FOOT = {                                                             # the end of the same pages: language -> heading, [address, words, their language if it is another one]
-    "en": [("Make", [("digital-bouquet/", "Digital bouquet"), ("editor/", "Editor"), ("video-to-ascii/", "Video to ASCII")]),
+    "en": [("Make", [("digital-bouquet/", "Digital bouquet"), ("editor/", "Editor"), ("video-to-ascii/", "Video to ASCII"), ("ascii-flowers/", "Flowers to copy")]),
            ("Occasions", [("valentines-day/", "Valentine’s Day"), ("sevgililer-gunu/", "14 Şubat", "tr")]),
            ("AI assistants", [("mcp/", "Connect an assistant"), ("mcp/#ask", "Things to ask for")]),
            ("About", [("privacy/", "What we store"), (SOURCE, "Source on GitHub")])],
-    "tr": [("Yap", [("tr/", "Dijital çiçek"), ("cicek-editoru/", "Editör"), ("videodan-ascii/", "Videodan ASCII")]),
+    "tr": [("Yap", [("tr/", "Dijital çiçek"), ("cicek-editoru/", "Editör"), ("videodan-ascii/", "Videodan ASCII"), ("ascii-cicekler/", "Çiçek kopyala")]),
            ("Özel günler", [("sevgililer-gunu/", "14 Şubat"), ("valentines-day/", "Valentine’s Day", "en")]),
            ("Yapay zekâ", [("yapay-zeka/", "Asistanını bağla"), ("yapay-zeka/#ask", "Ne isteyebilirsin")]),
            ("Hakkında", [("gizlilik/", "Ne saklıyoruz"), (SOURCE, "Kaynak kod GitHub’da")])],
@@ -67,6 +67,11 @@ KINDS = {                                                            # what a se
         "kupa-kizi": ("queen", 14, "Kupa kızı", "Önünde gül olan bir kupa kızı kartı"),
         "ay": ("same-moon", 30, "Aynı ay", "Suyun üstünde bir dolunay")}),
 }
+PLAIN = {                                                            # the flowers to copy (site/plain/, drawn by plain.py): file -> their names. And the words around them: the question, the places with their width, the button, what it says afterwards
+    "rose": ("rose", "gül"), "tulip": ("tulip", "lale"), "daisy": ("daisy", "papatya"), "butterfly": ("butterfly", "kelebek"), "sunflower": ("sunflower", "ayçiçeği"), "bouquet": ("bouquet", "buket"),
+    "lily": ("lily", "zambak"), "monarch": ("monarch butterfly", "kral kelebeği"), "poppy": ("poppy", "gelincik"), "cosmos": ("cosmos", "kozmos"), "luna-moth": ("luna moth", "ay güvesi"), "anemone": ("anemone", "anemon")}
+PLACES = {"en": ("Where will you paste it?", {24: "Message", 40: "Comment, README", 60: "Wide window"}, "# wide", "Copy", "Copied", "# is copied.", "larger"),
+          "tr": ("Nereye yapıştıracaksın?", {24: "Mesaj", 40: "Yorum, README", 60: "Geniş pencere"}, "eni # harf", "Kopyala", "Kopyalandı", "Kopyalandı: #.", "büyüt")}
 SEASON = [                                                           # a line on the front pages while its time lasts, by the clock of whoever looks: (month, day) of the first and the last day, language -> address, words
     ((1, 15), (2, 14), {"en": ("valentines-day/", "For Valentine’s Day: a heartbeat that becomes a rose"), "tr": ("sevgililer-gunu/", "14 Şubat için: güle dönüşen bir kalp atışı")}),
 ]
@@ -109,11 +114,11 @@ ORNEK = {                                                            # the same 
     "candle": ("mum-isigi", "Mum ışığında yakından bir ASCII çiçek", "Kareye sığmayan koyu kırmızı bir çiçek sıcak ışıkta açıyor ve birkaç yaprak döküyor. MP4 olarak inen bir ASCII animasyon.",
                ["Resme sığmayacak kadar büyük bir düğün çiçeği, mum ışığında açıyor ve birkaç yaprağını bırakıyor.", "Burada fotoğraf yok: kıvrımlar da gölgeler de sadece harflerin seçiminden ve renginden oluşuyor."], "biraz daha kal"),
 }
-TWIN = {"": "tr/", "editor/": "cicek-editoru/", "video-to-ascii/": "videodan-ascii/", "me/": "ciceklerim/", "valentines-day/": "sevgililer-gunu/", "mcp/": "yapay-zeka/", "privacy/": "gizlilik/",
+TWIN = {"": "tr/", "editor/": "cicek-editoru/", "video-to-ascii/": "videodan-ascii/", "ascii-flowers/": "ascii-cicekler/", "me/": "ciceklerim/", "valentines-day/": "sevgililer-gunu/", "mcp/": "yapay-zeka/", "privacy/": "gizlilik/",
         **{f"examples/{n}/": f"ornekler/{ORNEK[n][0]}/" for n in ORDER}}                   # the same page in English and in Turkish. Digital bouquet is only English: in Turkish the front page is the gift page
 TURKISH = {*TWIN.values(), "404-tr.html", "hediye/", "cicek/"}
 TWIN |= {tr: en for en, tr in TWIN.items()}
-LISTED = ["", "tr/", "digital-bouquet/", *(p for en in ("valentines-day/", "video-to-ascii/", "editor/", "mcp/", "privacy/") for p in (en, TWIN[en])), *(f"examples/{n}/" for n in ORDER), *(TWIN[f"examples/{n}/"] for n in ORDER)]      # what search engines are told about: not the shelf and not the pages behind a link
+LISTED = ["", "tr/", "digital-bouquet/", *(p for en in ("valentines-day/", "video-to-ascii/", "ascii-flowers/", "editor/", "mcp/", "privacy/") for p in (en, TWIN[en])), *(f"examples/{n}/" for n in ORDER), *(TWIN[f"examples/{n}/"] for n in ORDER)]      # what search engines are told about: not the shelf and not the pages behind a link
 
 
 def card(path, state, name):
@@ -175,6 +180,7 @@ FAQ = {                                                              # shown on 
         ("Can I save my work?", "Yes. The editor keeps your last drafts in your browser. With a free account, a name and a password without an e-mail address, you can save pieces, open them on any device and send a short link."),
         ("What can it draw?", "Ten kinds of flowers, ferns and leaves, fourteen butterflies and moths, angels, tarot and playing cards, a card with your own words, the moon and the sun, swans, boats, an hourglass, rain and snow. Any of them can turn into any other."),
         ("Can it turn a photo or video into ASCII?", "Yes, on the page Video to ASCII: https://asciiflora.com/video-to-ascii/. The editor itself draws its own things from a description."),
+        ("Can I copy an ASCII flower as text?", "Yes: https://asciiflora.com/ascii-flowers/. Twelve flowers and butterflies in three sizes, for a message, a comment or a README."),
         ("Can I post the videos on Instagram or TikTok?", "Yes. The usual format is 1080 by 1920 at 30 frames per second, which Reels, TikTok and Shorts take as it is. Square and wide formats exist too."),
         ("Can ChatGPT or Claude make one for me?", "Yes. asciiflora has an MCP server at https://asciiflora.com/mcp. Add it to an assistant that supports MCP, describe what you want, and you get a link that plays the piece."),
     ],
@@ -192,6 +198,7 @@ FAQ = {                                                              # shown on 
         ("Karşıdakinin uygulama indirmesi gerekiyor mu?", "Hayır. Link telefonun tarayıcısında açılır."),
         ("Instagram’da paylaşabilir miyim?", "Evet. Video 1080 × 1920 boyutunda iner, Reels, hikâye ve TikTok için hazırdır. Müziği orada eklersin."),
         ("Fotoğrafımı ya da videomu ASCII’ye çevirir mi?", "Evet, ayrı bir sayfada: https://asciiflora.com/videodan-ascii/. Video cihazından çıkmaz. Editör ise kendi çiçeklerini, kelebeklerini ve kartlarını çizer."),
+        ("Kopyalayıp yapıştıracağım düz yazı çiçek var mı?", "Evet: https://asciiflora.com/ascii-cicekler/. On iki çizim, üç boy: mesaj, yorum ya da README için."),
         ("Yazdıklarımı başkası görür mü?", "Yalnızca linki verdiğin kişiler. Cümlen linkin içindedir. Hesap açıp kaydedersen eser bizde saklanır, ama sen link vermedikçe gizli kalır."),
     ],
     "valentines-day": [
@@ -227,6 +234,22 @@ FAQ = {                                                              # shown on 
         ("Sesi kalıyor mu?", "Tarayıcın ses yazabiliyorsa evet: güncel Chrome, Edge ve Safari yazabiliyor. Yazamıyorsa MP4 sessiz iner, sayfa da bunu söyler. Sesi istemiyorsan “Çerçeve”nin altındaki “sesi kalsın” işaretini kaldır."),
         ("Hangi dosyaları açar?", "Tarayıcın neyi oynatıyorsa onu: telefonların MP4 ve MOV dosyalarını neredeyse her zaman, WebM’i çoğu zaman. Fotoğraflarda JPEG, PNG ya da WebP."),
         ("Hangi boyutta iniyor?", "Kısa kenarı 1080 piksel. Dik çekilmiş bir video 1080’e 1920 iner, bu da Reels, TikTok ve Shorts’a uyar."),
+    ],
+    "ascii-flowers": [
+        ("How do I paste one into WhatsApp or Discord?", "Choose “Message”, press “Copy” and paste. The flower then stands between two rows of three backticks. They tell WhatsApp, Discord, Telegram and Slack to use letters of equal width."),
+        ("Why does my flower look crooked?", "It needs letters that are all equally wide. Paste it into a code block, or choose a typewriter font such as Courier or Consolas. Where there are no such letters, only the flowers in one line stay in shape."),
+        ("Is it free?", "Yes. No account, and nothing to download."),
+        ("How are they drawn?", "By rules, as with a pen. For every spot the engine knows which way an edge runs, where it crosses the letter and how dark the place is. An upright edge becomes a bracket, a slanting one a slash, the heart of a flower a mass of @."),
+        ("Can I have one made of my own words?", "Yes, moving and in colour: https://asciiflora.com/digital-bouquet/. Every petal is set in your sentence, and you can send it as a link or save it as a video."),
+        ("Can it turn my photo into text?", "Into a picture or a video made of letters, yes: https://asciiflora.com/video-to-ascii/. It saves an image or an MP4, not text to copy."),
+    ],
+    "ascii-cicekler": [
+        ("WhatsApp’a ya da Discord’a nasıl yapıştırırım?", "“Mesaj”ı seç, “Kopyala”ya bas ve yapıştır. Çiçeğin üstüne ve altına üçer ters tırnak eklenir. WhatsApp, Discord, Telegram ve Slack bunu görünce bütün harfleri eşit genişlikte gösterir."),
+        ("Çiçeğim neden yamuk duruyor?", "Bütün harflerin eşit genişlikte olması gerekiyor. Kod bloğuna yapıştır ya da Courier, Consolas gibi bir daktilo yazı tipi seç. Böyle bir yazı tipi olmayan yerde yalnızca tek satırlık çiçekler düzgün durur."),
+        ("Ücretli mi?", "Hayır. Üyelik yok, indirecek bir şey de yok."),
+        ("Nasıl çiziliyorlar?", "Kalemle çizer gibi, kurallarla. Motor her noktada kenarın hangi yöne gittiğini, harfin neresinden geçtiğini ve oranın ne kadar koyu olduğunu bilir. Dik bir kenar parantez olur, eğik bir kenar bölü işareti, çiçeğin göbeği de @."),
+        ("Kendi cümlemden de olur mu?", "Olur, hem renkli hem hareketli: https://asciiflora.com/tr/. Her yaprağı senin cümlenden oluşur, link olarak gönderir ya da video olarak indirirsin."),
+        ("Fotoğrafımı yazıya çevirir mi?", "Harflerden oluşan bir resme ya da videoya çevirir: https://asciiflora.com/videodan-ascii/. Sonucu resim ya da MP4 olarak iner, kopyalanacak yazı olarak değil."),
     ],
     "mcp": [
         ("What is the MCP address of asciiflora?", "https://asciiflora.com/mcp. It uses Streamable HTTP and needs no key and no sign-in."),
@@ -312,6 +335,26 @@ def kinds(lang, names, later=False):
         rows.append(f'<label title="{sight}"><input type="radio" name="kind" value="{n}" data-piece="{{piece:{n}}}" data-say="{html.escape(say)}" data-film="../clips/{n}.mp4" data-poster="../{poster}" data-cut="{cut}%"{" checked" * (not rows)}>'
                     f'<video data-src="../clips/{small}-small.mp4" {wait}poster="../clips/{small}-small.webp" width="300" height="400" autoplay muted loop playsinline aria-hidden="true"></video><span>{name}</span></label>')
     return f'<fieldset class="kinds"><legend{quiet}>{ask}</legend>{"".join(rows)}</fieldset>'
+
+
+def plain(lang):
+    """The gallery of the flowers that can be copied. Every size stands in the page as text, the style shows the one that is chosen (app.css), and the script only copies."""
+    ask, places, wide, press, done, said, larger = PLACES[lang]
+    chosen = lambda n: " checked" if n == 40 else ""
+    sizes = "".join(f'<label><input type="radio" name="size" value="{n}"{chosen(n)}><span>{place}</span><small>{wide.replace("#", str(n))}</small></label>' for n, place in places.items())
+    rows = []
+    for name, names in PLAIN.items():
+        word, art, size = names[lang == "tr"], "", ""
+        for n in places:
+            with open(os.path.join(HERE, "plain", f"{name}-{n}.txt"), encoding="utf-8") as f:
+                text = f.read().rstrip("\n")
+            lines = text.split("\n")
+            most = max(map(len, lines))
+            art += f'<pre data-n="{n}" style="--w:{most};--h:{len(lines)}">{html.escape(text, quote=False)}</pre>'
+            size += f'<small data-n="{n}">{most} × {len(lines)}</small>'
+        rows.append(f'<li id="{name}"><div class="art">{art}<button class="grow" aria-expanded="false" aria-label="ASCII {word}, {larger}"></button></div><h2>ASCII {word}</h2>{size}<button class="b copy">{press}</button></li>')
+    return (f'<fieldset class="sizes"><legend>{ask}</legend>{sizes}</fieldset>\n    <script>if (matchMedia("(pointer: coarse)").matches) document.querySelector("[name=size]").checked = true;</script>'
+            f'\n    <ul class="plain" data-copied="{done}" data-said="{said}">{"".join(rows)}</ul>\n    <p class="unseen" id="said" role="status"></p>')
 
 
 def season(lang, up):
@@ -428,13 +471,13 @@ def pages(presets, bridge):
     about = "Free generator for animated ASCII art: flowers, butterflies, angels and cards. Draws with text characters or your own words and exports MP4."
     app = {"@type": "SoftwareApplication", "name": "asciiflora", "url": SITE, "description": about, "applicationCategory": "MultimediaApplication", "operatingSystem": "Any, in the browser",
            "image": SITE + "media/card.jpg", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}
-    for name in ("home", "tr", "digital-bouquet", "valentines-day", "sevgililer-gunu", "video-to-ascii", "videodan-ascii"):
+    for name in ("home", "tr", "digital-bouquet", "valentines-day", "sevgililer-gunu", "video-to-ascii", "videodan-ascii", "ascii-flowers", "ascii-cicekler"):
         (ask, asked), lang = questions(name), tongue(name + "/")
         page = os.path.join(DIST, "" if name == "home" else name, "index.html")
         with open(page, encoding="utf-8") as f:
             text = f.read()
         data = [app] * (name == "home") + [{**asked, "inLanguage": lang}]
-        text = text.replace("<!-- faq -->", ask).replace("<!-- wall -->", wall(lang, "" if name == "home" else "../", SHOWN)).replace("<!-- data -->", "\n".join(f'<script type="application/ld+json">{ld(d)}</script>' for d in data))
+        text = text.replace("<!-- faq -->", ask).replace("<!-- plain -->", plain(lang)).replace("<!-- wall -->", wall(lang, "" if name == "home" else "../", SHOWN)).replace("<!-- data -->", "\n".join(f'<script type="application/ld+json">{ld(d)}</script>' for d in data))
         text = re.sub(r"(</summary>)?<!-- kinds ([\w -]+) -->", lambda m: (m[1] or "") + kinds(lang, m[2].split(), bool(m[1])), text)
         text = re.sub(r"\{piece:([\w-]+)\}", lambda m: codes[m[1]], text)
         with open(page, "w", encoding="utf-8") as f:
@@ -457,9 +500,24 @@ def pages(presets, bridge):
     wide = {"piece": {"width": 1920, "height": 1080, "seconds": 11}, "look": {"name": "risograph"}, "glyphs": {"cell": [8, 14], "font": "mono-bold", "materials": {"petal": "text:one for you, one for me, one for the table . "}},
             "camera": {"zoom": [.62, .62]}, "opening": {"mode": "none"},
             "actor": [{"type": "flower", "species": "tulip", "face": [-.2, .93, .32], "leaf_shape": "lance", "leaf_size": 4, "seed": 2, "size": 2.3, "enter": [0, 3], "places": [[.6, 1.3], [-3.4, -.2], [4.4, -1.4]]}]}
+    plain_card(os.path.join(DIST, "media", "plain.jpg"))
     for name, piece in (("card", wide), ("card-tr", in_turkish(wide))):
         pixels, w, h = bridge.draw(json.dumps(piece), 7, 1920)
         Image.fromarray(pixels.reshape(h, w, 4)).convert("RGB").resize((1200, 675), Image.LANCZOS).crop((0, 22, 1200, 652)).save(os.path.join(DIST, "media", name + ".jpg"), quality=88)
+
+
+def plain_card(path):
+    """The picture that messengers show for the flowers to copy: three of them as they are, 1200 x 630."""
+    from PIL import Image, ImageDraw, ImageFont
+    img, font = Image.new("RGB", (1200, 630), "#efeeea"), ImageFont.truetype(os.path.join(HERE, "fonts", "DejaVuSansMono.ttf"), 15)
+    draw, x = ImageDraw.Draw(img), 28
+    for name in ("rose", "butterfly", "bouquet"):
+        with open(os.path.join(HERE, "plain", f"{name}-40.txt"), encoding="utf-8") as f:
+            lines = f.read().rstrip("\n").split("\n")
+        for k, line in enumerate(lines):
+            draw.text((x, 315 - len(lines) * 9 + k * 18), line, font=font, fill="#1f1f21")
+        x += 392
+    img.save(path, quality=90)
 
 
 def assistant(ref, extent):

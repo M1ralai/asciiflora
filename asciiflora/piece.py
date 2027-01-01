@@ -406,13 +406,13 @@ class Piece:
         """Time of the drawing that is on screen at t."""
         return math.floor(t * self.piece["cadence"] + 1e-6) / self.piece["cadence"]
 
-    def view(self, t):
-        """An empty scene seen by the camera at time t."""
+    def view(self, t, kind=Scene):
+        """An empty scene seen by the camera at time t. kind: Scene, or one that remembers more (pen.py)."""
         k, c = ease(t / self.seconds) * .5 + .5 * t / self.seconds, self.camera
         go = lambda pair: lerp(pair[0], pair[1], k)
         ctr = c["center"] if not c["center_to"] else [lerp(a, b, k) for a, b in zip(c["center"], c["center_to"])]
         w, h = self.type.sub
-        scene = Scene(w, h, math.radians(go(c["yaw"])), math.radians(go(c["tilt"])), go(c["zoom"]), (*ctr, 0), names=self.names)
+        scene = kind(w, h, math.radians(go(c["yaw"])), math.radians(go(c["tilt"])), go(c["zoom"]), (*ctr, 0), names=self.names)
         scene.ink = self.look["mode"] == "ink"
         return scene
 

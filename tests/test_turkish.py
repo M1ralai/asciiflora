@@ -35,7 +35,7 @@ def sentences(text, before=""):
 @unittest.skipUnless(shutil.which("node"), "needs node")
 class Turkish(unittest.TestCase):
     def test_both_languages_are_one_page(self):
-        pairs = [(f"src/{one}/index.html", f"src/{other}/index.html") for one, other in (("me", "ciceklerim"), ("editor", "cicek-editoru"), ("video-to-ascii", "videodan-ascii"), ("mcp", "yapay-zeka"), ("privacy", "gizlilik"))]
+        pairs = [(f"src/{one}/index.html", f"src/{other}/index.html") for one, other in (("me", "ciceklerim"), ("editor", "cicek-editoru"), ("video-to-ascii", "videodan-ascii"), ("ascii-flowers", "ascii-cicekler"), ("mcp", "yapay-zeka"), ("privacy", "gizlilik"))]
         for one, other in (*pairs, ("example.html", "ornek.html"), ("src/404.html", "src/404-tr.html")):
             en, tr = (read(page).partition("<body")[2] for page in (one, other))
             for what in (r'\bid="([^"]*)"', r'class="([^"]*)"', r'value="([^"]*)"', r'data-to="([^"]*)"', r"<(\w+)"):

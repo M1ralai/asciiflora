@@ -87,7 +87,7 @@ class Scene:
         return self.w / 2 + q[:, 0] * f, self.h / 2 - q[:, 1] * f, z
 
     def resolve(self, light):
-        """Returns buffers (h, w): cover, tone, material, light, line, rim."""
+        """Returns buffers (h, w): cover, tone, material, light, line, rim, and who = the number of the point in front."""
         h, w = self.h, self.w
         cover = np.zeros(h * w, bool)
         tone, lum, depth = (np.zeros(h * w, np.float32) for _ in range(3))
@@ -135,7 +135,7 @@ class Scene:
                 rim = np.maximum(rim, 1 - beside)
         line = np.clip(dz * self.zoom * 5 - .35, 0, 1) * cov          # overlaps inside the subject
         rim = rim * cov                                               # outline against the ground
-        return dict(cover=cov, tone=tone.reshape(h, w), mat=mat.reshape(h, w), light=lum, line=line, rim=rim)
+        return dict(cover=cov, tone=tone.reshape(h, w), mat=mat.reshape(h, w), light=lum, line=line, rim=rim, who=who.reshape(h, w))
 
     def _shadow(self, pos, at, key, softness):
         """Depth map from the lamp: 1 = lit, 0 = in shadow."""

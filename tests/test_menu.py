@@ -13,8 +13,8 @@ SITE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
 sys.path.insert(0, SITE)
 import build  # noqa: E402
 
-PAGES = {"en": ["", "me/", "valentines-day/", "video-to-ascii/", "mcp/", "privacy/", "examples/three/", "digital-bouquet/", "404.html"],
-         "tr": ["tr/", "ciceklerim/", "sevgililer-gunu/", "videodan-ascii/", "yapay-zeka/", "gizlilik/", "ornekler/uc-lale/", "404-tr.html"]}
+PAGES = {"en": ["", "me/", "valentines-day/", "video-to-ascii/", "ascii-flowers/", "mcp/", "privacy/", "examples/three/", "digital-bouquet/", "404.html"],
+         "tr": ["tr/", "ciceklerim/", "sevgililer-gunu/", "videodan-ascii/", "ascii-cicekler/", "yapay-zeka/", "gizlilik/", "ornekler/uc-lale/", "404-tr.html"]}
 
 
 def words(text):
