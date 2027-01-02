@@ -221,6 +221,15 @@ class Check(unittest.TestCase):
         got = json.loads(subprocess.run(["node", "--no-warnings", "--input-type=module", "-e", run], capture_output=True, text=True, cwd=MCP, check=True).stdout)
         self.assertEqual(got, dict(old=True, whole=True, bad=[], cut="refused"))
 
+    def test_it_says_that_a_piece_was_made(self):
+        """The site counts what assistants make. It hears what happened and the language, never the piece. Refusals do not count."""
+        run = """import { answer } from './server.js'; const out = [];
+        for (const [name, args] of [['read_guide', {}], ['read_guide', { topics: ['rose'] }], ['make_piece', { piece: { actor: [{ thing: 'rose' }] } }], ['make_piece', { piece: { actor: [{ thing: 'rose' }] }, lang: 'tr' }], ['make_piece', { piece: {} }]])
+          await answer(new Request('https://asciiflora.com/mcp', { method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }) }), async () => null, (...a) => out.push(a));
+        console.log(JSON.stringify(out));"""
+        done = subprocess.run(["node", "--no-warnings", "--input-type=module", "-e", run], capture_output=True, text=True, cwd=MCP)
+        self.assertEqual(json.loads(done.stdout or "0"), [["mcp_try", "en"], ["mcp", "en"], ["mcp", "tr"]], done.stderr)
+
     def test_whatever_the_editor_can_do(self):
         """Envelope, palettes, finished pieces, the events of its menu and the page in the right language: an assistant can do it too."""
         run = """import { readFileSync } from 'node:fs'; import D from './data.js'; import { check, THINGS } from './check.js'; import { answer } from './server.js'; import { unpack } from '../src/assets/share.js';

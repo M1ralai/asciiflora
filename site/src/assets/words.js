@@ -1,5 +1,6 @@
 // Every form that makes a flower: a sentence typed by the visitor goes into the petals of the piece on the page, and the result opens as a link. The pages of the examples and the page for wrong addresses have one too.
 // It asks for the sentence and for nothing else. Whom it is for is asked when the flower is open (view.js).
+import { did } from './did.js';
 import { MOST, noted } from './gift.js';
 import { EMOJI, made, pack, titled, unpack } from './share.js';
 
@@ -25,7 +26,7 @@ async function make(where) {
   if (text.value.trim()) delete piece.caption;                      // the line on the picture belonged to the old sentence
   if (turkish || where !== 'edit') piece.gift = { to: '', note: '', from: '', lang: turkish ? 'tr' : 'en' };       // a flower to send ends open, with or without an envelope (view.js)
   const code = '#' + await pack(piece);
-  made(code); keep();                                                 // whoever comes back to correct a word finds the sentence again
+  made(code); keep(); did('form');                                                 // whoever comes back to correct a word finds the sentence again
   location.href = at(`${where !== 'edit' ? turkish ? 'cicek' : 'v' : turkish ? 'tr/cicek-editoru' : 'editor'}/${code}`);
 }
 // The tall film shows what is chosen. It is fetched when it comes into sight: on phones it stands below the form, and most people never scroll there

@@ -107,7 +107,7 @@ async function call(name, args, origin, find) {
     + (wrapped ? 'It opens on a closed envelope. A tap opens it, the flower grows, and then the note comes up. The name and the note are only in the link, they are not stored. Whoever sends it can open it first to look, as often as they like. '
       : 'It plays in any browser, which takes a moment the first time. "Download video" on that page saves an MP4, "Make your own" opens it in the editor, where there is also a QR code. ')
     + 'Nobody has looked at the picture yet: say so, and offer to change something. Notes are worth a second call if one of them is not intended.';
-  return { text: `The recipe is correct. Link:\n${link}\n\n${tell}\n${notes.length ? `\nNotes:\n${notes.map(n => '- ' + n).join('\n')}` : ''}`, data: { link, notes, tell } };      // some programs show an assistant only the data, so nothing may stand in the text alone
+  return { text: `The recipe is correct. Link:\n${link}\n\n${tell}\n${notes.length ? `\nNotes:\n${notes.map(n => '- ' + n).join('\n')}` : ''}`, lang, data: { link, notes, tell } };      // some programs show an assistant only the data, so nothing may stand in the text alone
 }
 
 // ---------- the protocol ----------
@@ -116,7 +116,7 @@ const send = (status, body) => new Response(body === undefined ? null : JSON.str
 const fault = (id, code, message, data) => ({ jsonrpc: '2.0', ...(id === undefined ? {} : { id }), error: { code, message, ...(data ? { data } : {}) } });
 
 /** One message -> [http status, answer] */
-async function one(m, headers, origin, find) {
+async function one(m, headers, origin, find, did) {
   if (!m || typeof m !== 'object' || Array.isArray(m) || m.jsonrpc !== '2.0' || typeof m.method !== 'string') return [400, fault(undefined, -32600, 'Not a JSON-RPC 2.0 request')];
   if (m.id === undefined) return [202];
   const { id, method } = m, params = m.params && typeof m.params === 'object' ? m.params : {}, version = params._meta?.[META + 'protocolVersion'], header = headers.get('mcp-protocol-version');
@@ -139,6 +139,7 @@ async function one(m, headers, origin, find) {
     if (!TOOLS.some(t => t.name === params.name)) return [modern ? 400 : 200, fault(id, -32602, `Unknown tool: ${String(params.name).slice(0, 60)}`)];
     try {
       const out = await call(params.name, params.arguments && typeof params.arguments === 'object' ? params.arguments : {}, origin, find);
+      if (out.data) did?.('mcp', out.lang); else if (params.name === 'read_guide' && !params.arguments?.topics?.length) did?.('mcp_try', 'en');
       return done({ content: [{ type: 'text', text: out.text ?? out }], ...(out.data ? { structuredContent: out.data } : {}), isError: false });
     } catch (e) {
       if (!(e instanceof Hint)) console.error(params.name, e);
@@ -148,8 +149,8 @@ async function one(m, headers, origin, find) {
   return [modern ? 404 : 200, fault(id, -32601, `Method not found: ${method.slice(0, 60)}`)];
 }
 
-/** find(id) -> the recipe behind a short link, as text, or null */
-export async function answer(request, find) {
+/** find(id) -> the recipe behind a short link, as text, or null. did(what, lang) hears that somebody began, and that a piece was made, but not which */
+export async function answer(request, find, did) {
   if (request.method === 'OPTIONS') return send(204);
   if (request.method !== 'POST') return new Response(null, { status: 405, headers: { ...HEADERS, allow: 'POST, OPTIONS' } });
   const text = await request.text(), origin = new URL(request.url).origin;                       // open to every origin: there is no account and nothing private behind it
@@ -158,8 +159,8 @@ export async function answer(request, find) {
   try { body = JSON.parse(text); } catch { return send(400, fault(undefined, -32700, 'Not valid JSON')); }
   if (Array.isArray(body)) {                                                                     // protocol version 2025-03-26 allowed several at once
     if (!body.length || body.length > 20) return send(400, fault(undefined, -32600, 'Not a JSON-RPC 2.0 request'));
-    const all = (await Promise.all(body.map(m => one(m, request.headers, origin, find)))).map(r => r[1]).filter(Boolean);
+    const all = (await Promise.all(body.map(m => one(m, request.headers, origin, find, did)))).map(r => r[1]).filter(Boolean);
     return all.length ? send(200, all) : send(202);
   }
-  return send(...await one(body, request.headers, origin, find));
+  return send(...await one(body, request.headers, origin, find, did));
 }

@@ -1,5 +1,6 @@
 // Video to ASCII. The page asks for a film and for nothing else. Then six pictures, to see whether it works, and the whole film behind them while you look.
 // Words come from say(), so that the same file is the Turkish page too: video-tr.js brings its sentences along.
+import { did } from './did.js';
 import { say } from './account.js';
 import { PALETTES, build, surprise } from './palettes.js';
 import { canEncode, canSound } from './mp4.js';
@@ -134,7 +135,7 @@ function label(p) {
     : silent === '' ? say('The whole film is ready, # MB with its sound.', print(blob.size / 1e6)) : silent ? say('The whole film is ready, # MB, but silent: #.', print(blob.size / 1e6), say(silent)) : say('The whole film is ready, # MB.', print(blob.size / 1e6));
 }
 function download() {
-  wanted = false; const keep = (b, n) => { const a = el('a', { href: URL.createObjectURL(b), download: n }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
+  wanted = false; const keep = (b, n) => { const a = el('a', { href: URL.createObjectURL(b), download: n }); a.click(); did('ascii'); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
   if (!video) { const c = $('canvas'); return c.toBlob(b => keep(b, name() + '.png')); }
   if (blob) keep(blob, name() + '.mp4'); else { wanted = true; label($('bar').hidden ? undefined : $('bar').value); }
 }
@@ -220,7 +221,7 @@ if ($('file').files[0]) open($('file').files[0]);                               
 for (const t of ['dragover', 'drop']) addEventListener(t, e => { e.preventDefault(); if (t === 'drop') open(e.dataTransfer.files[0]); });
 addEventListener('paste', e => { const f = e.clipboardData?.files[0]; if (f) open(f); });
 $('save').onclick = download;
-$('send').onclick = () => navigator.share({ files: [result()] }).catch(() => {});
+$('send').onclick = () => navigator.share({ files: [result()] }).then(() => did('ascii')).catch(() => {});
 $('again').onclick = () => $('file').click();
 /** For whoever has no film at hand: a flower in the wind. It is fetched when somebody wants it. */
 $('try').onclick = async () => {

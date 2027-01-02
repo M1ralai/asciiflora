@@ -21,7 +21,7 @@ function card(x) {
   const link = id && el('p', { class: 'hint', hidden: !x.shared }, say('Its link is open.'), ' ', button('link', 'Take it back', act(async () => { await api('POST', `/pieces/${id}/share`, { on: false }); x.shared = false; link.hidden = true; })));
   if (id) acts.append(button('link', 'Copy link', act(async b => {
     const url = new URL(`/p/${id}`, location.origin).href;
-    if (!x.shared) { await api('POST', `/pieces/${id}/share`, { on: true }); x.shared = true; }
+    if (!x.shared) { await api('POST', `/pieces/${id}/share`, { on: true, lang: document.documentElement.lang }); x.shared = true; }
     link.hidden = false;
     try { await navigator.clipboard.writeText(url); b.textContent = say('Copied'); setTimeout(() => { b.textContent = say('Copy link'); }, 4000); } catch { open(el('h2', {}, say('Your link')), el('p', { class: 'code' }, url), shut('Close')); }
   })));

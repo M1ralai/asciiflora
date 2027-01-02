@@ -1,4 +1,5 @@
 // The editor. Words come from say(), so that the same file is the Turkish one too: editor-tr.js brings its sentences along.
+import { did } from './did.js';
 import D from './data.js';
 import { Engine, Player, DRAFT, info, show, save, filename } from './engine.js';
 import { pack, titled, unpack } from './share.js';
@@ -1189,7 +1190,7 @@ async function done() {
     el('button', { class: 'b', onclick: () => box.close() }, say('Close')));
   if (!box.open) box.showModal();
 }
-$('done').onclick = () => { $('title').blur(); remember(); stop(); done(); };
+$('done').onclick = () => { $('title').blur(); remember(); stop(); done(); did('done'); };
 /** The envelope lies over the editor. What is written on it stays with the piece. */
 function wrapped() {
   const hold = g => { S.gift = g; committed = JSON.stringify(S); keepLink(); }, away = () => { d.show(false); d.box.remove(); };
@@ -1207,7 +1208,7 @@ async function brief(b) {
   b.disabled = true;
   try {
     if ((!work.id || dirty()) && !await keep(say('A short link points to a piece in your account.'))) return done();
-    if (!work.shared) { await api('POST', `/pieces/${work.id}/share`, { on: true }); work.shared = true; }
+    if (!work.shared) { await api('POST', `/pieces/${work.id}/share`, { on: true, lang: LANG }); work.shared = true; }
     const url = new URL(`/p/${work.id}`, location.origin).href, [take, told_] = carry('b main', url, LANG);
     box.className = 'post'; box.replaceChildren(el('h2', {}, say('Your short link')), el('p', {}, say('Whoever has it sees the piece as you saved it last. When you save changes, the link shows them too. You can take it back under My pieces.')),
       el('input', { readonly: true, value: url, 'aria-label': say('Short link'), onfocus: e => e.target.select() }), take, told_,
@@ -1222,7 +1223,7 @@ async function out(what) {
     if (what === 'mp4') return await film(state, file);
     if (what === 'toml') save(new Blob([(await engine.run({ kind: 'toml', state: json }, { urgent: true })).toml], { type: 'text/plain' }), file + '.toml');
     else { const r = await engine.run({ kind: 'full', state: json, t: now, width: 1080 }, { urgent: true }), c = el('canvas'); show(c, r); c.toBlob(b => save(b, file + '.png')); }
-    $('box').close(); tell(say('Saved #', `${file}.${what}`));
+    did(what); $('box').close(); tell(say('Saved #', `${file}.${what}`));
   } catch (e) { $('box').close(); tell(e.message, true); }
 }
 export async function film(state, file) {
@@ -1232,7 +1233,7 @@ export async function film(state, file) {
   if (!box.open) box.showModal();
   try {
     const blob = await engine.video(state, info(state), { signal: stopper.signal, progress: p => { bar.value = p; if (p > .08) left.textContent = say('# seconds left. Keep the page open.', Math.ceil((performance.now() - t0) / p * (1 - p) / 1000)); } });
-    save(blob, file + '.mp4');
+    save(blob, file + '.mp4'); did('mp4');
     tell(say('Saved #, # MB', `${file}.mp4`, print(blob.size / 1e6, 1)));
     return blob;
   } catch (e) { if (e.name !== 'AbortError') throw e; } finally { box.oncancel = null; box.close(); }

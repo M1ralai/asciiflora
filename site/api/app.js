@@ -161,13 +161,27 @@ app.put('/pieces/:id', async c => {
   return c.json({ id: p.id, shared: !!p.shared });
 });
 app.post('/pieces/:id/share', async c => {
-  const user = await me(c), on = (await body(c)).on === true;
+  const user = await me(c), b = await body(c), on = b.on === true;
   const p = await c.env.DB.prepare('UPDATE pieces SET shared = ? WHERE id = ? AND user = ? RETURNING id').bind(+on, c.req.param('id'), user.id).first() || refuse(404, gone);
+  if (on) await happened(c.env.DB, 'short', b.lang);
   return c.json({ id: p.id, shared: on });
 });
 app.delete('/pieces/:id', async c => {
   const user = await me(c);
   await c.env.DB.prepare('DELETE FROM pieces WHERE id = ? AND user = ?').bind(c.req.param('id'), user.id).run();
+  return c.json({});
+});
+
+// ---------- what happened ----------
+/** What the pages report (src/assets/did.js). The MCP server adds mcp_try and mcp, a short link adds short. */
+const WHAT = ['form', 'done', 'open', 'envelope', 'link', 'mp4', 'png', 'toml', 'ascii', 'plain'];
+/** Writes down that something happened, and when. It never stands in the way of what happened. */
+export const happened = (db, what, lang) => db.prepare('INSERT INTO events (at, what, lang) VALUES (?, ?, ?)').bind(now(), what, lang === 'tr' ? 'tr' : 'en').run().catch(e => console.error('not counted', what, e));
+app.post('/did', async c => {
+  const b = await body(c);
+  if (!WHAT.includes(b.what)) refuse(400, 'Nothing has this name.');
+  await count(c, `did ${from(c)}`, 300, 3600);
+  await happened(c.env.DB, b.what, b.lang);
   return c.json({});
 });
 

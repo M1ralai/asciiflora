@@ -1,6 +1,7 @@
 // A shared piece: read it from the link, let the engine draw it again, play it.
 // Out of a form or in an envelope it is a gift: it plays once and stays open, and the note comes up from below. Every other piece goes round and round, with its buttons underneath.
 // Whoever has just made it sees the flower first. Then the envelope: a name, a note, and the link goes out. history.state says where they are: 'write' on the envelope, 'look' at it as the other person will.
+import { did } from './did.js';
 import facts from './engine/facts.js';
 import { DRAFT, Engine, Player, info, save, show, filename } from './engine.js';
 import { showQR } from './qr.js';
@@ -63,6 +64,7 @@ try {
     S = answer.piece;
   } else S = await unpack(location.hash);
   const written = gift(S), mine = !!S.gift && !brief && isMine(location.hash), preview = mine && history.state?.step === 'look';
+  if (!isMine(location.hash) || brief) did('open');
   given = !!S.gift; present = mine && !preview ? null : written; if (S.gift) lang = S.gift.lang === 'tr' ? 'tr' : 'en'; delete S.gift;
   const ink = inks(S, facts.looks), says = SAYS[lang], { seconds, cadence } = info(S);
   document.body.style.setProperty('--ground', ink.ground);
@@ -74,7 +76,7 @@ try {
   else { $('remix').href += '#' + await pack(S); $('foot').hidden = false; }
   if (present) {
     wrap = envelope(present, $('stage'), ink);
-    wrap.opened.then(() => { open = true; player?.onTime(player.t); });
+    wrap.opened.then(() => { if (!preview) did('envelope'); open = true; player?.onTime(player.t); });
   }
 
   // A gift ends before its letters dissolve. A video of it still has that ending, and so do pieces that go round.
@@ -136,7 +138,7 @@ try {
   const download = async b => {
     const words = watch(b);
     b.disabled = true;
-    try { save(film || await make(), filename(S) + '.mp4'); } catch (e) { $('note').textContent = e.message; $('note').hidden = false; } finally { b.disabled = false; b.textContent = words; }
+    try { save(film || await make(), filename(S) + '.mp4'); did('mp4'); } catch (e) { $('note').textContent = e.message; $('note').hidden = false; } finally { b.disabled = false; b.textContent = words; }
   };
 
   if (given) {

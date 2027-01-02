@@ -1,4 +1,5 @@
 // Sending a flower: the envelope while somebody writes it, and the ways a link goes out. The page of a flower (view.js) and the editor both end here.
+import { did } from './did.js';
 import { MOST, SAYS, draw, noted, thread } from './gift.js';
 import { showQR } from './qr.js';
 
@@ -51,9 +52,9 @@ export const way = (b, words) => el('div', 'way', b, el('p', '', words));
 /** The button that takes a link away. A phone shows its own list of people and apps, everything else copies it. -> [button, the line that says so] */
 export function carry(cls, url, lang, gone = () => {}) {
   const says = SAYS[lang], done = el('p', 'unseen');
-  const copy = async e => { try { await navigator.clipboard.writeText(url); e.textContent = done.textContent = says.copied; setTimeout(() => { e.textContent = says.copy; done.textContent = ''; }, 5000); } catch { done.className = 'hint'; done.textContent = says.byHand; } };
+  const copy = async e => { try { await navigator.clipboard.writeText(url); did('link'); e.textContent = done.textContent = says.copied; setTimeout(() => { e.textContent = says.copy; done.textContent = ''; }, 5000); } catch { done.className = 'hint'; done.textContent = says.byHand; } };
   done.setAttribute('role', 'status');
-  return [finger && navigator.share ? button(cls, says.share, () => navigator.share({ url }).then(gone, () => {})) : button(cls, says.copy, copy), done];
+  return [finger && navigator.share ? button(cls, says.share, () => navigator.share({ url }).then(() => { did('link'); gone(); }, () => {})) : button(cls, says.copy, copy), done];
 }
 /** The ways a link goes out. A phone shows its list of people at once, the others wait behind it. to: the name on the envelope, null without one. video() -> the button that saves the film */
 export function post({ url, to = null, lang, file, video }) {
